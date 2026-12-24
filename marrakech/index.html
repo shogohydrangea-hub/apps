@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>マラケシュ — 絨毯商人の路地</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Serif+JP:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDE3CE; --bg-2:#E3D5B4; --panel:#FBF6EA; --panel-2:#F3EAD3;
+  --ink:#2B241C; --ink-dim:#6b6152; --line:#c9b98f;
+  --gold:#B2812E; --gold-2:#8f671f; --pomegranate:#9C3A32; --teal:#2E6E76;
+  --shadow: rgba(60,45,20,0.18);
+  --p-red:#AE3F35; --p-blue:#345E8C; --p-yellow:#C79A2F; --p-green:#3F7A4C;
+  --board-cell:#E9DCB9; --board-cell-2:#E1D0A4; --board-line:#a68f5c;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#151E20; --bg-2:#101718; --panel:#1E2C2E; --panel-2:#233336;
+    --ink:#EFE6D2; --ink-dim:#a9b3ae; --line:#3b4c4c;
+    --gold:#D2A544; --gold-2:#eecb7c; --pomegranate:#C15448; --teal:#4FA0A8;
+    --shadow: rgba(0,0,0,0.45);
+    --board-cell:#26383a; --board-cell-2:#213032; --board-line:#4a625f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151E20; --bg-2:#101718; --panel:#1E2C2E; --panel-2:#233336;
+  --ink:#EFE6D2; --ink-dim:#a9b3ae; --line:#3b4c4c;
+  --gold:#D2A544; --gold-2:#eecb7c; --pomegranate:#C15448; --teal:#4FA0A8;
+  --shadow: rgba(0,0,0,0.45);
+  --board-cell:#26383a; --board-cell-2:#213032; --board-line:#4a625f;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+html{ scroll-padding-top: env(safe-area-inset-top, 0px); }
+body{
+  margin:0; min-height:100%;
+  background:
+    radial-gradient(1200px 700px at 15% -10%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 60%),
+    radial-gradient(900px 600px at 110% 10%, color-mix(in srgb, var(--pomegranate) 10%, transparent), transparent 55%),
+    var(--bg);
+  color:var(--ink);
+  font-family:'Noto Sans JP', 'Noto Serif JP', sans-serif;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  -webkit-tap-highlight-color: transparent;
+  overflow-x:hidden;
+}
+.zellige-bg{ position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.35; mix-blend-mode:multiply; }
+:root[data-theme="dark"] .zellige-bg{ mix-blend-mode:screen; opacity:.12; }
+@media (prefers-color-scheme: dark){ .zellige-bg{ mix-blend-mode:screen; opacity:.12; } }
+
+h1,h2,h3{ font-family:'Cinzel','Noto Serif JP',serif; margin:0; letter-spacing:.01em; }
+.wrap{ position:relative; z-index:1; max-width:640px; margin:0 auto; padding:18px 16px 40px; }
+
+.masthead{ text-align:center; margin: 4px 0 12px; }
+.masthead .eyebrow{ font-size:.72rem; color:var(--gold-2, var(--gold)); letter-spacing:.28em; margin-bottom:6px; }
+.masthead h1{ font-size: clamp(1.7rem, 7vw, 2.4rem); color:var(--ink); }
+.masthead .sub{ margin-top:6px; color:var(--ink-dim); font-size:.85rem; }
+.masthead .rule{ width:120px; height:3px; margin:14px auto 0; border-radius:2px;
+  background: linear-gradient(90deg, transparent, var(--gold), var(--pomegranate), var(--gold), transparent); }
+
+.card{ background: var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px;
+  box-shadow: 0 10px 30px -12px var(--shadow); margin-bottom:16px; }
+.card h2{ font-size:1.05rem; margin-bottom:12px; color:var(--ink); }
+.card h2 .n{ color:var(--gold-2, var(--gold)); margin-right:6px; }
+
+.seg{ display:flex; gap:8px; flex-wrap:wrap; }
+.seg button{ flex:1 1 auto; min-width:64px; padding:10px 8px; border-radius:10px; border:1px solid var(--line);
+  background: var(--panel-2); color:var(--ink); font-family:inherit; font-size:.92rem; font-weight:500;
+  cursor:pointer; transition: background .15s ease, border-color .15s ease, transform .1s ease; }
+.seg button:active{ transform: scale(.97); }
+.seg button.active{ background: color-mix(in srgb, var(--gold) 22%, var(--panel-2)); border-color: var(--gold);
+  color: var(--ink); box-shadow: inset 0 0 0 1px var(--gold); }
+.seg button:disabled{ opacity:.35; cursor:not-allowed; }
+
+.player-row{ border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:10px; background: var(--panel-2); }
+.player-row .name-line{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.swatch{ width:22px; height:22px; border-radius:6px; flex:0 0 auto; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 0 1px 3px var(--shadow); }
+.player-row input[type=text]{ flex:1; font-family:inherit; font-size:.95rem; background:transparent; border:none;
+  border-bottom:1px solid var(--line); color:var(--ink); padding:4px 2px; }
+.player-row input[type=text]:focus{ outline:none; border-color: var(--gold); }
+.sublabel{ font-size:.72rem; color:var(--ink-dim); margin: 8px 0 4px; }
+
+.btn-primary{ width:100%; padding:14px; border-radius:12px; border:none;
+  background: linear-gradient(180deg, var(--gold), var(--gold-2)); color:#241a08;
+  font-family:'Cinzel','Noto Serif JP',serif; font-weight:700; font-size:1.02rem; letter-spacing:.03em;
+  cursor:pointer; box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--gold) 70%, transparent); }
+:root[data-theme="dark"] .btn-primary{ color:#1b1406; }
+@media (prefers-color-scheme:dark){ .btn-primary{ color:#1b1406; } }
+.btn-primary:active{ transform: translateY(1px); }
+.btn-primary:disabled{ opacity:.5; cursor:not-allowed; }
+
+.btn-ghost{ padding:10px 14px; border-radius:10px; border:1px solid var(--line); background:transparent;
+  color:var(--ink); font-family:inherit; font-size:.88rem; cursor:pointer; }
+
+#gameScreen{ display:none; }
+.status-bar{ display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-bottom:10px; }
+.icon-btn{ width:38px; height:38px; border-radius:10px; border:1px solid var(--line); background:var(--panel);
+  color:var(--ink); font-size:1rem; cursor:pointer; }
+
+/* ---- unified, fixed-size dynamic message box ---- */
+.message-box{ height:104px; display:flex; flex-direction:column; justify-content:center; gap:6px;
+  background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:8px 12px; margin-bottom:10px; }
+.msg-text{ text-align:center; font-size:.78rem; color:var(--ink-dim); line-height:1.35; }
+.msg-text b{ color:var(--gold-2, var(--gold)); font-weight:700; }
+.msg-actions{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:38px; }
+.confirm-row{ display:none; gap:6px; justify-content:center; width:100%; }
+.confirm-row button{ flex:1; max-width:150px; padding:7px; border-radius:9px; font-family:inherit; font-size:.78rem; cursor:pointer; }
+.confirm-row .btn-ok{ border:none; background:linear-gradient(180deg,var(--teal),color-mix(in srgb,var(--teal) 70%, black)); color:#fff; font-weight:700; }
+.confirm-row .btn-no{ border:1px solid var(--line); background:transparent; color:var(--ink-dim); }
+.btn-small{ padding:6px 14px; border-radius:8px; border:1px solid var(--line); background:var(--panel-2);
+  color:var(--ink); font-family:inherit; font-size:.76rem; cursor:pointer; font-weight:600; }
+
+.dice-area{ display:flex; align-items:center; justify-content:center; gap:12px; margin: 2px 0 10px; }
+@keyframes dspin{ 0%{transform:rotate(0)} 50%{transform:rotate(-8deg) scale(1.05)} 100%{transform:rotate(0)} }
+
+.action-btn{ width:200px; padding:10px 10px; border-radius:12px; border:none;
+  background: linear-gradient(180deg, var(--pomegranate), color-mix(in srgb, var(--pomegranate) 70%, black));
+  color:#fbf3e6; font-family:'Cinzel','Noto Serif JP',serif; font-weight:700; font-size:1rem;
+  cursor:pointer; box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--pomegranate) 70%, transparent); }
+.action-btn.mode-proceed{ background: linear-gradient(180deg, var(--teal), color-mix(in srgb, var(--teal) 70%, black)); }
+.action-btn.rolling{ animation: dspin .5s ease infinite; }
+.action-btn:disabled{ opacity:.45; cursor:not-allowed; }
+.action-btn:active{ transform: translateY(1px); }
+
+.board-wrap{ display:flex; justify-content:center; margin-bottom:14px; padding:0 6px; position:relative; }
+.board{ --n:7; width: min(78vw, 300px); aspect-ratio:1/1; display:grid; position:relative;
+  grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr);
+  gap:2px; padding:10px; border-radius:16px;
+  background: linear-gradient(135deg, var(--gold) 0%, var(--pomegranate) 100%);
+  box-shadow: 0 20px 44px -18px var(--shadow), inset 0 0 0 2px rgba(0,0,0,.12); }
+.cell{ position:relative; background: var(--board-cell); border-radius:4px; display:flex;
+  align-items:center; justify-content:center; overflow:hidden; }
+.cell::before{ content:""; position:absolute; inset:0;
+  background-image: linear-gradient(45deg, var(--board-line) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--board-line) 25%, transparent 25%);
+  background-size: 10px 10px; opacity:.08; }
+.cell.alt{ background: var(--board-cell-2); }
+.cell.center-mark::after{ content:""; position:absolute; width:34%; height:34%;
+  border:2px solid color-mix(in srgb, var(--gold) 60%, var(--board-line)); border-radius:50%; opacity:.35; }
+@keyframes pulse{ 0%,100%{ transform:scale(.85); opacity:.65;} 50%{ transform:scale(1.05); opacity:1;} }
+.cell.direction-option{ cursor:pointer; box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--teal) 55%, transparent); }
+.cell.direction-option::after{ content:""; position:absolute; width:22%; height:22%; border-radius:50%;
+  background: color-mix(in srgb, var(--teal) 45%, transparent); z-index:6; }
+.cell.direction-chosen{ box-shadow: inset 0 0 0 3px var(--teal); }
+.cell.direction-chosen::after{ content:""; position:absolute; width:32%; height:32%; border-radius:50%;
+  background: color-mix(in srgb, var(--teal) 80%, transparent); animation: pulse 1.1s ease-in-out infinite; z-index:6; }
+.cell.placeable{ cursor:pointer; box-shadow: inset 0 0 0 3px var(--gold); }
+.cell.placeable::after{ content:"+"; color: var(--gold-2,var(--gold)); font-weight:700; font-size:1.1rem; z-index:6; position:relative; }
+.cell.placeable-tentative{ cursor:pointer; box-shadow: inset 0 0 0 3px var(--pomegranate); }
+.cell.placeable-tentative::after{ content:"✓"; color: var(--pomegranate); font-weight:700; font-size:1rem; z-index:6; position:relative; animation: pulse 1.1s ease-in-out infinite; }
+.cell.placeable-base{ cursor:pointer; box-shadow: inset 0 0 0 3px var(--pomegranate); }
+.cell.placeable-base::after{ content:"①"; color: var(--pomegranate); font-weight:700; font-size:.85rem; z-index:6; position:relative; }
+
+.fan-layer{ position:absolute; pointer-events:none; z-index:0; overflow:visible; }
+.fan-corner{ fill: color-mix(in srgb, var(--pomegranate) 55%, transparent); stroke: color-mix(in srgb, var(--pomegranate) 80%, black); stroke-width:1.5; }
+.fan-edge{ fill: color-mix(in srgb, var(--gold) 45%, transparent); stroke: color-mix(in srgb, var(--gold-2) 75%, black); stroke-width:1.2; }
+.fan-accent{ fill: color-mix(in srgb, var(--panel) 85%, var(--gold-2)); opacity:.85; pointer-events:none; }
+.fan-layer path.fan-active{ pointer-events:auto; cursor:pointer; filter:brightness(1.2); }
+.fan-layer path.fan-chosen{ pointer-events:auto; cursor:pointer;
+  fill:color-mix(in srgb, var(--teal) 65%, transparent) !important; stroke:var(--teal) !important; }
+
+.board-overlay{ position:absolute; inset:0; z-index:30; display:none; align-items:center; justify-content:center;
+  background:rgba(10,8,4,.6); border-radius:16px; cursor:pointer; padding:14px; }
+.pay-card{ background:var(--panel); border:1px solid var(--gold); border-radius:14px; padding:18px 20px;
+  max-width:92%; text-align:center; box-shadow:0 14px 30px -10px rgba(0,0,0,.5); }
+.pay-card .pay-amount{ font-size:2rem; font-weight:700; color:var(--pomegranate); font-family:'Cinzel','Noto Serif JP',serif; line-height:1; }
+.pay-card .pay-sub{ font-size:.76rem; color:var(--ink-dim); margin-bottom:10px; }
+.pay-card .arrow-line{ font-weight:700; color:var(--ink); margin-bottom:4px; font-size:.92rem; }
+.pay-card .toll-line{ font-size:.76rem; color:var(--ink-dim); margin-bottom:6px; }
+.pay-card .money-line{ font-size:.85rem; color:var(--ink-dim); }
+.pay-card .money-line b{ color:var(--ink); }
+.pay-card .tap-hint{ font-size:.7rem; color:var(--ink-dim); margin-top:12px; opacity:.8; }
+
+.rug{ position:absolute; border-radius:2px; box-shadow: 0 2px 4px rgba(0,0,0,.2); box-sizing:border-box; }
+.rug-pattern{ position:absolute; inset:0; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 3px, transparent 3px 8px); border-radius:inherit; }
+
+.assam{ position:absolute; width:56%; height:56%; z-index:5; display:flex; align-items:center; justify-content:center;
+  filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); transition: left .42s ease, top .42s ease; pointer-events:none; }
+.assamInner{ width:100%; height:100%; transition: transform .3s cubic-bezier(.4,1.4,.5,1); }
+.assamInner svg{ width:100%; height:100%; }
+
+.players-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.p-card{ border-radius:12px; padding:10px 12px; border:1px solid var(--line); background:var(--panel); position:relative; }
+.p-card.current{ box-shadow: 0 0 0 2px var(--gold), 0 8px 18px -10px var(--shadow); }
+.p-card .head{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.p-card .head .swatch{ width:16px; height:16px; }
+.p-card .head span.nm{ font-size:.86rem; font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.p-card .stat{ font-size:.78rem; color:var(--ink-dim); display:flex; justify-content:space-between; }
+.p-card .stat b{ color:var(--ink); font-weight:700; }
+.p-card .bankrupt-badge{ position:absolute; top:6px; right:6px; font-size:.62rem; padding:2px 6px; border-radius:6px;
+  background: color-mix(in srgb, var(--pomegranate) 25%, transparent); color:var(--pomegranate); font-weight:700; }
+
+details.log{ border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:4px 12px 10px; }
+details.log summary{ cursor:pointer; padding:10px 0; font-size:.85rem; color:var(--ink-dim); list-style:none; display:flex; align-items:center; gap:6px;}
+details.log summary::-webkit-details-marker{ display:none; }
+details.log summary::before{ content:"▸"; transition: transform .15s; }
+details.log[open] summary::before{ transform: rotate(90deg); }
+.log-list{ max-height:180px; overflow-y:auto; font-size:.8rem; color:var(--ink-dim); display:flex; flex-direction:column; gap:5px; padding-bottom:4px;}
+.log-list div{ border-bottom:1px dashed var(--line); padding-bottom:5px; }
+.log-list div:last-child{ border-bottom:none; }
+.log-list b{ color:var(--ink); }
+
+.modal-bg{ position:fixed; inset:0; background:rgba(10,8,4,.55); z-index:50; display:none;
+  align-items:flex-end; justify-content:center; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.modal-bg.show{ display:flex; }
+.modal{ background:var(--panel); border-radius:18px 18px 0 0; padding:22px 20px calc(24px + env(safe-area-inset-bottom,0px));
+  width:100%; max-width:640px; max-height:82vh; overflow-y:auto; border-top:1px solid var(--line); animation: rise .25s ease; }
+@media (min-width:660px){ .modal-bg{ align-items:center; } .modal{ border-radius:18px; max-height:80vh; } }
+@keyframes rise{ from{ transform:translateY(30px); opacity:0;} to{transform:translateY(0); opacity:1;} }
+.modal h2{ margin-bottom:10px; }
+.modal p, .modal li{ font-size:.88rem; line-height:1.7; color:var(--ink-dim); }
+.modal ul{ padding-left:1.2em; margin:8px 0; }
+.modal-close{ margin-top:16px; width:100%; }
+
+.score-table{ width:100%; border-collapse:collapse; margin:14px 0; }
+.score-table th, .score-table td{ text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); font-size:.86rem; }
+.score-table th{ color:var(--ink-dim); font-weight:500; font-size:.74rem; }
+.score-table tr.win td{ color:var(--gold-2,var(--gold)); font-weight:700; }
+
+.footer-note{ text-align:center; font-size:.72rem; color:var(--ink-dim); margin-top:22px; opacity:.8; }
+
+@media (prefers-reduced-motion: reduce){
+  .action-btn.rolling, .assam, .assamInner{ animation:none !important; transition:none !important; }
+}
+</style>
+</head>
+<body>
+<div class="zellige-bg" id="zelligeBg"></div>
+
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="eyebrow">MARRAKESH BAZAAR</div>
+    <h1>マラケシュ</h1>
+    <div class="sub">絨毯商人たちの路地 — アッサムを進め、敷物を広げよ</div>
+    <div class="rule"></div>
+  </div>
+
+  <div id="setupScreen">
+    <div class="card">
+      <h2><span class="n">一</span>プレイ人数</h2>
+      <div class="seg" id="countSeg">
+        <button data-count="2">2人</button>
+        <button data-count="3">3人</button>
+        <button data-count="4">4人</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="n">二</span>プレイヤー設定</h2>
+      <div id="playerRows"></div>
+    </div>
+    <button class="btn-primary" id="startBtn">市場を開く</button>
+    <div style="height:10px;"></div>
+    <button class="btn-ghost" id="rulesBtnSetup" style="width:100%;">遊び方を見る</button>
+  </div>
+
+  <div id="gameScreen">
+    <div class="status-bar">
+      <button class="icon-btn" id="bgmBtn" title="音楽 オン/オフ">🎵</button>
+      <button class="icon-btn" id="rulesBtnGame" title="遊び方">?</button>
+    </div>
+
+    <div class="message-box" id="messageBox">
+      <div class="msg-text" id="hintText">準備中…</div>
+      <div class="msg-actions" id="hintActions">
+        <div class="confirm-row" id="dirConfirmRow">
+          <button class="btn-ok" id="confirmDirBtn">サイコロを振る</button>
+          <button class="btn-no" id="cancelDirBtn">戻る</button>
+        </div>
+        <button class="action-btn" id="actionBtn" style="display:none;">サイコロを振る</button>
+      </div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+      <div class="board-overlay" id="boardOverlay"></div>
+    </div>
+
+    <div class="players-grid" id="playersGrid"></div>
+
+    <details class="log" open>
+      <summary>取引の記録</summary>
+      <div class="log-list" id="logList"></div>
+    </details>
+
+    <div class="footer-note">絨毯を敷き、隣人の路地を渡り、路地の主として財を成せ。</div>
+  </div>
+
+</div>
+
+<div class="modal-bg" id="rulesModalBg">
+  <div class="modal">
+    <h2>遊び方</h2>
+    <p>7×7の路地の中央に、案内人「アッサム」が立っています。手番になったら、まずアッサムの向きを決めます（直進・左90度・右90度のいずれか。後ろ向きは不可。ゲーム最初の一手だけは4方向から自由に選べます）。盤上や外側の扇形の光った部分をタップし、「確定」を押してください。向きを決めたらサイコロを振り、「進む」を押すとその目の数だけまっすぐ進みます。</p>
+    <p>盤の端の壁にぶつかると、盤の外の扇形に沿って自動的に跳ね返ります。対角の2つの隅のマスはその場で270度、それ以外のマスは隣のペアのマスへワープして180度、向きを変えます。</p>
+    <p>止まった先に他人の絨毯があれば、その色がつながっているマスの数ぶんのディルハムを持ち主に支払います（支払えない分があれば、払えるだけ払って破産し、市場を去ります。破産した商人の絨毯はその後トールを発生させません）。止まった先が誰のマスであっても、絨毯が残っていればもう1枚敷きます。アッサムのいるマスを除く、アッサムに隣接する4マスの中から1マス目を選び、その周囲から2マス目を選びます（すでに絨毯があるマスにも何枚でも重ねられますが、直下の絨毯と全く同じ2マスには重ねられません）。</p>
+    <p>絨毯を使い切った商人が出たら、その周が終わった時点で市場は閉まります。最終的な財産（所持金＋盤上に見えている自分の絨毯マス数、破産した商人を除く）が最も多い商人の勝ちです。</p>
+    <button class="btn-primary modal-close" id="closeRules1">閉じる</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="overModalBg">
+  <div class="modal">
+    <h2 id="overTitle">市場は閉じた</h2>
+    <p id="overSub"></p>
+    <table class="score-table" id="scoreTable"></table>
+    <button class="btn-primary modal-close" id="playAgainBtn">もう一度遊ぶ</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+(function drawZellige(){
+  const el = document.getElementById('zelligeBg');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140">
+    <defs><pattern id="z" width="70" height="70" patternUnits="userSpaceOnUse">
+      <rect width="70" height="70" fill="none"/>
+      <path d="M35 0 L52.5 17.5 L35 35 L17.5 17.5 Z" fill="none" stroke="#8f671f" stroke-width="1"/>
+      <path d="M35 35 L52.5 52.5 L35 70 L17.5 52.5 Z" fill="none" stroke="#8f671f" stroke-width="1"/>
+      <circle cx="0" cy="0" r="10" fill="none" stroke="#9C3A32" stroke-width="1"/>
+      <circle cx="70" cy="0" r="10" fill="none" stroke="#9C3A32" stroke-width="1"/>
+      <circle cx="0" cy="70" r="10" fill="none" stroke="#9C3A32" stroke-width="1"/>
+      <circle cx="70" cy="70" r="10" fill="none" stroke="#9C3A32" stroke-width="1"/>
+    </pattern></defs>
+    <rect width="140" height="140" fill="url(#z)"/>
+  </svg>`;
+  el.style.backgroundImage = 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '")';
+  el.style.backgroundSize = '140px 140px';
+})();
+
+/* ============================================================ CONSTANTS */
+const N = 7;
+const DIRS = ['N','E','S','W'];
+const OPP = {N:'S', S:'N', E:'W', W:'E'};
+const DELTA = {N:[-1,0], S:[1,0], E:[0,1], W:[0,-1]};
+const LEFT_OF  = {N:'W', W:'S', S:'E', E:'N'};
+const RIGHT_OF = {N:'E', E:'S', S:'W', W:'N'};
+const DIE_FACES = [1,2,2,3,3,4];
+const PLAYER_COLORS = [
+  {key:'red', hex:'var(--p-red)', label:'紅'},
+  {key:'blue', hex:'var(--p-blue)', label:'藍'},
+  {key:'yellow', hex:'var(--p-yellow)', label:'金'},
+  {key:'green', hex:'var(--p-green)', label:'緑'}
+];
+const CARPETS_BY_COUNT = {2:12, 3:12, 4:9};
+const START_MONEY = 30;
+const FACING_DEG = {N:0, E:90, S:180, W:270};
+const FACING_LABEL = {N:'上', E:'右', S:'下', W:'左'};
+
+const CORNER_TABLE = {
+  '0,6,N':'W', '0,6,E':'S',
+  '6,0,S':'E', '6,0,W':'N'
+};
+
+let state = null;
+
+function freshState(playerConfigs){
+  const count = playerConfigs.length;
+  const carpetTotal = CARPETS_BY_COUNT[count];
+  const players = playerConfigs.map((cfg, i) => ({
+    id:i, name: cfg.name || (PLAYER_COLORS[i].label + 'の商人'),
+    colorKey: PLAYER_COLORS[i].key, isAI: cfg.isAI, aiLevel: cfg.aiLevel,
+    money: START_MONEY, carpetsLeft: carpetTotal, bankrupt: false
+  }));
+  const board = [];
+  for(let r=0;r<N;r++){ const row=[]; for(let c=0;c<N;c++) row.push({stack:[]}); board.push(row); }
+  return {
+    players, board, groupSeq:1, groups:{},
+    assam:{ r:3, c:3, facing:null },
+    currentIndex:0, dice:null,
+    phase:'chooseDirection',
+    pendingDirection:null, previewCell:null, directionCandidates:[],
+    placementFirstOptions:null, placementBase:null, placementTentative:null,
+    log:[], endTriggerPlayer:null, gameOver:false
+  };
+}
+
+function log(msg){ state.log.unshift(msg); if(state.log.length>60) state.log.pop(); renderLog(); }
+
+/* ============================================================ AUDIO (generative Hijaz-scale BGM) */
+let audioCtx=null, bgmOn=true, bgmTimer=null, droneOsc=null, droneGain=null, melodyIdx=0;
+const HIJAZ = [220.00,233.08,277.18,293.66,329.63,349.23,392.00,440.00];
+const MELODY_PATTERN = [0,2,1,3,2,4,3,5,4,6,5,7,6,4,2,1,3,2,0,4];
+function ensureAudio(){ if(audioCtx) return; try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ audioCtx=null; } }
+function playNote(freq,dur,peak,type){
+  if(!audioCtx) return;
+  const t0=audioCtx.currentTime;
+  const osc=audioCtx.createOscillator(); osc.type=type||'triangle'; osc.frequency.value=freq;
+  const g=audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(peak,t0+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(t0); osc.stop(t0+dur+0.05);
+}
+function startDrone(){
+  if(!audioCtx || droneOsc) return;
+  droneOsc=audioCtx.createOscillator(); droneOsc.type='sine'; droneOsc.frequency.value=HIJAZ[0]/2;
+  droneGain=audioCtx.createGain(); droneGain.gain.value=0.0001;
+  droneOsc.connect(droneGain); droneGain.connect(audioCtx.destination);
+  droneOsc.start();
+  droneGain.gain.exponentialRampToValueAtTime(0.02, audioCtx.currentTime+1.2);
+}
+function stopDrone(){
+  if(droneOsc){ try{ droneGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+0.4); droneOsc.stop(audioCtx.currentTime+0.5); }catch(e){} droneOsc=null; droneGain=null; }
+}
+function startBGM(){
+  ensureAudio(); if(!audioCtx) return;
+  if(audioCtx.state==='suspended'){ audioCtx.resume(); }
+  if(bgmTimer) return;
+  startDrone();
+  bgmTimer = setInterval(()=>{
+    const deg = MELODY_PATTERN[melodyIdx % MELODY_PATTERN.length]; melodyIdx++;
+    playNote(HIJAZ[deg], 0.5, 0.05, 'triangle');
+    if(melodyIdx % 5===0) playNote(HIJAZ[deg]/2, 0.8, 0.025, 'sine');
+  }, 430);
+}
+function stopBGM(){ if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; } stopDrone(); }
+function updateBgmButton(){ document.getElementById('bgmBtn').textContent = bgmOn ? '🎵' : '🔇'; }
+document.getElementById('bgmBtn').addEventListener('click', ()=>{
+  bgmOn = !bgmOn; updateBgmButton();
+  if(bgmOn) startBGM(); else stopBGM();
+});
+
+/* ---- short generative sound effects (dice / footsteps / carpet) ---- */
+function playNoiseBurst(dur, peak, filterFreq, filterType){
+  if(!audioCtx || !bgmOn) return;
+  const t0=audioCtx.currentTime;
+  const n = Math.max(1, Math.floor(audioCtx.sampleRate*dur));
+  const buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for(let i=0;i<n;i++){ data[i] = (Math.random()*2-1) * (1 - i/n); }
+  const src = audioCtx.createBufferSource(); src.buffer = buf;
+  const filt = audioCtx.createBiquadFilter(); filt.type = filterType||'bandpass'; filt.frequency.value = filterFreq||2000;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(peak,t0+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  src.connect(filt); filt.connect(g); g.connect(audioCtx.destination);
+  src.start(t0); src.stop(t0+dur+0.02);
+}
+function sfx(fn){ ensureAudio(); if(!audioCtx || !bgmOn) return; if(audioCtx.state==='suspended'){ audioCtx.resume(); } fn(); }
+function playDiceTick(){
+  sfx(()=>{
+    playNoiseBurst(0.045, 0.18, 2600+Math.random()*1200, 'bandpass');
+  });
+}
+function playDiceLand(value){
+  sfx(()=>{
+    playNoiseBurst(0.09, 0.22, 1500, 'bandpass');
+    playNote(220+value*22, 0.14, 0.06, 'square');
+  });
+}
+function playStepSound(bounced){
+  sfx(()=>{
+    if(bounced){
+      playNoiseBurst(0.07, 0.14, 700, 'lowpass');
+      playNote(HIJAZ[5]/2, 0.16, 0.05, 'triangle');
+    } else {
+      playNote(HIJAZ[2+Math.floor(Math.random()*3)], 0.1, 0.05, 'triangle');
+    }
+  });
+}
+function playCarpetSound(){
+  sfx(()=>{
+    playNoiseBurst(0.32, 0.12, 900, 'lowpass');
+    playNote(HIJAZ[0]/2, 0.4, 0.045, 'sine');
+    setTimeout(()=>{ if(audioCtx) playNote(HIJAZ[3]/2, 0.3, 0.03, 'triangle'); }, 90);
+  });
+}
+
+/* ============================================================ SETUP */
+let selectedCount = 2;
+const countSeg = document.getElementById('countSeg');
+const playerRows = document.getElementById('playerRows');
+function buildPlayerRows(){
+  playerRows.innerHTML='';
+  for(let i=0;i<selectedCount;i++){
+    const pc = PLAYER_COLORS[i];
+    const row = document.createElement('div');
+    row.className='player-row';
+    row.innerHTML = `
+      <div class="name-line">
+        <div class="swatch" style="background:${pc.hex}"></div>
+        <input type="text" maxlength="10" placeholder="${pc.label}の商人" class="nameInput">
+      </div>
+      <div class="sublabel">操作</div>
+      <div class="seg typeSeg">
+        <button data-type="human" class="active">あなた</button>
+        <button data-type="ai">NPC</button>
+      </div>
+      <div class="sublabel aiLevelLabel" style="display:none;">NPCの強さ</div>
+      <div class="seg levelSeg" style="display:none;">
+        <button data-level="easy" class="active">見習い</button>
+        <button data-level="medium">商人</button>
+        <button data-level="hard">大商人</button>
+      </div>
+    `;
+    playerRows.appendChild(row);
+  }
+  playerRows.querySelectorAll('.typeSeg').forEach(seg=>{
+    seg.addEventListener('click', e=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      seg.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const row = seg.closest('.player-row');
+      const isAI = btn.dataset.type === 'ai';
+      row.querySelector('.aiLevelLabel').style.display = isAI ? 'block':'none';
+      row.querySelector('.levelSeg').style.display = isAI ? 'flex':'none';
+    });
+  });
+  playerRows.querySelectorAll('.levelSeg').forEach(seg=>{
+    seg.addEventListener('click', e=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      seg.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+}
+countSeg.addEventListener('click', e=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  selectedCount = parseInt(btn.dataset.count,10);
+  countSeg.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  buildPlayerRows();
+});
+countSeg.querySelector('[data-count="2"]').classList.add('active');
+buildPlayerRows();
+
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  const configs=[];
+  playerRows.querySelectorAll('.player-row').forEach((row)=>{
+    const nameInput = row.querySelector('.nameInput');
+    const typeBtn = row.querySelector('.typeSeg button.active');
+    const isAI = typeBtn.dataset.type === 'ai';
+    let level = 'easy';
+    if(isAI){ const lvlBtn = row.querySelector('.levelSeg button.active'); level = lvlBtn ? lvlBtn.dataset.level : 'easy'; }
+    configs.push({ name: nameInput.value.trim(), isAI, aiLevel: level });
+  });
+  if(configs.every(c=>c.isAI)){ alert('少なくとも1人はあなた自身で操作してください。'); return; }
+  updateBgmButton();
+  if(bgmOn){ try{ startBGM(); }catch(e){} }
+  startGame(configs);
+});
+
+document.getElementById('rulesBtnSetup').addEventListener('click', ()=>openModal('rulesModalBg'));
+document.getElementById('rulesBtnGame').addEventListener('click', ()=>openModal('rulesModalBg'));
+document.getElementById('closeRules1').addEventListener('click', ()=>closeModal('rulesModalBg'));
+document.getElementById('playAgainBtn').addEventListener('click', ()=>location.reload());
+function openModal(id){ document.getElementById(id).classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+document.getElementById('rulesModalBg').addEventListener('click', e=>{ if(e.target.id==='rulesModalBg') closeModal('rulesModalBg'); });
+
+/* ============================================================ START */
+function startGame(configs){
+  state = freshState(configs);
+  document.getElementById('setupScreen').style.display='none';
+  document.getElementById('gameScreen').style.display='block';
+  buildBoardDOM();
+  renderAll();
+  log(`市場が開いた。商人は${state.players.length}人。`);
+  beginTurn();
+}
+
+/* ============================================================ BOARD DOM */
+const boardEl = document.getElementById('board');
+function buildBoardDOM(){
+  boardEl.innerHTML='';
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const cell=document.createElement('div');
+      cell.className='cell'+(((r+c)%2===1)?' alt':'');
+      if(r===3&&c===3) cell.classList.add('center-mark');
+      cell.dataset.r=r; cell.dataset.c=c;
+      cell.addEventListener('click', ()=>onCellClick(r,c));
+      boardEl.appendChild(cell);
+    }
+  }
+  const assamEl = document.createElement('div');
+  assamEl.className='assam'; assamEl.id='assamToken';
+  assamEl.innerHTML = `<div class="assamInner" id="assamInner"><svg viewBox="0 0 64 64">
+    <ellipse cx="32" cy="56" rx="15" ry="4.5" fill="rgba(0,0,0,.22)"/>
+    <path d="M32 4 L57 54 Q32 45 7 54 Z" fill="#d8b978" stroke="#5a4321" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="32" cy="19" r="6.5" fill="#9C3A32" stroke="#5a2019" stroke-width="1.5"/>
+  </svg></div>`;
+  boardEl.appendChild(assamEl);
+
+  const fanSvg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  fanSvg.setAttribute('class','fan-layer'); fanSvg.id='fanLayer';
+  fanSvg.addEventListener('click', onFanClick);
+  boardEl.appendChild(fanSvg);
+
+  positionAssam(true);
+  updateAssamRotation(true);
+  updateFanLayer();
+}
+function cellEl(r,c){ return boardEl.children[r*N+c]; }
+
+function positionAssam(instant){
+  const el = document.getElementById('assamToken');
+  const pad = 10, gap = 2;
+  const boardSize = boardEl.clientWidth;
+  const inner = boardSize - pad*2;
+  const cellSize = (inner - gap*(N-1))/N;
+  const x = pad + state.assam.c*(cellSize+gap);
+  const y = pad + state.assam.r*(cellSize+gap);
+  if(instant){ el.style.transition='none'; }
+  el.style.left = x + (cellSize*0.22) + 'px';
+  el.style.top = y + (cellSize*0.22) + 'px';
+  el.style.width = (cellSize*0.56) + 'px';
+  el.style.height = (cellSize*0.56) + 'px';
+  if(instant){ requestAnimationFrame(()=>{ el.style.transition=''; }); }
+}
+window.addEventListener('resize', ()=>{ positionAssam(true); updateFanLayer(); if(state) renderBoard(); });
+
+function updateAssamRotation(instant){
+  const inner = document.getElementById('assamInner');
+  const deg = state.assam.facing ? FACING_DEG[state.assam.facing] : 0;
+  if(instant) inner.style.transition='none';
+  inner.style.transform = `rotate(${deg}deg)`;
+  if(instant) requestAnimationFrame(()=>{ inner.style.transition=''; });
+}
+
+/* ---- fan (sector) decorations outside the board edge, with precise per-trigger click targets ---- */
+let fanTriggerMap = {}; // "r,c,facing" -> the specific <path> element representing that bounce
+function updateFanLayer(){
+  const svg = document.getElementById('fanLayer');
+  if(!svg) return;
+  fanTriggerMap = {};
+  svg.innerHTML='';
+  const boardSize = boardEl.clientWidth;
+  const pad = 10;
+  const pitch = (boardSize - 2*pad) / N;
+  const R = pitch;
+  const OFF = R;
+  const pad2 = pad + OFF;
+  const full = boardSize + 2*OFF;
+
+  svg.setAttribute('viewBox', `0 0 ${full} ${full}`);
+  svg.style.width = full+'px';
+  svg.style.height = full+'px';
+  svg.style.left = (-OFF)+'px';
+  svg.style.top = (-OFF)+'px';
+  const wrap = boardEl.parentElement;
+  if(wrap){ wrap.style.marginTop = Math.ceil(OFF)+'px'; wrap.style.marginBottom = Math.ceil(OFF)+'px'; }
+
+  const bd = i => pad2 + i*pitch;
+  function pt(cx,cy,r,deg){ const a=deg*Math.PI/180; return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; }
+  function pieSlice(cx,cy,r,startDeg,endDeg,largeArc){
+    const [sx,sy] = pt(cx,cy,r,startDeg); const [ex,ey] = pt(cx,cy,r,endDeg);
+    return `M ${cx},${cy} L ${sx},${sy} A ${r},${r} 0 ${largeArc} 1 ${ex},${ey} Z`;
+  }
+  function pathUp(cx,cy,r){ return `M ${cx-r},${cy} A ${r},${r} 0 0 1 ${cx+r},${cy} Z`; }
+  function pathDown(cx,cy,r){ return `M ${cx-r},${cy} A ${r},${r} 0 0 0 ${cx+r},${cy} Z`; }
+  function pathLeft(cx,cy,r){ return `M ${cx},${cy-r} A ${r},${r} 0 0 0 ${cx},${cy+r} Z`; }
+  function pathRight(cx,cy,r){ return `M ${cx},${cy-r} A ${r},${r} 0 0 1 ${cx},${cy+r} Z`; }
+  function diamond(cx,cy,size){ return `M ${cx},${cy-size} L ${cx+size},${cy} L ${cx},${cy+size} L ${cx-size},${cy} Z`; }
+
+  function addPath(d, cls, triggers){
+    const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d', d); p.setAttribute('class', cls);
+    if(triggers && triggers.length){
+      p.dataset.triggers = triggers.join('|');
+      triggers.forEach(t=>{ fanTriggerMap[t]=p; });
+    }
+    svg.appendChild(p);
+    return p;
+  }
+  function addAccent(d){
+    const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d', d); p.setAttribute('class','fan-accent');
+    svg.appendChild(p);
+  }
+
+  // ---- two fan corners, each split into two clickable wedges ----
+  // top-right (0,6): wedge touching the TOP edge <-> trigger 0,6,N ; wedge touching the RIGHT edge <-> 0,6,E
+  addPath(pieSlice(bd(7),bd(0),R,180,315,0), 'fan-corner', ['0,6,N']);
+  addPath(pieSlice(bd(7),bd(0),R,315,90,0), 'fan-corner', ['0,6,E']);
+  addAccent(diamond(...pt(bd(7),bd(0),R*0.62,315), R*0.16));
+  // bottom-left (6,0): wedge touching BOTTOM edge <-> 6,0,S ; wedge touching LEFT edge <-> 6,0,W
+  addPath(pieSlice(bd(0),bd(7),R,0,135,0), 'fan-corner', ['6,0,S']);
+  addPath(pieSlice(bd(0),bd(7),R,135,270,0), 'fan-corner', ['6,0,W']);
+  addAccent(diamond(...pt(bd(0),bd(7),R*0.62,135), R*0.16));
+
+  // ---- three edge scallops per side, each shared by its two cells ----
+  [[bd(1),0,1],[bd(3),2,3],[bd(5),4,5]].forEach(([x,ca,cb])=>{
+    addPath(pathUp(x,bd(0),R), 'fan-edge', [`0,${ca},N`, `0,${cb},N`]);
+    addAccent(diamond(x,bd(0)-R*0.78,R*0.13));
+  });
+  [[bd(2),1,2],[bd(4),3,4],[bd(6),5,6]].forEach(([x,ca,cb])=>{
+    addPath(pathDown(x,bd(7),R), 'fan-edge', [`6,${ca},S`, `6,${cb},S`]);
+    addAccent(diamond(x,bd(7)+R*0.78,R*0.13));
+  });
+  [[bd(1),0,1],[bd(3),2,3],[bd(5),4,5]].forEach(([y,ra,rb])=>{
+    addPath(pathLeft(bd(0),y,R), 'fan-edge', [`${ra},0,W`, `${rb},0,W`]);
+    addAccent(diamond(bd(0)-R*0.78,y,R*0.13));
+  });
+  [[bd(2),1,2],[bd(4),3,4],[bd(6),5,6]].forEach(([y,ra,rb])=>{
+    addPath(pathRight(bd(7),y,R), 'fan-edge', [`${ra},6,E`, `${rb},6,E`]);
+    addAccent(diamond(bd(7)+R*0.78,y,R*0.13));
+  });
+}
+function onFanClick(e){
+  const el = e.target;
+  const attr = el.dataset && el.dataset.triggers;
+  if(!attr) return;
+  if(!state || state.phase!=='chooseDirection' || activePlayer().isAI) return;
+  const triggers = attr.split('|');
+  const cand = (state.directionCandidates||[]).find(o=>o.triggerKey && triggers.includes(o.triggerKey));
+  if(cand) selectTentativeDirection(cand.dir);
+}
+
+/* ============================================================ RENDERING */
+function playerColor(p){ return PLAYER_COLORS.find(pc=>pc.key===p.colorKey).hex; }
+
+function renderBoard(){
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const el = cellEl(r,c);
+      el.querySelectorAll('.rug').forEach(n=>n.remove());
+      el.classList.remove('placeable','placeable-base','placeable-tentative','direction-option','direction-chosen');
+      const stack = state.board[r][c].stack;
+      stack.forEach((entry,idx)=>{
+        const owner = state.players[entry.owner];
+        const group = state.groups[entry.group];
+        const [ga,gb] = group.cells;
+        const other = (ga[0]===r && ga[1]===c) ? gb : ga;
+        const dr = other[0]-r, dc = other[1]-c;
+        let partnerSide = null;
+        if(dr===-1) partnerSide='top'; else if(dr===1) partnerSide='bottom';
+        else if(dc===-1) partnerSide='left'; else if(dc===1) partnerSide='right';
+        const rug = document.createElement('div');
+        rug.className='rug';
+        rug.style.background = playerColor(owner);
+        rug.style.zIndex = String(idx+1);
+        const inset = Math.min(7 + idx*3, 28);
+        ['top','right','bottom','left'].forEach(side=>{
+          const flush = side===partnerSide;
+          rug.style[side] = (flush?0:inset)+'%';
+          const prop = 'border'+side.charAt(0).toUpperCase()+side.slice(1)+'Width';
+          rug.style[prop] = flush ? '0px' : '1.6px';
+        });
+        rug.style.borderStyle='solid';
+        rug.style.borderColor='rgba(0,0,0,.45)';
+        const pat=document.createElement('div');
+        pat.className='rug-pattern';
+        rug.appendChild(pat);
+        el.appendChild(rug);
+      });
+    }
+  }
+
+  document.querySelectorAll('#fanLayer path.fan-edge, #fanLayer path.fan-corner').forEach(p=>{
+    p.classList.remove('fan-active','fan-chosen');
+  });
+
+  if(state.phase==='chooseDirection'){
+    (state.directionCandidates||[]).forEach(o=>{
+      const chosen = state.pendingDirection===o.dir;
+      if(!o.bounced){
+        cellEl(o.r,o.c).classList.add(chosen ? 'direction-chosen' : 'direction-option');
+      } else if(o.triggerKey && fanTriggerMap[o.triggerKey]){
+        fanTriggerMap[o.triggerKey].classList.add(chosen?'fan-chosen':'fan-active');
+      }
+    });
+  }
+  if(state.phase==='choosingPlacementBase'){
+    (state.placementFirstOptions||[]).forEach(([r,c])=>{
+      const tentative = state.placementTentative && state.placementTentative[0]===r && state.placementTentative[1]===c;
+      cellEl(r,c).classList.add(tentative?'placeable-tentative':'placeable');
+    });
+  }
+  if(state.phase==='choosingPlacementSecond'){
+    cellEl(state.placementBase[0], state.placementBase[1]).classList.add('placeable-base');
+    computeSecondOptions(state.placementBase).forEach(([r,c])=>{
+      const tentative = state.placementTentative && state.placementTentative[0]===r && state.placementTentative[1]===c;
+      cellEl(r,c).classList.add(tentative?'placeable-tentative':'placeable');
+    });
+  }
+}
+
+function renderPlayers(){
+  const grid = document.getElementById('playersGrid');
+  grid.innerHTML='';
+  state.players.forEach((p,i)=>{
+    const div = document.createElement('div');
+    div.className='p-card'+(i===state.currentIndex && !state.gameOver ? ' current':'');
+    div.innerHTML = `
+      ${p.bankrupt?'<div class="bankrupt-badge">破産</div>':''}
+      <div class="head"><div class="swatch" style="background:${playerColor(p)}"></div><span class="nm">${escapeHtml(p.name)}</span></div>
+      <div class="stat"><span>所持金</span><b>${p.money} ﾃﾞｨﾙﾊﾑ</b></div>
+      <div class="stat"><span>絨毯残り</span><b>${p.carpetsLeft}枚</b></div>
+      <div class="stat"><span>盤上マス</span><b>${countVisible(p.id)}</b></div>
+    `;
+    grid.appendChild(div);
+  });
+}
+function countVisible(playerId){
+  let n=0;
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const st = state.board[r][c].stack;
+    if(st.length && st[st.length-1].owner===playerId) n++;
+  }
+  return n;
+}
+function renderLog(){ document.getElementById('logList').innerHTML = state.log.map(m=>`<div>${m}</div>`).join(''); }
+function escapeHtml(s){ return s.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function renderAll(){
+  renderBoard(); renderPlayers();
+  positionAssam(true); updateAssamRotation(true);
+}
+
+/* ============================================================ MOVEMENT PHYSICS */
+function inBounds(r,c){ return r>=0&&r<N&&c>=0&&c<N; }
+function bounceFrom(r,c,facing){
+  const key = `${r},${c},${facing}`;
+  if(CORNER_TABLE[key]) return {r, c, facing:CORNER_TABLE[key]};
+  if(facing==='N' || facing==='S'){
+    const pos=c;
+    const partner = facing==='N' ? (pos%2===0?pos+1:pos-1) : (pos%2===0?pos-1:pos+1);
+    return {r, c:partner, facing:OPP[facing]};
+  } else {
+    const pos=r;
+    const partner = facing==='W' ? (pos%2===0?pos+1:pos-1) : (pos%2===0?pos-1:pos+1);
+    return {r:partner, c, facing:OPP[facing]};
+  }
+}
+function simulateMove(r,c,facing,steps){
+  const path=[]; let cr=r, cc=c, cf=facing;
+  for(let i=0;i<steps;i++){
+    const [dr,dc] = DELTA[cf];
+    const nr=cr+dr, nc=cc+dc;
+    if(inBounds(nr,nc)){ cr=nr; cc=nc; path.push({r:cr,c:cc,facing:cf,bounced:false}); }
+    else { const res = bounceFrom(cr,cc,cf); cr=res.r; cc=res.c; cf=res.facing; path.push({r:cr,c:cc,facing:cf,bounced:true}); }
+  }
+  return {path, finalR:cr, finalC:cc, finalFacing:cf};
+}
+function topOwner(r,c){ const st = state.board[r][c].stack; if(!st.length) return null; return st[st.length-1]; }
+function neighborsOf(r,c){
+  const out=[];
+  DIRS.forEach(d=>{ const [dr,dc]=DELTA[d]; const nr=r+dr, nc=c+dc; if(inBounds(nr,nc)) out.push([nr,nc]); });
+  return out;
+}
+function computeSecondOptions(base){
+  const [br,bc]=base;
+  return neighborsOf(br,bc).filter(([r2,c2])=>{
+    if(r2===state.assam.r && c2===state.assam.c) return false;
+    const t1=topOwner(br,bc), t2=topOwner(r2,c2);
+    if(t1 && t2 && t1.group===t2.group) return false;
+    return true;
+  });
+}
+function connectedCarpetSize(r,c,ownerId){
+  const seen = new Set(); const key=(a,b)=>a+','+b;
+  const stack=[[r,c]]; seen.add(key(r,c)); let count=0;
+  while(stack.length){
+    const [cr,cc] = stack.pop(); count++;
+    neighborsOf(cr,cc).forEach(([nr,nc])=>{
+      const k=key(nr,nc); if(seen.has(k)) return;
+      const t = topOwner(nr,nc);
+      if(t && t.owner===ownerId){ seen.add(k); stack.push([nr,nc]); }
+    });
+  }
+  return count;
+}
+
+/* ============================================================ TURN FLOW */
+function activePlayer(){ return state.players[state.currentIndex]; }
+function nextAlivePlayerIndex(from){
+  let i=from;
+  for(let k=0;k<state.players.length;k++){ i=(i+1)%state.players.length; if(!state.players[i].bankrupt) return i; }
+  return from;
+}
+
+const actionBtn = document.getElementById('actionBtn');
+function setActionButton(mode, disabled){
+  // mode: 'roll' | 'proceed'
+  actionBtn.style.display = 'inline-block';
+  actionBtn.textContent = mode==='roll' ? 'サイコロを振る' : String(state.dice);
+  actionBtn.classList.toggle('mode-proceed', mode==='proceed');
+  actionBtn.dataset.mode = mode;
+  actionBtn.disabled = !!disabled;
+}
+function hideActionButton(){
+  actionBtn.style.display = 'none';
+  actionBtn.disabled = true;
+}
+actionBtn.addEventListener('click', ()=>{
+  if(actionBtn.disabled) return;
+  if(actionBtn.dataset.mode==='roll') rollDice();
+  else if(actionBtn.dataset.mode==='proceed') proceedMove();
+});
+
+function beginTurn(){
+  if(state.gameOver) return;
+  if(activePlayer().bankrupt){ state.currentIndex = nextAlivePlayerIndex(state.currentIndex); }
+  state.dice=null;
+  state.placementFirstOptions=null; state.placementBase=null; state.placementTentative=null;
+  state.pendingDirection=null; state.previewCell=null;
+  state.phase='chooseDirection';
+  document.getElementById('dirConfirmRow').style.display='none';
+  hidePlaceConfirm();
+  document.getElementById('boardOverlay').style.display='none';
+  computeDirectionCandidates();
+  renderAll();
+  hideActionButton();
+
+  document.getElementById('hintText').innerHTML = activePlayer().isAI
+    ? `<b>${escapeHtml(activePlayer().name)}</b>が進む向きを思案しています…`
+    : `盤上または外側の扇形をタップして、進む向きを選びましょう。`;
+
+  if(activePlayer().isAI){ setTimeout(aiChooseDirection, 550); }
+}
+
+/* ---- direction choice: tap a highlighted board cell or edge fan, then confirm/cancel ---- */
+function computeDirectionCandidates(){
+  const cur = state.assam.facing;
+  const dirs = cur===null ? DIRS.slice() : [LEFT_OF[cur], cur, RIGHT_OF[cur]];
+  state.directionCandidates = dirs.map(d=>{
+    const step = simulateMove(state.assam.r, state.assam.c, d, 1).path[0];
+    return { dir:d, r:step.r, c:step.c, bounced:step.bounced,
+             triggerKey: step.bounced ? `${state.assam.r},${state.assam.c},${d}` : null };
+  });
+}
+function selectTentativeDirection(dir){
+  if(state.phase!=='chooseDirection') return;
+  state.pendingDirection = dir;
+  const cand = state.directionCandidates.find(o=>o.dir===dir);
+  state.previewCell = cand ? [cand.r,cand.c] : null;
+  renderBoard();
+  document.getElementById('dirConfirmRow').style.display='flex';
+  document.getElementById('hintText').innerHTML = `向き <b>${FACING_LABEL[dir]}</b> でよければ「サイコロを振る」を押してください。`;
+}
+document.getElementById('confirmDirBtn').addEventListener('click', ()=>{
+  if(state.pendingDirection==null) return;
+  const dir = state.pendingDirection;
+  state.assam.facing = dir;
+  state.pendingDirection=null; state.previewCell=null; state.directionCandidates=[];
+  document.getElementById('dirConfirmRow').style.display='none';
+  updateAssamRotation(false);
+  renderBoard();
+  state.phase='rollDice';
+  rollDice();
+});
+document.getElementById('cancelDirBtn').addEventListener('click', ()=>{
+  state.pendingDirection=null; state.previewCell=null;
+  document.getElementById('dirConfirmRow').style.display='none';
+  renderBoard();
+  document.getElementById('hintText').innerHTML = `盤上または外側の扇形をタップして、進む向きを選びましょう。`;
+});
+function chooseDirectionAI(dir){
+  state.assam.facing = dir;
+  state.directionCandidates=[];
+  updateAssamRotation(false);
+  state.phase='rollDice';
+  document.getElementById('hintText').innerHTML = `向きは <b>${FACING_LABEL[dir]}</b>。サイコロを振ります…`;
+  setTimeout(rollDice, 500);
+}
+
+/* ---- dice, then an explicit "proceed" step before movement (same button, same slot) ---- */
+function rollDice(){
+  if(state.phase!=='rollDice') return;
+  actionBtn.classList.add('rolling');
+  setActionButton('roll', true);
+  let ticks=0;
+  const iv = setInterval(()=>{
+    actionBtn.textContent = DIE_FACES[Math.floor(Math.random()*DIE_FACES.length)];
+    playDiceTick();
+    ticks++;
+    if(ticks>7){
+      clearInterval(iv);
+      actionBtn.classList.remove('rolling');
+      const val = DIE_FACES[Math.floor(Math.random()*DIE_FACES.length)];
+      state.dice = val;
+      playDiceLand(val);
+      state.phase='readyToMove';
+      document.getElementById('hintText').innerHTML = `ボタンを押してアッサムを進めましょう。`;
+      if(activePlayer().isAI){ setActionButton('proceed', true); setTimeout(proceedMove, 550); }
+      else { setActionButton('proceed', false); }
+    }
+  },70);
+}
+
+function proceedMove(){
+  if(state.phase!=='readyToMove') return;
+  setActionButton('proceed', true);
+  state.phase='animating';
+  document.getElementById('hintText').innerHTML = `アッサムが路地を進みます…`;
+  const {path} = simulateMove(state.assam.r, state.assam.c, state.assam.facing, state.dice);
+  animatePath(path);
+}
+function animatePath(path){
+  let i=0;
+  function step(){
+    if(i>=path.length){ afterAssamStopped(); return; }
+    const p = path[i];
+    state.assam.r = p.r; state.assam.c = p.c; state.assam.facing = p.facing;
+    positionAssam(false); updateAssamRotation(false);
+    playStepSound(p.bounced);
+    i++;
+    setTimeout(step, p.bounced ? 390 : 285);
+  }
+  step();
+}
+
+/* ---- board taps ---- */
+function onCellClick(r,c){
+  if(!state || activePlayer().isAI) return;
+  if(state.phase==='chooseDirection'){
+    if(activePlayer().isAI) return;
+    const cand = (state.directionCandidates||[]).find(o=>!o.bounced && o.r===r&&o.c===c);
+    if(cand) selectTentativeDirection(cand.dir);
+    return;
+  }
+  if(state.phase==='choosingPlacementBase'){
+    const found = (state.placementFirstOptions||[]).some(([r0,c0])=>r0===r&&c0===c);
+    if(found){
+      state.placementBase=[r,c];
+      state.placementTentative=null;
+      state.phase='choosingPlacementSecond';
+      showPlaceBackButton();
+      renderBoard();
+      document.getElementById('hintText').innerHTML = `2マス目を選びましょう。①のマスをタップすると選び直せます。`;
+    }
+    return;
+  }
+  if(state.phase==='choosingPlacementSecond'){
+    if(r===state.placementBase[0] && c===state.placementBase[1]){
+      state.placementBase=null; state.placementTentative=null; state.phase='choosingPlacementBase';
+      hidePlaceConfirm(); renderBoard();
+      document.getElementById('hintText').innerHTML = `1マス目を選び直しましょう。`;
+      return;
+    }
+    const opts = computeSecondOptions(state.placementBase);
+    const found = opts.some(([r0,c0])=>r0===r&&c0===c);
+    if(found){ state.placementTentative=[r,c]; renderBoard(); showPlaceSecondConfirm(); }
+  }
+}
+
+/* ---- landing resolution: payment (if any), then placement is always offered ---- */
+function afterAssamStopped(){
+  hideActionButton();
+  const r=state.assam.r, c=state.assam.c;
+  const top = topOwner(r,c);
+  const me = activePlayer();
+
+  if(!top){ proceedAfterLanding(); return; }
+
+  if(top.owner === me.id){
+    log(`${escapeHtml(me.name)}は自分の絨毯の上で足を止めた。`);
+    proceedAfterLanding();
+    return;
+  }
+
+  const owner = state.players[top.owner];
+  if(owner.bankrupt){
+    log(`${escapeHtml(me.name)}は破産した${escapeHtml(owner.name)}の絨毯の上で足を止めた。支払いは発生しない。`);
+    proceedAfterLanding();
+    return;
+  }
+
+  const toll = connectedCarpetSize(r,c, top.owner);
+  const meBefore = me.money, ownerBefore = owner.money;
+  let paid, wentBankrupt=false;
+  if(me.money >= toll){ paid = toll; me.money -= toll; owner.money += toll; }
+  else { paid = me.money; owner.money += paid; me.money = 0; me.bankrupt = true; wentBankrupt = true; }
+
+  showPaymentScreen(me, owner, paid, toll, meBefore, me.money, ownerBefore, owner.money, wentBankrupt, ()=>{
+    if(wentBankrupt){
+      log(`${escapeHtml(me.name)}は${escapeHtml(owner.name)}へ${paid}ディルハムしか払えず、<b>破産</b>して市場を去った。`);
+      checkBankruptcyEnd();
+      if(state.gameOver) return;
+      finishTurn();
+    } else {
+      log(`${escapeHtml(me.name)}は${escapeHtml(owner.name)}の絨毯（つながり${toll}マス）を踏み、通行料<b>${paid}ﾃﾞｨﾙﾊﾑ</b>を支払った。`);
+      proceedAfterLanding();
+    }
+  });
+}
+
+function showPaymentScreen(payer, payee, paid, toll, payerBefore, payerAfter, payeeBefore, payeeAfter, partial, cb){
+  state.phase='payment';
+  document.getElementById('hintText').textContent = '支払いを確認してください。';
+  const overlay = document.getElementById('boardOverlay');
+  const note = partial ? `<div style="color:var(--pomegranate); font-weight:700; margin-top:6px; font-size:.78rem;">所持金不足のため${paid}ディルハムのみ支払い、破産</div>` : '';
+  overlay.innerHTML = `
+    <div class="pay-card">
+      <div class="pay-amount">${paid}</div>
+      <div class="pay-sub">ディルハムの支払い</div>
+      <div class="arrow-line">${escapeHtml(payer.name)} → ${escapeHtml(payee.name)}</div>
+      ${toll!==paid?`<div class="toll-line">絨毯のつながり: ${toll}マスぶん</div>`:''}
+      <div class="money-line">${escapeHtml(payer.name)}: ${payerBefore} → <b>${payerAfter}</b></div>
+      <div class="money-line">${escapeHtml(payee.name)}: ${payeeBefore} → <b>${payeeAfter}</b></div>
+      ${note}
+      <div class="tap-hint">タップして続ける</div>
+    </div>`;
+  overlay.style.display='flex';
+  let closed=false;
+  const dismiss = ()=>{ if(closed) return; closed=true; overlay.style.display='none'; overlay.innerHTML=''; overlay.removeEventListener('click',dismiss); cb(); };
+  overlay.addEventListener('click', dismiss);
+  if(activePlayer().isAI){ setTimeout(dismiss, 1300); }
+}
+
+function proceedAfterLanding(){
+  const me = activePlayer();
+  if(me.carpetsLeft<=0){
+    log(`${escapeHtml(me.name)}は絨毯を持っておらず、何も敷けなかった。`);
+    finishTurn();
+    return;
+  }
+  const r=state.assam.r, c=state.assam.c;
+  const allNeighbors = neighborsOf(r,c);
+  const validFirst = allNeighbors.filter(b=>computeSecondOptions(b).length>0);
+  if(validFirst.length===0){
+    log(`${escapeHtml(me.name)}は絨毯を敷ける場所が見つからなかった。`);
+    finishTurn();
+    return;
+  }
+  state.placementFirstOptions = validFirst;
+  state.placementBase = null; state.placementTentative=null;
+  state.phase='choosingPlacementBase';
+  renderAll();
+  if(me.isAI){
+    document.getElementById('hintText').innerHTML = `<b>${escapeHtml(me.name)}</b>が絨毯を広げる場所を選んでいます…`;
+    setTimeout(aiChoosePlacement, 500);
+  } else {
+    document.getElementById('hintText').innerHTML = `絨毯を敷きましょう。金色の枠から<b>1マス目</b>を選んでください。`;
+  }
+}
+
+function showPlaceSecondConfirm(){
+  hidePlaceConfirm();
+  const actions = document.getElementById('hintActions');
+  const row = document.createElement('div');
+  row.className='confirm-row'; row.style.display='flex';
+  row.innerHTML = `<button class="btn-ok" id="placeConfirmBtn">確定</button><button class="btn-no" id="placeBackBtn">戻る</button>`;
+  actions.appendChild(row);
+  document.getElementById('placeConfirmBtn').addEventListener('click', ()=>{
+    const base=state.placementBase, second=state.placementTentative;
+    hidePlaceConfirm();
+    placeCarpet(base, second);
+    finishTurnWithTransition();
+  });
+  document.getElementById('placeBackBtn').addEventListener('click', ()=>{
+    state.placementTentative=null;
+    renderBoard();
+    showPlaceBackButton();
+    document.getElementById('hintText').innerHTML = `2マス目を選びましょう。①のマスをタップすると選び直せます。`;
+  });
+  document.getElementById('hintText').innerHTML = `このマスを2マス目にしますか?`;
+}
+function showPlaceBackButton(){
+  hidePlaceConfirm();
+  const actions = document.getElementById('hintActions');
+  const row = document.createElement('div');
+  row.className='confirm-row'; row.style.display='flex';
+  row.innerHTML = `<button class="btn-no" id="placeBackBtn">戻る</button>`;
+  actions.appendChild(row);
+  document.getElementById('placeBackBtn').addEventListener('click', ()=>{
+    state.placementBase=null; state.placementTentative=null;
+    state.phase='choosingPlacementBase';
+    hidePlaceConfirm(); renderBoard();
+    document.getElementById('hintText').innerHTML = `絨毯を敷きましょう。金色の枠から<b>1マス目</b>を選んでください。`;
+  });
+}
+function hidePlaceConfirm(){
+  document.querySelectorAll('#hintActions .confirm-row').forEach(row=>{
+    if(row.id!=='dirConfirmRow') row.remove();
+  });
+}
+
+function placeCarpet(cell1, cell2){
+  const me = activePlayer();
+  const [r1,c1]=cell1, [r2,c2]=cell2;
+  const gid = state.groupSeq++;
+  state.groups[gid] = { owner: me.id, cells:[[r1,c1],[r2,c2]] };
+  state.board[r1][c1].stack.push({owner:me.id, group:gid});
+  state.board[r2][c2].stack.push({owner:me.id, group:gid});
+  me.carpetsLeft--;
+  playCarpetSound();
+  log(`${escapeHtml(me.name)}が新しい絨毯を敷いた。（残り${me.carpetsLeft}枚）`);
+  if(me.carpetsLeft===0 && state.endTriggerPlayer===null){
+    state.endTriggerPlayer = me.id;
+    log(`<b>${escapeHtml(me.name)}の絨毯が尽きた。</b>この周が終われば市場は閉まる。`);
+  }
+}
+
+function checkBankruptcyEnd(){
+  const alive = state.players.filter(p=>!p.bankrupt);
+  if(alive.length<=1){ endGame(); }
+}
+
+function finishTurn(){
+  state.placementBase=null; state.placementFirstOptions=null; state.placementTentative=null;
+  state.dice=null;
+  hideActionButton();
+  hidePlaceConfirm();
+  renderAll();
+  if(state.gameOver) return;
+  if(state.endTriggerPlayer!==null){
+    const nextIdx = nextAlivePlayerIndex(state.currentIndex);
+    if(nextIdx===state.endTriggerPlayer || state.players[state.endTriggerPlayer].bankrupt){ endGame(); return; }
+  }
+  state.currentIndex = nextAlivePlayerIndex(state.currentIndex);
+  setTimeout(beginTurn, 400);
+}
+
+function finishTurnWithTransition(){
+  state.placementBase=null; state.placementFirstOptions=null; state.placementTentative=null;
+  state.phase='turnTransition';
+  state.dice=null;
+  hideActionButton();
+  hidePlaceConfirm();
+  renderAll();
+  if(state.gameOver) return;
+  let nextIdx;
+  if(state.endTriggerPlayer!==null){
+    nextIdx = nextAlivePlayerIndex(state.currentIndex);
+    if(nextIdx===state.endTriggerPlayer || state.players[state.endTriggerPlayer].bankrupt){ endGame(); return; }
+  } else {
+    nextIdx = nextAlivePlayerIndex(state.currentIndex);
+  }
+  const nextPlayer = state.players[nextIdx];
+  document.getElementById('hintText').innerHTML = `次は <b>${escapeHtml(nextPlayer.name)}</b> の番です。`;
+  setTimeout(()=>{ state.currentIndex=nextIdx; beginTurn(); }, 1000);
+}
+
+/* ============================================================ AI */
+const DIE_WEIGHTS = {1:1,2:2,3:2,4:1};
+
+function aiChooseDirection(){
+  if(state.gameOver) return;
+  const me = activePlayer();
+  const cur = state.assam.facing;
+  const candidates = cur===null ? DIRS.slice() : [LEFT_OF[cur], cur, RIGHT_OF[cur]];
+  let chosen;
+  if(me.aiLevel==='easy'){
+    chosen = candidates[Math.floor(Math.random()*candidates.length)];
+  } else {
+    let best=-Infinity, bestList=[];
+    candidates.forEach(dir=>{
+      let expected=0;
+      Object.keys(DIE_WEIGHTS).forEach(faceStr=>{
+        const face = parseInt(faceStr,10);
+        const w = DIE_WEIGHTS[face]/6;
+        const {finalR,finalC} = simulateMove(state.assam.r, state.assam.c, dir, face);
+        const top = topOwner(finalR,finalC);
+        const centerDist = Math.abs(finalR-3)+Math.abs(finalC-3);
+        const centrality = (6-centerDist)*0.4;
+        let sc;
+        if(!top){ sc = 4+centrality; }
+        else if(top.owner===me.id){ sc = 2.5; }
+        else if(state.players[top.owner].bankrupt){ sc = 3+centrality; }
+        else {
+          const toll = connectedCarpetSize(finalR,finalC, top.owner);
+          sc = me.aiLevel==='medium' ? -toll*1.1 : (-toll*1.4 + centrality*0.15);
+        }
+        expected += w*sc;
+      });
+      expected += Math.random()*0.2;
+      if(expected>best+0.001){ best=expected; bestList=[dir]; }
+      else if(Math.abs(expected-best)<=0.001){ bestList.push(dir); }
+    });
+    chosen = bestList[Math.floor(Math.random()*bestList.length)];
+  }
+  chooseDirectionAI(chosen);
+}
+
+function aiChoosePlacement(){
+  if(state.gameOver) return;
+  const me = activePlayer();
+  const level = me.aiLevel;
+  const bases = state.placementFirstOptions;
+  const dominoes = [];
+  bases.forEach(b=>{ computeSecondOptions(b).forEach(s=>{ dominoes.push([b,s]); }); });
+
+  function scoreDomino([cellA,cellB]){
+    if(level==='easy') return Math.random();
+    let s=0;
+    [cellA,cellB].forEach(([r,c])=>{
+      const top = topOwner(r,c);
+      const centerDist = Math.abs(r-3)+Math.abs(c-3);
+      const centrality = (6-centerDist)*0.1;
+      if(!top){ s += 1.2+centrality; }
+      else if(top.owner===me.id){ s += 0.6+centrality; }
+      else if(state.players[top.owner].bankrupt){ s += 0.8; }
+      else {
+        s += level==='hard' ? 2.6 : 2.0;
+        if(level==='hard'){ s += Math.min(state.players[top.owner].money,20)*0.02; }
+      }
+    });
+    return s + Math.random()*0.25;
+  }
+  let best=-Infinity, bestD=dominoes[0];
+  dominoes.forEach(d=>{ const sc=scoreDomino(d); if(sc>best){ best=sc; bestD=d; } });
+  placeCarpet(bestD[0], bestD[1]);
+  finishTurnWithTransition();
+}
+
+/* ============================================================ GAME OVER */
+function endGame(){
+  state.gameOver=true; state.phase='over';
+  hideActionButton();
+  renderAll();
+  document.getElementById('hintText').textContent='市場は閉じました。';
+
+  const results = state.players.map(p=>{
+    const visible = countVisible(p.id);
+    const total = p.bankrupt ? -1 : p.money + visible;
+    return {p, visible, total};
+  });
+  results.sort((a,b)=> b.total - a.total);
+
+  const table = document.getElementById('scoreTable');
+  let rows = `<tr><th>商人</th><th>所持金</th><th>絨毯マス</th><th>総財産</th></tr>`;
+  results.forEach((row,i)=>{
+    const win = i===0 && !row.p.bankrupt;
+    rows += `<tr class="${win?'win':''}"><td>${win?'★ ':''}${escapeHtml(row.p.name)}${row.p.bankrupt?'（破産）':''}</td><td>${row.p.bankrupt?'—':row.p.money}</td><td>${row.p.bankrupt?'—':row.visible}</td><td>${row.p.bankrupt?'—':row.total}</td></tr>`;
+  });
+  table.innerHTML = rows;
+
+  const winner = results.find(r=>!r.p.bankrupt);
+  document.getElementById('overTitle').textContent = winner ? `${winner.p.name}の勝利` : '市場は閉じた';
+  document.getElementById('overSub').textContent = winner
+    ? `所持金と盤上の絨毯を合わせた財産で、路地一番の商人となった。`
+    : `全ての商人が市場を去った。`;
+  stopBGM();
+  setTimeout(()=>openModal('overModalBg'), 500);
+}
+
+})();
+</script>
+</body>
+</html>

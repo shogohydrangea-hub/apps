@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>残像カメラ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 道具。静かで確かな暗室の計器。
+   IDEA: セーフライトの下で多重露光を重ねる、カメラの操作部。
+   PICTURE: 画面いっぱいのファインダー（ライブ映像と残像）。
+   COLOUR and TYPE: 墨 #0b0b0c / 灰 #1b1b1e / セーフライト赤 #ff4a3d / 琥珀 #ffcf8a / 薄青 #9ad0ff。Zen Kaku Gothic New。
+   LAYOUT: 一画面。上に設定チップ、中央ファインダー、下にストック列・モード・シャッター、編集時は下が編集盤に替わる。 */
+:root{color-scheme:dark;--bg:#0b0b0c;--panel:#1b1b1e;--line:#2c2c31;--ink:#f2f0ec;--dim:#9c9a96;--red:#ff4a3d;--amb:#ffcf8a;--blu:#9ad0ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:12px;min-height:40px;padding:0 12px}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--red);outline-offset:2px}
+input[type=range]{accent-color:var(--red);height:32px}
+.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);max-width:760px;margin:0 auto;position:relative}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<style>
+.top{display:flex;gap:6px;align-items:center;padding:8px 10px;overflow-x:auto;scrollbar-width:none}
+.top::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;border-radius:99px;font-size:13px;padding:0 12px;white-space:nowrap}
+.chip b{font-weight:700;color:var(--amb)}
+.chip.live b{color:var(--red)}
+.menu{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 54px);z-index:9;background:#202024;border:1px solid var(--line);border-radius:14px;padding:6px;display:grid;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.menu button,.menu label{min-height:44px;border:0;background:none;text-align:left;padding:0 12px;border-radius:10px;display:flex;align-items:center;cursor:pointer}
+.menu button:hover,.menu label:hover{background:var(--panel)}
+.fi{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+</style>
+<div class="top" id="top">
+  <button class="chip" id="srcChip" aria-haspopup="true">素材 <b id="srcV">未選択</b> ▾</button>
+  <button class="chip" id="blendChip">重ね方 <b id="blendV">平均</b></button>
+  <button class="chip" id="autoChip">自動 <b id="autoV">オフ</b></button>
+  <button class="chip" id="timerChip">露光 <b id="timerV">手動</b></button>
+  <button class="chip" id="ghostChip">残像 <b id="ghostV">40%</b></button>
+</div>
+<div class="menu" id="menu" hidden>
+  <button data-src="cam">カメラ</button>
+  <label for="vidIn">動画を開く</label>
+  <label for="imgIn" class="ph">写真を開く（複数可）</label>
+</div>
+<input type="file" id="vidIn" class="fi" accept="video/*">
+<input type="file" id="imgIn" class="fi" accept="image/*" multiple>
+
+<style>
+.stage{position:relative;background:#000;overflow:hidden;border-radius:14px;margin:0 6px}
+#stage{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.empty{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;padding:20px;color:var(--dim);font-size:14px}
+.empty strong{color:var(--ink);font-size:18px;font-weight:900}
+.eb{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.eb button,.eb label{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:grid;place-items:center;padding:0 16px;color:var(--ink);cursor:pointer}
+#emsg{max-width:30em;font-size:13px}
+.badge{position:absolute;left:10px;top:10px;font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
+.badge.rec{background:var(--red);color:#fff}
+#flip{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;padding:0;font-size:18px;background:rgba(20,20,22,.7)}
+.toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(16,16,18,.94);border:1px solid var(--line);font-size:14px;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;width:max-content;max-width:86%;text-align:center;z-index:8}
+.toast.on{opacity:1}
+.ov{position:absolute;left:0;right:0;bottom:8px;display:grid;gap:8px;justify-items:center;padding:0 10px}
+.zoom{display:flex;gap:6px;background:rgba(0,0,0,.45);border-radius:99px;padding:4px}
+.zoom button{min-height:36px;min-width:36px;border-radius:99px;border:0;background:rgba(40,40,44,.8);font-size:12px;font-weight:700;padding:0 8px}
+.zoom button.on{color:var(--amb);font-size:13px}
+.vbar{display:flex;align-items:center;gap:8px;width:100%;background:rgba(0,0,0,.5);border-radius:12px;padding:2px 8px}
+.vbar button{border:0;background:none;width:40px;padding:0}
+.vbar input{flex:1}
+#vtime{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+#savePill{min-height:44px;border-radius:99px;background:var(--red);border-color:var(--red);color:#fff;font-weight:700;padding:0 26px}
+</style>
+<div class="stage" id="stageBox">
+  <canvas id="stage" width="16" height="9"></canvas>
+  <div class="empty" id="empty">
+    <strong>何を重ねますか</strong>
+    <div class="eb"><button data-src="cam">カメラ</button><label for="vidIn">動画を開く</label><label for="imgIn" class="ph">写真を開く</label></div>
+    <div id="emsg">固定して撮ると、動くものだけが流れて写ります</div>
+  </div>
+  <div class="badge" id="badge" hidden></div>
+  <button id="flip" aria-label="前面・背面を切り替え" hidden>⟲</button>
+  <div class="ov">
+    <div class="zoom" id="zoom" hidden></div>
+    <div class="vbar" id="vbar" hidden><button id="vplay" aria-label="再生/一時停止">▶</button><input type="range" id="vseek" min="0" max="1" step="0.01" value="0" aria-label="動画の位置"><span id="vtime">0.0s</span></div>
+    <button id="savePill" hidden>仕上がりを保存</button>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+<video id="vid" playsinline muted style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+
+<style>
+.ap{position:absolute;left:6px;right:6px;bottom:0;z-index:7;background:#16161a;border:1px solid var(--line);border-radius:18px 18px 0 0;padding:10px 14px 12px;max-height:100%;overflow-y:auto;box-shadow:0 -12px 30px rgba(0,0,0,.5)}
+.aph{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.aph b{font-size:16px}
+.ar{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.ar>span{width:4.6em;flex:none;font-size:13px;color:var(--dim)}
+.ar input{width:5.5em;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;text-align:right;-webkit-user-select:text;user-select:text}
+.sg{display:flex;flex:1;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sg button{flex:1;border:0;border-radius:0;background:transparent;font-size:13px;min-height:40px;padding:0 6px}
+.sg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.tg[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.an{font-size:12px;color:var(--dim);padding:0 0 4px 5.1em;min-height:18px}
+.an.err{color:var(--red)}
+</style>
+<div class="ap" id="autoP" hidden>
+  <div class="aph"><b>自動撮影</b><button id="apClose">閉じる</button></div>
+  <div class="ar"><span>自動撮影</span><button class="tg" id="apOn" aria-pressed="false">オフ</button><small style="color:var(--dim);font-size:12px">オンでシャッターが開始/停止に</small></div>
+  <div class="ar"><span>間隔</span><input id="ivIn" inputmode="decimal" value="1" aria-label="間隔"><div class="sg" id="ivU"><button data-u="s" aria-pressed="true">秒</button><button data-u="m" aria-pressed="false">分</button></div></div>
+  <div class="an" id="ivNote"></div>
+  <div class="ar"><span>枚数</span><input id="cntIn" inputmode="numeric" value="30" aria-label="枚数"><button class="tg" id="cntInf" aria-pressed="false" style="flex:1">止めるまで</button></div>
+  <div class="ar"><span>開始まで</span><div class="sg" id="dlyS"><button data-v="0" aria-pressed="true">すぐ</button><button data-v="3" aria-pressed="false">3秒</button><button data-v="10" aria-pressed="false">10秒</button></div></div>
+  <div class="ar"><span>1回ごと</span><div class="sg" id="howS"><button data-v="snap" aria-pressed="true">スナップ</button><button data-v="exp" aria-pressed="false">短く露光</button></div></div>
+  <div class="ar"><span>ストック</span><div class="sg" id="stoS"><button data-v="layers" aria-pressed="true">1枚ずつ（60枚まで）</button><button data-v="sum" aria-pressed="false">足し込み（無制限）</button></div></div>
+  <div class="an" id="apNote"></div>
+</div>
+
+<style>
+.bottom{padding:4px 0 8px}
+.tray{display:flex;gap:8px;overflow-x:auto;padding:6px 12px;height:78px;align-items:center;scrollbar-width:none}
+.tray::-webkit-scrollbar{display:none}
+.th{flex:none;position:relative;width:64px;height:64px;padding:0;border-radius:10px;overflow:hidden;border:2px solid transparent;background:#000}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th i{position:absolute;inset:auto 0 0 0;font-style:normal;font-size:11px;font-weight:700;background:linear-gradient(transparent,rgba(0,0,0,.85));padding:10px 0 2px;text-align:center;font-variant-numeric:tabular-nums}
+.th.sel{border-color:var(--red)}.th.off img{opacity:.3}
+.tb{flex:none;height:64px;font-size:13px;padding:0 12px}
+.te{margin:0 auto;color:var(--dim);font-size:13px;text-align:center}
+.edit{display:flex;align-items:center;gap:8px;padding:0 12px 4px}
+.edit span{font-size:12px;color:var(--dim);white-space:nowrap;max-width:7em;overflow:hidden;text-overflow:ellipsis}
+.edit em{font-style:normal;font-weight:700;color:var(--amb);width:3.4em;text-align:right;font-variant-numeric:tabular-nums}
+.edit input{flex:1}.edit button{font-size:12px;padding:0 10px}
+.modes{display:flex;justify-content:center;gap:28px;margin:2px 0}
+.modes button{border:0;background:none;min-height:34px;font-size:14px;color:var(--dim);font-weight:700;letter-spacing:.1em}
+.modes button[aria-pressed=true]{color:var(--amb)}
+.ctrl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:2px 18px}
+.ctrl>button:not(#shutter){min-height:48px;font-size:14px;min-width:96px}
+#lb{justify-self:start}#rb{justify-self:end}
+#lb.rec{background:var(--red);border-color:var(--red);color:#fff}
+#lb.cap{background:none;border-color:transparent;color:var(--dim);font-size:12px;cursor:default}
+#shutter{width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:transparent;padding:5px;touch-action:none;position:relative}
+#shutter span{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .2s,border-radius .2s,background .2s}
+#shutter:active span{transform:scale(.9)}
+#shutter.auto{border-color:var(--red)}
+#shutter.auto::after{content:"AUTO";position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:900;color:var(--bg);letter-spacing:.06em}
+#shutter.running span{border-radius:9px;transform:scale(.5);background:var(--red)}
+#shutter.running::after{content:""}
+.v #shutter span{background:var(--red)}
+#shutter.rec span{border-radius:9px;transform:scale(.5)}
+</style>
+<div class="bottom" id="bottom">
+  <div class="tray" id="tray"></div>
+  <div class="edit" id="edit" hidden>
+    <span id="ename"></span><input type="range" id="ew" min="0" max="100" aria-label="この1枚の濃さ"><em id="eshare"></em>
+    <button id="eeye">表示中</button><button id="edel" aria-label="削除">✕</button>
+  </div>
+  <div class="modes" id="modes"><button data-m="photo" aria-pressed="true">写真</button><button data-m="video" aria-pressed="false">動画</button></div>
+  <div class="ctrl">
+    <button id="lb">● 露光</button>
+    <button id="shutter" aria-label="シャッター"><span></span></button>
+    <button id="rb">仕上がり</button>
+  </div>
+</div>
+
+<style>
+.sheet{padding:8px 12px 8px;background:#141416;border-top:1px solid var(--line);border-radius:18px 18px 0 0;margin-top:6px;display:grid;gap:6px}
+#tl{width:100%;height:68px;display:block;touch-action:none;border-radius:10px;background:#0f0f11;border:1px solid var(--line)}
+.segbar{display:flex;align-items:center;gap:6px;min-height:40px;overflow-x:auto;scrollbar-width:none}
+.segbar::-webkit-scrollbar{display:none}
+.segbar p{margin:0;font-size:12px;color:var(--dim);flex:1}
+.segbar span{font-size:13px;white-space:nowrap;flex:1}
+.segbar button{flex:none;font-size:12px;min-height:36px;padding:0 8px;min-width:38px;border-radius:99px}
+.segbar button.on{background:var(--amb);border-color:var(--amb);color:var(--bg);font-weight:700}
+.tabs{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tabs button{flex:1;border:0;border-radius:0;background:transparent;font-size:13px;min-height:38px;font-weight:700;color:var(--dim)}
+.tabs button[aria-pressed=true]{color:var(--bg)}
+.tabs button[data-k=spd][aria-pressed=true]{background:var(--red)}
+.tabs button[data-k=cnt][aria-pressed=true]{background:var(--amb)}
+.tabs button[data-k=op][aria-pressed=true]{background:var(--blu)}
+.tpl{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tpl::-webkit-scrollbar{display:none}
+.tpl button{flex:none;min-height:34px;font-size:12px;padding:0 10px;border-radius:99px;display:flex;align-items:center;gap:6px}
+.tpl svg{width:22px;height:14px}
+.rd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;min-height:32px}
+#ptDel{min-height:32px;font-size:12px;padding:0 10px;border-radius:99px;border-color:var(--red);color:var(--red);flex:none}
+#export.ready{background:#fff;border-color:#fff;color:var(--bg)}
+.rd b{color:var(--ink);font-weight:700}
+#cv{width:100%;height:clamp(70px,13svh,124px);display:block;touch-action:none;background:#0f0f11;border-radius:10px;border:1px solid var(--line)}
+.sf{display:flex;gap:8px}
+.sf button{min-height:48px}
+#play{width:52px;padding:0;font-size:16px}
+#export{flex:1;background:var(--red);border-color:var(--red);color:#fff;font-weight:700;font-size:15px}
+</style>
+<div class="sheet" id="sheet" hidden>
+  <canvas id="tl" aria-label="タイムライン。上が重なり区間、下が再生速度区間"></canvas>
+  <div class="segbar" id="segbar"></div>
+  <div class="tabs" id="tabs"><button data-k="spd" aria-pressed="true">残像の速度</button><button data-k="cnt" aria-pressed="false">残像の数</button><button data-k="op" aria-pressed="false">透明度</button></div>
+  <div class="tpl" id="tpl"></div>
+  <div class="rd"><span id="rdL"></span><button id="ptDel" hidden>選んだ点を削除</button><span id="rdR"></span></div>
+  <canvas id="cv" aria-label="カーブ。空いた所をタップで点を追加、点をドラッグで移動、ダブルタップで削除"></canvas>
+  <div class="sf"><button id="play" aria-label="再生/一時停止">❚❚</button><button id="cdel">削除</button><button id="cclose">閉じる</button><button id="export">書き出す</button></div>
+</div>
+
+</div>
+<script>
+{
+const $=id=>document.getElementById(id),mk=()=>document.createElement('canvas');
+const st=$('stage'),sx=st.getContext('2d');
+const wk=mk(),wx=wk.getContext('2d',{willReadFrequently:true});
+const comp=mk(),cx=comp.getContext('2d'),prev=mk(),px=prev.getContext('2d'),out=mk(),ox=out.getContext('2d');
+const vid=$('vid'),dpr=Math.min(3,window.devicePixelRatio||1);
+const MAX=1280,CLIPL=640,CAP=240,MAXN=12,LAYCAP=60,TIMERS=[0,1,2,5,10,30],GHOSTS=[0,.25,.4,.6,.8];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let W=0,H=0,cap='photo',blend='avg',view='live',src=null,stream=null,track=null,facing='environment',mainDev=null,uwDev=null,caps={},zoom=1,dz=1,mirror=false;
+let layers=[],sel=null,exp=null,ghost=.4,timer=0,seq=0,dl=null,compDirty=false,armed=0;
+let clips=[],rec=null,ed=null,exporting=false,tok=0,tab='spd';
+const au={on:false,iv:1,unit:'s',count:30,inf:false,delay:0,how:'snap',store:'layers'};
+let run=null,wake=null,sumL=null;
+
+try{window.claude&&claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}catch(e){}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+const live=()=>(src==='cam'||src==='video')&&vid.readyState>=2&&vid.videoWidth>0;
+const totalF=()=>clips.reduce((a,c)=>a+c.frames.length,0);
+function stamp(p){const d=new Date(),z=n=>String(n).padStart(2,'0');return `${p}-${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`}
+function fmtDur(s){if(s<1)return s.toFixed(1)+'秒';s=Math.round(s);if(s<60)return s+'秒';const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return (h?h+'時間':'')+(m?m+'分':'')+(r?r+'秒':'')}
+
+function setSize(sw,sh){
+  if(layers.length&&W)return;
+  const s=Math.min(1,MAX/Math.max(sw,sh));W=Math.round(sw*s);H=Math.round(sh*s);
+  for(const c of [wk,comp,prev]){c.width=W;c.height=H}compDirty=true;
+}
+function cover(ctx,el,sw,sh,w,h){
+  const s=Math.max(w/sw,h/sh)*dz,dw=sw*s,dh=sh*s;
+  if(mirror){ctx.save();ctx.translate(w,0);ctx.scale(-1,1)}
+  ctx.drawImage(el,(w-dw)/2,(h-dh)/2,dw,dh);if(mirror)ctx.restore();
+}
+function grab(el,sw,sh){wx.clearRect(0,0,W,H);cover(wx,el,sw,sh,W,H);return wx.getImageData(0,0,W,H).data}
+const grabVid=()=>new Uint8ClampedArray(grab(vid,vid.videoWidth,vid.videoHeight));
+function fit(w,h){if(st.width!==w||st.height!==h){st.width=w;st.height=h}}
+
+/* ---------- sources ---------- */
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;track=null}}
+function halt(){if(run)run.stop=true;if(exp)finishExp();if(rec)recStop()}
+function camFail(){toast('カメラを使えませんでした');$('emsg').textContent='カメラの使用を許可すると、ここに映ります。許可しない場合は、撮った動画や写真を開いてください。';ui()}
+async function startCam(opt={}){
+  halt();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camFail();return}
+  try{
+    stopCam();
+    const base={width:{ideal:1920},height:{ideal:1080}};
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:opt.dev?{...base,deviceId:{exact:opt.dev}}:{...base,facingMode:facing}});
+    track=stream.getVideoTracks()[0];
+    const s=track.getSettings?track.getSettings():{};
+    if(!opt.dev){mainDev=s.deviceId||null;if(s.facingMode)facing=s.facingMode;zoom=1;dz=1}
+    caps=track.getCapabilities?track.getCapabilities():{};
+    try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+      const uw=facing==='environment'&&ds.find(d=>/超広角|ultra ?wide/i.test(d.label));uwDev=uw?uw.deviceId:null}catch(e){uwDev=null}
+    vid.removeAttribute('src');vid.srcObject=stream;await vid.play();
+    src='cam';mirror=facing==='user';ready();
+  }catch(e){camFail()}
+}
+function loadVideo(f){
+  halt();stopCam();vid.srcObject=null;
+  if(vid.src&&vid.src.startsWith('blob:'))URL.revokeObjectURL(vid.src);
+  vid.src=URL.createObjectURL(f);vid.loop=false;
+  vid.onloadeddata=()=>{vid.onloadeddata=null;src='video';mirror=false;zoom=1;dz=1;$('vseek').max=vid.duration||1;vid.pause();ready();
+    toast(cap==='video'?'シャッターを押している間ストックします':'再生しながら露光、止めてストック')};
+  vid.load();
+}
+function ready(){setSize(vid.videoWidth,vid.videoHeight);view='live';arm();ui()}
+async function loadImages(files){
+  let n=0;
+  for(const f of files){
+    const url=URL.createObjectURL(f),im=new Image();
+    try{await new Promise((ok,ng)=>{im.onload=ok;im.onerror=ng;im.src=url})}catch(e){URL.revokeObjectURL(url);continue}
+    if(layers.length>=LAYCAP){toast(LAYCAP+'枚までです');URL.revokeObjectURL(url);break}
+    setSize(im.naturalWidth,im.naturalHeight);
+    const m=mirror,z=dz;mirror=false;dz=1;const d=new Uint8ClampedArray(grab(im,im.naturalWidth,im.naturalHeight));mirror=m;dz=z;
+    addLayer('写真',d,null,1);n++;URL.revokeObjectURL(url);
+  }
+  if(!src)src='img';if(n){view='result';toast(n+'枚を重ねました')}ui();
+}
+
+/* ---------- zoom ---------- */
+function zoomOpts(){
+  if(!live())return[];
+  const o=[];if(src==='cam'&&uwDev&&uwDev!==mainDev)o.push(.5);
+  const mx=src==='cam'&&caps.zoom?Math.min(caps.zoom.max,10):3;
+  for(const z of [1,2,3,5,10])if(z<=mx)o.push(z);
+  return o;
+}
+async function setZoom(z){
+  if(rec||exp||run)return;
+  if(src==='cam'){
+    const onUW=!!uwDev&&track&&track.getSettings&&track.getSettings().deviceId===uwDev;
+    if(z===.5){if(!onUW)await startCam({dev:uwDev});zoom=.5;dz=1;ui();return}
+    if(onUW)await startCam();
+    if(caps.zoom&&track){try{await track.applyConstraints({advanced:[{zoom:Math.max(caps.zoom.min,z)}]});dz=1}catch(e){dz=z}}else dz=z;
+  }else dz=z;
+  zoom=z;ui();
+}
+$('zoom').onclick=e=>{const b=e.target.closest('button');if(b)setZoom(+b.dataset.z)};
+
+/* ---------- frame hook ---------- */
+function arm(){
+  const my=++tok,has='requestVideoFrameCallback' in vid;let last=-1;
+  const tick=()=>{if(my!==tok)return;
+    if(live()){const ok=src!=='video'||vid.currentTime!==last;last=vid.currentTime;
+      if(ok){if(exp&&!exp.manual)accumulate();if(rec)recFrame()}}
+    has?vid.requestVideoFrameCallback(tick):requestAnimationFrame(tick)};
+  has?vid.requestVideoFrameCallback(tick):requestAnimationFrame(tick);
+}
+
+/* ---------- photo: exposure & stock ---------- */
+function beginExp(lim,resolve){
+  const N=W*H*4;exp={sum:new Float32Array(N),mx:new Uint8ClampedArray(N),n:0,t0:performance.now(),lim,resolve};
+  if(src==='video'){if(vid.ended||vid.currentTime>=vid.duration-.05)vid.currentTime=0;vid.play()}
+}
+function startExp(){if(!live()){toast('先にカメラか動画を選んでください');return}beginExp(timer*1000,null);view='live';ui()}
+function addTo(e,d){const s=e.sum,m=e.mx;for(let i=0;i<d.length;i++){const v=d[i];s[i]+=v;if(v>m[i])m[i]=v}e.n++}
+function accumulate(){
+  addTo(exp,grab(vid,vid.videoWidth,vid.videoHeight));
+  if(exp.n%5===1){const img=px.createImageData(W,H),o=img.data;
+    if(blend==='max')o.set(exp.mx);else{const k=1/exp.n,s=exp.sum;for(let i=0;i<o.length;i++)o[i]=s[i]*k}
+    px.putImageData(img,0,0)}
+  const sec=(performance.now()-exp.t0)/1000;if(!exp.resolve)$('lb').textContent='■ '+sec.toFixed(1)+'秒';
+  if(exp.lim&&sec*1000>=exp.lim)finishExp();
+}
+function meanOf(e){const a=new Uint8ClampedArray(e.sum.length),k=1/e.n;for(let i=0;i<a.length;i++)a[i]=e.sum[i]*k;return a}
+function finishExp(){
+  const e=exp;exp=null;if(src==='video')vid.pause();
+  if(e&&e.resolve){if(e.n<1){const d=live()?grabVid():new Uint8ClampedArray(W*H*4);e.resolve({avg:d,mx:d})}else e.resolve({avg:meanOf(e),mx:e.mx});return}
+  ui();if(!e||e.n<1)return;
+  if(layers.length>=LAYCAP){toast(LAYCAP+'枚までです');return}
+  addLayer('露光 '+((performance.now()-e.t0)/1000).toFixed(1)+'秒',meanOf(e),e.mx,e.n);toast(e.n+'コマを1枚に重ねました');
+}
+function snap(){
+  if(!live()){toast('先にカメラか動画を選んでください');return}
+  if(layers.length>=LAYCAP){toast(LAYCAP+'枚までです。「足し込み」の自動撮影なら無制限です');return}
+  addLayer('スナップ',grabVid(),null,1);flash();
+}
+function flash(){st.animate&&st.animate([{opacity:.25},{opacity:1}],{duration:160})}
+function thumbOf(c){const t=mk(),s=128/Math.max(c.width,c.height);t.width=Math.round(c.width*s);t.height=Math.round(c.height*s);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.75)}
+function thumbData(d){wx.putImageData(new ImageData(d,W,H),0,0);return thumbOf(wk)}
+function addLayer(kind,avg,mx,frames){
+  layers.push({id:++seq,name:kind,avg,max:mx||avg,frames,w:1,on:true,thumb:thumbData(avg)});
+  compDirty=true;ui();const t=$('tray');t.scrollLeft=t.scrollWidth;
+}
+function share(l){
+  const vis=layers.filter(x=>x.on&&x.w>0);if(!l.on||l.w<=0)return '0%';
+  if(blend==='max'){const mw=Math.max(...vis.map(x=>x.w));return Math.round(l.w/mw*100)+'%'}
+  return Math.round(l.w/vis.reduce((a,x)=>a+x.w,0)*100)+'%';
+}
+function composite(){
+  compDirty=false;if(!W)return;
+  const vis=layers.filter(l=>l.on&&l.w>0);
+  if(!vis.length){cx.fillStyle='#000';cx.fillRect(0,0,W,H);return}
+  const N=W*H*4,o=new Uint8ClampedArray(N);
+  if(blend==='max'){const mw=Math.max(...vis.map(l=>l.w));
+    for(const l of vis){const d=l.max,f=l.w/mw;for(let i=0;i<N;i++){const v=d[i]*f;if(v>o[i])o[i]=v}}}
+  else{const acc=new Float32Array(N),sum=vis.reduce((a,l)=>a+l.w,0);
+    for(const l of vis){const d=l.avg,f=l.w/sum;for(let i=0;i<N;i++)acc[i]+=d[i]*f}
+    for(let i=0;i<N;i++)o[i]=acc[i]}
+  for(let i=3;i<N;i+=4)o[i]=255;
+  cx.putImageData(new ImageData(o,W,H),0,0);
+}
+
+/* ---------- photo: auto shooting ---------- */
+function parseIv(){
+  const raw=$('ivIn').value.trim().replace(/[,，．]/g,'.').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+  let v=parseFloat(raw),msg='';
+  if(!isFinite(v)||v<=0){msg='数字を入れてください';v=1}
+  if(au.unit==='m'){
+    if(v!==Math.round(v))msg='分は整数で入力してください';
+    if(v>60)msg='最大は1時間（60分）です';
+    v=Math.min(60,Math.max(1,Math.round(v)));au.iv=v*60;
+  }else{
+    if(v<1){const r=Math.round(v*10)/10;if(Math.abs(r-v)>1e-9)msg='1秒未満は小数第一位までです';v=Math.max(.1,r)}
+    else{if(v!==Math.round(v))msg='1秒以上は整数で入力してください';if(v>3600)msg='最大は1時間（3600秒）です';v=Math.min(3600,Math.round(v))}
+    au.iv=v;
+  }
+  $('ivIn').value=v<1?v.toFixed(1):String(v);
+  return msg;
+}
+function parseCnt(){let v=parseInt($('cntIn').value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)),10);if(!isFinite(v)||v<1)v=1;v=Math.min(9999,v);$('cntIn').value=v;au.count=v}
+function autoNote(msg){
+  const n=$('ivNote');
+  if(msg){n.textContent=msg+' → '+fmtDur(au.iv)+'ごとにしました';n.className='an err'}
+  else{n.textContent=fmtDur(au.iv)+'ごと'+(au.inf?'・止めるまで撮り続けます':'・'+au.count+'枚で約'+fmtDur(au.iv*Math.max(0,au.count-1)));n.className='an'}
+  const E=au.how==='exp'?(timer||1):0;
+  $('apNote').textContent=(E?'露光の長さは上の「露光」の秒数（手動なら1秒）。':'')+(src==='video'?'動画素材では実時間を待たず、動画の中を間隔ごとに一気に撮ります。':'画面を点けたまま、このページを開いておいてください。')
+    +(au.store==='layers'&&(au.inf||au.count>LAYCAP)?' 1枚ずつは'+LAYCAP+'枚で止まります。':'');
+  $('cntIn').disabled=au.inf;
+}
+function syncAuto(){
+  $('apOn').setAttribute('aria-pressed',au.on);$('apOn').textContent=au.on?'オン':'オフ';
+  $('cntInf').setAttribute('aria-pressed',au.inf);
+  for(const [id,val] of [['ivU',au.unit],['dlyS',String(au.delay)],['howS',au.how],['stoS',au.store]])
+    for(const b of $(id).children)b.setAttribute('aria-pressed',(b.dataset.u||b.dataset.v)===val);
+  autoNote('');ui();
+}
+const seekTo=t=>new Promise(r=>{let done=false;const h=()=>{if(done)return;done=true;vid.removeEventListener('seeked',h);requestAnimationFrame(()=>r())};vid.addEventListener('seeked',h);vid.currentTime=t;setTimeout(h,1500)});
+async function shoot(){
+  const E=au.how==='exp'?(timer||1):0;let avg,mx;
+  if(!E){avg=grabVid();mx=avg}
+  else if(src==='video'){
+    const N=W*H*4,e={sum:new Float32Array(N),mx:new Uint8ClampedArray(N),n:0},t0=vid.currentTime,t1=Math.min(vid.duration,t0+E);
+    for(let t=t0;t<t1&&!run.stop;t+=1/15){await seekTo(t);addTo(e,grab(vid,vid.videoWidth,vid.videoHeight))}
+    if(!e.n)addTo(e,grab(vid,vid.videoWidth,vid.videoHeight));
+    avg=meanOf(e);mx=e.mx;
+  }else{const r=await new Promise(res=>beginExp(E*1000,res));avg=r.avg;mx=r.mx}
+  store(avg,mx,E?'露光':'スナップ');flash();
+}
+function store(avg,mx,kind){
+  if(au.store==='layers'){addLayer(kind,avg,mx===avg?null:mx,1);if(layers.length>=LAYCAP){run.stop=true;toast(LAYCAP+'枚に達したので止めました')}return}
+  const N=W*H*4;
+  if(!sumL||!layers.includes(sumL)){sumL={id:++seq,name:'足し込み',sum:new Float32Array(N),avg:new Uint8ClampedArray(N),max:new Uint8ClampedArray(N),cnt:0,frames:1,w:1,on:true,thumb:''};layers.push(sumL)}
+  const s=sumL.sum,m=sumL.max;for(let i=0;i<N;i++){s[i]+=avg[i];const v=mx[i];if(v>m[i])m[i]=v}
+  sumL.cnt++;const k=1/sumL.cnt,a=sumL.avg;for(let i=0;i<N;i++)a[i]=s[i]*k;
+  sumL.name='足し込み '+sumL.cnt+'枚';sumL.thumb=thumbData(a);compDirty=true;ui();
+}
+async function autoStart(){
+  if(!live()){toast('先にカメラか動画を選んでください');return}
+  if(au.store==='layers'&&layers.length>=LAYCAP){toast(LAYCAP+'枚に達しています。「足し込み」にするか消してください');return}
+  if(exp)finishExp();
+  $('autoP').hidden=true;
+  const total=au.inf?Infinity:au.count;sumL=null;
+  run={n:0,stop:false,next:0,cd:0,total};view='live';ui();
+  try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){wake=null}
+  try{
+    if(src==='video'){
+      vid.pause();let t=vid.currentTime;if(t>=vid.duration-.05)t=0;
+      while(!run.stop&&run.n<total&&t<=vid.duration){await seekTo(t);if(run.stop)break;await shoot();run.n++;t+=au.iv;run.next=0}
+    }else{
+      if(au.delay){const end=performance.now()+au.delay*1000;while(!run.stop&&performance.now()<end){run.cd=(end-performance.now())/1000;await sleep(80)}run.cd=0}
+      const t0=performance.now();
+      while(!run.stop&&run.n<total&&live()){
+        await shoot();run.n++;
+        if(run.stop||run.n>=total)break;
+        const target=t0+run.n*au.iv*1000;
+        while(!run.stop&&performance.now()<target){run.next=(target-performance.now())/1000;await sleep(Math.min(80,Math.max(0,target-performance.now())))}
+      }
+    }
+  }catch(e){toast('自動撮影が止まりました')}
+  const n=run.n;run=null;
+  try{if(wake)await wake.release()}catch(e){}wake=null;
+  if(exp)finishExp();
+  toast(n+'枚撮りました');ui();
+}
+
+/* ---------- video: clips ---------- */
+function recStart(){
+  if(rec)return;
+  if(!live()){toast('先にカメラか動画を選んでください');return}
+  if(totalF()>=CAP){toast('ストックがいっぱいです。クリップを消してください');return}
+  const s=Math.min(1,CLIPL/Math.max(W,H));
+  rec={frames:[],w:Math.round(W*s),h:Math.round(H*s),t0:performance.now(),m0:vid.currentTime};
+  if(src==='video'&&vid.paused){if(vid.ended)vid.currentTime=0;rec.m0=vid.currentTime;vid.play()}
+  ui();
+}
+function recFrame(){
+  const c=mk();c.width=rec.w;c.height=rec.h;cover(c.getContext('2d'),vid,vid.videoWidth,vid.videoHeight,rec.w,rec.h);rec.frames.push(c);
+  $('lb').textContent='残り '+Math.max(0,(CAP-totalF()-rec.frames.length)/30).toFixed(1)+'秒';
+  if(totalF()+rec.frames.length>=CAP){recStop();toast('ストックの上限に達しました')}
+}
+const T={
+  flat:[[0,.5],[1,.5]],hill:[[0,0],[.5,1],[1,0]],valley:[[0,1],[.5,0],[1,1]],up:[[0,0],[1,1]],down:[[0,1],[1,0]],
+  wave:[[0,.2],[.25,.9],[.5,.2],[.75,.9],[1,.2]],burst:[[0,0],[.12,1],[.45,.45],[1,0]],drop:[[0,.5],[.15,.05],[.86,1],[1,0]],melt:[[0,1],[.6,.92],[1,0]]
+};
+const TN=[['flat','一定'],['hill','山'],['valley','谷'],['up','上り'],['down','下り'],['wave','波'],['burst','急上昇→減衰'],['drop','沈む→じわっと→落下'],['melt','溶ける']];
+const tp=k=>T[k].map(([x,y])=>({x,y}));
+function recStop(){
+  const r=rec;rec=null;if(src==='video')vid.pause();
+  if(!r)return;
+  if(r.frames.length<4){toast('もう少し長く押してください');ui();return}
+  const dur=src==='video'?Math.max(.1,vid.currentTime-r.m0):(performance.now()-r.t0)/1000;
+  const fps=Math.max(10,Math.min(60,r.frames.length/dur));
+  const c={id:++seq,frames:r.frames,fps,w:r.w,h:r.h,ov:[{a:.15,b:.9}],sp:[],
+    cur:{spd:[{x:0,y:.4},{x:1,y:.4}],cnt:[{x:0,y:.5},{x:1,y:.5}],op:tp('melt')},thumb:thumbOf(r.frames[r.frames.length>>1])};
+  buildTL(c);clips.push(c);ui();toast('クリップを追加。タップで編集');
+  const t=$('tray');t.scrollLeft=t.scrollWidth;
+}
+function evalC(p,x){
+  const n=p.length;if(x<=p[0].x)return p[0].y;if(x>=p[n-1].x)return p[n-1].y;
+  const d=[],m=[];for(let k=0;k<n-1;k++)d.push((p[k+1].y-p[k].y)/Math.max(1e-6,p[k+1].x-p[k].x));
+  m[0]=d[0];m[n-1]=d[n-2];for(let k=1;k<n-1;k++)m[k]=d[k-1]*d[k]<=0?0:(d[k-1]+d[k])/2;
+  for(let k=0;k<n-1;k++){if(d[k]===0){m[k]=0;m[k+1]=0;continue}const a=m[k]/d[k],b=m[k+1]/d[k],s=a*a+b*b;if(s>9){const t=3/Math.sqrt(s);m[k]=t*a*d[k];m[k+1]=t*b*d[k]}}
+  let i=0;while(x>p[i+1].x)i++;
+  const h=p[i+1].x-p[i].x,t=(x-p[i].x)/h,t2=t*t,t3=t2*t;
+  const y=(2*t3-3*t2+1)*p[i].y+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*p[i+1].y+(t3-t2)*h*m[i+1];
+  return Math.min(1,Math.max(0,y));
+}
+const dur=c=>(c.frames.length-1)/c.fps;
+const SPD=[.25,.5,.75,1.5,2,4];
+function speedAt(c,t){const x=t/dur(c),s=c.sp.find(s=>x>=s.a&&x<s.b);return s?s.v:1}
+function buildTL(c){const D=dur(c),l=[];let t=0;while(t<=D+1e-6&&l.length<4000){l.push(t);t+=speedAt(c,t)/c.fps}c.tl=l}
+function renderFrame(c,t,ctx){
+  const D=dur(c),F=c.frames,fi=t*c.fps,f0=Math.min(F.length-1,Math.floor(fi)),fr=fi-f0;
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.drawImage(F[f0],0,0);
+  if(fr>.02&&f0+1<F.length){ctx.globalAlpha=fr;ctx.drawImage(F[f0+1],0,0);ctx.globalAlpha=1}
+  const seg=c.ov.find(s=>t>=s.a*D&&t<=s.b*D);if(!seg)return null;
+  const a=seg.a*D,b=seg.b*D,x=b>a?(t-a)/(b-a):0,cu=c.cur;
+  const n=Math.round(evalC(cu.cnt,x)*MAXN),op=evalC(cu.op,x),s=evalC(cu.spd,x);
+  let L=0;const K=24,h=(t-a)/K;for(let k=0;k<K;k++)L+=(1-evalC(cu.spd,((k+.5)*h)/(b-a)))*h;
+  const info={x,n,op,s,L};
+  if(n<1||op<.01||L<=1e-4)return info;
+  let acc=1;if(blend==='max')ctx.globalCompositeOperation='lighten';
+  for(let k=1;k<=n;k++){
+    const tg=t-L*k/n,f=F[Math.max(0,Math.min(F.length-1,Math.round(tg*c.fps)))],w=op*(1-.5*(k-1)/n);
+    if(blend==='avg'){acc+=w;ctx.globalAlpha=w/acc}else ctx.globalAlpha=w;
+    ctx.drawImage(f,0,0);
+  }
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';return info;
+}
+function openEditor(c){if(rec||exp||run)return;ed={c,ti:0,play:true,last:performance.now(),hold:false,sel:null,info:null};view='live';ui();sizeCanvases();renderSegbar()}
+function closeEditor(){if(exporting)return;ed=null;ui()}
+function sizeCanvases(){for(const g of [$('tl'),$('cv')]){const r=g.getBoundingClientRect();g.width=Math.max(1,Math.round(r.width*dpr));g.height=Math.max(1,Math.round(r.height*dpr))}}
+new ResizeObserver(()=>{if(ed)sizeCanvases()}).observe($('sheet'));
+const curT=()=>ed.c.tl[Math.min(ed.c.tl.length-1,Math.floor(ed.ti))];
+function seekX(x){const c=ed.c,t=x*dur(c),l=c.tl;let lo=0,hi=l.length-1;while(lo<hi){const m=(lo+hi)>>1;if(l[m]<t)lo=m+1;else hi=m}ed.ti=lo}
+
+/* timeline */
+const TP=10,R0=[4,30],R1=[36,62];
+function drawTL(){
+  const cv=$('tl'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height,k=dpr,c=ed.c,X=x=>(TP+x*(cv.clientWidth-2*TP))*k;
+  ctx.clearRect(0,0,w,h);ctx.font=`${11*k}px "Zen Kaku Gothic New",sans-serif`;ctx.textBaseline='middle';
+  const rows=[['ov',R0,'重なり','#ff4a3d'],['sp',R1,'速度','#ffcf8a']];
+  for(const [key,[y0,y1],label,col] of rows){
+    ctx.fillStyle='#1b1b1e';ctx.fillRect(X(0),y0*k,X(1)-X(0),(y1-y0)*k);
+    ctx.fillStyle='#5e5c59';ctx.fillText(label+(key==='sp'?' 1×':''),X(0)+6*k,(y0+y1)/2*k);
+    for(const s of c[key]){
+      const on=ed.sel&&ed.sel.s===s;ctx.fillStyle=col+(on?'ee':'aa');ctx.fillRect(X(s.a),y0*k,X(s.b)-X(s.a),(y1-y0)*k);
+      ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(X(s.a),y0*k,3*k,(y1-y0)*k);ctx.fillRect(X(s.b)-3*k,y0*k,3*k,(y1-y0)*k);
+      if(on){ctx.strokeStyle='#fff';ctx.lineWidth=2*k;ctx.strokeRect(X(s.a)+k,(y0+1)*k,X(s.b)-X(s.a)-2*k,(y1-y0-2)*k)}
+      if(key==='sp'&&X(s.b)-X(s.a)>30*k){ctx.fillStyle='#0b0b0c';ctx.fillText(s.v+'×',X(s.a)+7*k,(y0+y1)/2*k)}
+    }
+  }
+  const px=X(curT()/dur(c));ctx.fillStyle='#fff';ctx.fillRect(px-k,0,2*k,h);
+}
+function tlPos(e){const r=$('tl').getBoundingClientRect();return{x:Math.min(1,Math.max(0,(e.clientX-r.left-TP)/(r.width-2*TP))),y:e.clientY-r.top,wpx:r.width-2*TP}}
+let tdrag=null;
+$('tl').addEventListener('pointerdown',e=>{
+  if(!ed||exporting)return;clearReady();const p=tlPos(e),c=ed.c,row=p.y<(R0[1]+R1[0])/2?'ov':'sp',arr=c[row],tol=16/p.wpx;
+  const s=arr.find(s=>p.x>=s.a-tol&&p.x<=s.b+tol);
+  $('tl').setPointerCapture(e.pointerId);ed.hold=true;
+  if(s){const mode=Math.abs(p.x-s.a)<tol?'l':Math.abs(p.x-s.b)<tol?'r':'m';
+    const others=arr.filter(o=>o!==s),lo=Math.max(0,...others.filter(o=>o.b<=s.a+1e-9).map(o=>o.b)),hi=Math.min(1,...others.filter(o=>o.a>=s.b-1e-9).map(o=>o.a));
+    tdrag={row,s,mode,x0:p.x,a0:s.a,b0:s.b,lo,hi};ed.sel={row,s};seekX(p.x);renderSegbar()}
+  else tdrag={row,mode:'empty',x0:p.x,moved:false};
+});
+$('tl').addEventListener('pointermove',e=>{
+  if(!tdrag||!ed)return;const p=tlPos(e),d=tdrag,MIN=.03;
+  if(d.mode==='empty'){if(Math.abs(p.x-d.x0)>.015)d.moved=true;if(d.moved)seekX(p.x);return}
+  const s=d.s;
+  if(d.mode==='l')s.a=Math.min(s.b-MIN,Math.max(d.lo,p.x));
+  else if(d.mode==='r')s.b=Math.max(s.a+MIN,Math.min(d.hi,p.x));
+  else{const wd=d.b0-d.a0,na=Math.min(d.hi-wd,Math.max(d.lo,d.a0+p.x-d.x0));s.a=na;s.b=na+wd;seekX((s.a+s.b)/2)}
+  if(d.row==='sp')rebuild();renderSegbar();
+});
+const tlUp=()=>{
+  if(!tdrag||!ed)return;const d=tdrag;tdrag=null;ed.hold=false;
+  if(d.mode==='empty'&&!d.moved){
+    const c=ed.c,arr=c[d.row],x=d.x0,lo=Math.max(0,...arr.filter(o=>o.b<=x).map(o=>o.b)),hi=Math.min(1,...arr.filter(o=>o.a>=x).map(o=>o.a)),wd=Math.min(.25,hi-lo);
+    if(wd>=.03){const a=Math.min(hi-wd,Math.max(lo,x-wd/2)),s=d.row==='sp'?{a,b:a+wd,v:.5}:{a,b:a+wd};arr.push(s);arr.sort((p,q)=>p.a-q.a);ed.sel={row:d.row,s};if(d.row==='sp')rebuild()}
+    else{ed.sel=null;toast('ここには区間を置く隙間がありません')}
+    seekX(x);renderSegbar();
+  }
+};
+$('tl').addEventListener('pointerup',tlUp);$('tl').addEventListener('pointercancel',tlUp);
+function rebuild(){const t=curT();buildTL(ed.c);seekX(t/dur(ed.c))}
+function renderSegbar(){
+  const b=$('segbar');if(!ed)return;const sl=ed.sel,c=ed.c,D=dur(c);
+  if(!sl||!c[sl.row].includes(sl.s)){b.innerHTML='<p>バーの空きをタップで区間を追加。区間は中をドラッグで移動、端で伸縮。空きを横になぞると再生位置を移動</p>';return}
+  const s=sl.s,rng=`${(s.a*D).toFixed(1)}–${(s.b*D).toFixed(1)}s`;
+  b.scrollLeft=0;b.innerHTML=sl.row==='ov'?`<span>重なり ${rng}</span><button data-a="del">区間を削除</button>`
+    :`<span>${rng}</span>`+SPD.map(v=>`<button data-v="${v}" class="${v===s.v?'on':''}">${v}×</button>`).join('')+'<button data-a="del" aria-label="区間を削除">✕</button>';
+}
+$('segbar').onclick=e=>{const btn=e.target.closest('button');if(!btn||!ed||!ed.sel)return;clearReady();const sl=ed.sel,c=ed.c;
+  if(btn.dataset.a==='del'){c[sl.row]=c[sl.row].filter(s=>s!==sl.s);ed.sel=null;if(sl.row==='sp')rebuild()}
+  else{sl.s.v=+btn.dataset.v;rebuild()}
+  renderSegbar()};
+
+/* curve editor */
+const COL={spd:'#ff4a3d',cnt:'#ffcf8a',op:'#9ad0ff'},CP=14;
+const AX={spd:['1倍（本体と同じ）','0倍（止まる）'],cnt:[MAXN+'体','0体'],op:['濃い','透明']};
+function tplIcons(){$('tpl').innerHTML=TN.map(([k,n])=>{const p=tp(k);let d='';for(let i=0;i<=20;i++){const x=i/20;d+=(i?'L':'M')+(1+x*20).toFixed(1)+' '+(13-evalC(p,x)*12).toFixed(1)}
+  return `<button data-t="${k}"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>${n}</button>`}).join('')}
+tplIcons();
+function drawCurve(){
+  const cv=$('cv'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height,k=dpr,p=CP*k,top=10*k,bot=h-10*k,X=x=>p+x*(w-2*p),Y=v=>bot-(bot-top)*v,c=ed.c;
+  ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=1;
+  for(const v of [0,.25,.5,.75,1]){ctx.beginPath();ctx.moveTo(p,Y(v));ctx.lineTo(w-p,Y(v));ctx.stroke()}
+  const line=(pts,col,width)=>{ctx.beginPath();for(let i=0;i<=120;i++){const x=i/120;i?ctx.lineTo(X(x),Y(evalC(pts,x))):ctx.moveTo(X(x),Y(evalC(pts,x)))}ctx.strokeStyle=col;ctx.lineWidth=width;ctx.stroke()};
+  for(const key of ['spd','cnt','op'])if(key!==tab)line(c.cur[key],COL[key]+'40',1.5*k);
+  const pts=c.cur[tab];
+  ctx.beginPath();ctx.moveTo(X(0),bot);for(let i=0;i<=120;i++){const x=i/120;ctx.lineTo(X(x),Y(evalC(pts,x)))}ctx.lineTo(X(1),bot);ctx.closePath();
+  const g=ctx.createLinearGradient(0,top,0,bot);g.addColorStop(0,COL[tab]+'66');g.addColorStop(1,COL[tab]+'08');ctx.fillStyle=g;ctx.fill();
+  line(pts,COL[tab],2*k);
+  ctx.font=`${10*k}px "Zen Kaku Gothic New",sans-serif`;ctx.fillStyle='#6f6d6a';ctx.textBaseline='top';ctx.fillText(AX[tab][0],p+16*k,top+2*k);ctx.textBaseline='bottom';ctx.fillText(AX[tab][1],p+16*k,bot-2*k);
+  if(ed.info){ctx.fillStyle='rgba(255,255,255,.8)';ctx.fillRect(X(ed.info.x)-k,top-6*k,2*k,bot-top+6*k)}
+  for(const q of pts){const on=ed.pt===q;ctx.beginPath();ctx.arc(X(q.x),Y(q.y),(on?10:7)*k,0,7);ctx.fillStyle=on?'#fff':COL[tab];ctx.fill();ctx.lineWidth=(on?3:2)*k;ctx.strokeStyle=on?COL[tab]:'#fff';ctx.stroke()}
+  const pd=$('ptDel'),ok=!!ed.pt&&pts.indexOf(ed.pt)>0&&pts.indexOf(ed.pt)<pts.length-1;if(pd.hidden===ok)pd.hidden=!ok;
+}
+function cvPos(e){const r=$('cv').getBoundingClientRect();return{x:Math.min(1,Math.max(0,(e.clientX-r.left-CP)/(r.width-2*CP))),y:Math.min(1,Math.max(0,(r.bottom-10-e.clientY)/(r.height-20))),r}}
+let cdrag=null,lastTap={t:0,q:null};
+$('cv').addEventListener('pointerdown',e=>{
+  if(!ed||exporting)return;clearReady();const p=cvPos(e),pts=ed.c.cur[tab],rw=p.r.width-2*CP,rh=p.r.height-20;
+  let best=-1,bd=26;pts.forEach((q,i)=>{const d=Math.hypot((q.x-p.x)*rw,(q.y-p.y)*rh);if(d<bd){bd=d;best=i}});
+  const now=performance.now();
+  if(best>=0){
+    const q=pts[best];
+    if(now-lastTap.t<350&&lastTap.q===q&&best>0&&best<pts.length-1){pts.splice(best,1);lastTap={t:0,q:null};ed.pt=null;return}
+    lastTap={t:now,q};cdrag={i:best};ed.pt=q;
+  }else{
+    if(pts.length>=12){toast('点は12個までです');return}
+    let i=1;while(i<pts.length-1&&pts[i].x<p.x)i++;
+    pts.splice(i,0,{x:Math.min(pts[i].x-.01,Math.max(pts[i-1].x+.01,p.x)),y:p.y});cdrag={i};lastTap={t:now,q:pts[i]};ed.pt=pts[i];
+  }
+  $('cv').setPointerCapture(e.pointerId);
+});
+$('cv').addEventListener('pointermove',e=>{
+  if(!cdrag||!ed)return;const p=cvPos(e),pts=ed.c.cur[tab],i=cdrag.i,q=pts[i];if(!q)return;
+  q.y=p.y;if(i>0&&i<pts.length-1)q.x=Math.min(pts[i+1].x-.01,Math.max(pts[i-1].x+.01,p.x));
+});
+const cvUp=()=>{cdrag=null};$('cv').addEventListener('pointerup',cvUp);$('cv').addEventListener('pointercancel',cvUp);
+$('ptDel').onclick=()=>{if(!ed||!ed.pt)return;const pts=ed.c.cur[tab],i=pts.indexOf(ed.pt);if(i>0&&i<pts.length-1){pts.splice(i,1);clearReady()}ed.pt=null};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b||!ed)return;ed.pt=null;tab=b.dataset.k;for(const x of $('tabs').children)x.setAttribute('aria-pressed',x===b)};
+$('tpl').onclick=e=>{const b=e.target.closest('button');if(!b||!ed)return;ed.c.cur[tab]=tp(b.dataset.t);ed.pt=null;clearReady()};
+function readout(){
+  const c=ed.c,i=ed.info,t=curT();
+  $('rdL').innerHTML=i?(tab==='spd'?`残像の速度 <b>${i.s.toFixed(2)}倍</b>`:tab==='cnt'?`残像 <b>${i.n}体</b>`:`透明度 <b>${Math.round((1-i.op)*100)}%</b>`)+`　遅れ <b>${i.L.toFixed(2)}秒</b>`:'重なり区間の外（残像なし）';
+  $('rdR').textContent=t.toFixed(1)+' / '+dur(c).toFixed(1)+'秒';
+}
+async function exportClip(){
+  if(exporting||!ed)return;const c=ed.c;
+  if(!window.MediaRecorder||!mk().captureStream){toast('この環境では動画を書き出せません');return}
+  const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];
+  const mime=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+  const ex=mk();ex.width=c.w;ex.height=c.h;const exx=ex.getContext('2d');renderFrame(c,0,exx);
+  let ms,mr;
+  try{ms=ex.captureStream(Math.round(c.fps));mr=new MediaRecorder(ms,mime?{mimeType:mime,videoBitsPerSecond:8e6}:undefined)}catch(e){toast('書き出しを開始できませんでした');return}
+  exporting=true;ed.play=false;ui();
+  const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const done=new Promise(r=>{mr.onstop=r});mr.start();
+  const l=c.tl,N=l.length,dt=1000/c.fps,t0=performance.now();
+  for(let i=0;i<N;i++){
+    const wait=t0+i*dt-performance.now();if(wait>0)await sleep(wait);
+    renderFrame(c,l[i],exx);ed.ti=i;$('export').textContent=Math.round(i/N*100)+'%';
+  }
+  await sleep(dt*2);mr.stop();await done;ms.getTracks().forEach(t=>t.stop());
+  exporting=false;if(ed)ed.play=true;ui();
+  const type=mr.mimeType||mime||'video/webm',blob=new Blob(chunks,{type});
+  if(!blob.size){toast('書き出しに失敗しました');return}
+  if(!ed)return;ed.ready={blob,name:stamp('zanzou')+'.'+(/mp4/.test(type)?'mp4':'webm')};ui();toast('できました。「写真に保存」をタップ');
+}
+function clearReady(){if(ed&&ed.ready){ed.ready=null;ui()}}
+async function saveBlob(blob,name){
+  const kind=/video/.test(blob.type)?'ビデオを保存':'画像を保存';
+  const f=new File([blob],name,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f]});return true}catch(e){if(e&&e.name==='AbortError')return false}
+  }
+  if(dl){try{toast('共有メニューで「'+kind+'」を選ぶと写真アプリに入ります');await dl.save({filename:name,data:blob});return true}catch(e){if(e&&e.code==='declined')return false}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('ダウンロードしました');return true;
+}
+
+/* ---------- UI ---------- */
+function renderTray(){
+  const t=$('tray');
+  if(cap==='photo'){
+    t.innerHTML=layers.length?layers.map(l=>`<button class="th${l.id===sel?' sel':''}${l.on?'':' off'}" data-id="${l.id}" aria-label="${l.name}"><img src="${l.thumb}" alt=""><i>${share(l)}</i></button>`).join('')
+      +`<button class="tb" data-a="even">均等</button><button class="tb" data-a="clear">${Date.now()-armed<3000?'もう一度で消去':'全部消す'}</button>`
+      :'<p class="te">ストックした写真がここに並び、1枚ずつ濃さを変えられます</p>';
+  }else{
+    t.innerHTML=clips.length?clips.map(c=>`<button class="th" data-c="${c.id}" aria-label="クリップを編集"><img src="${c.thumb}" alt=""><i>${dur(c).toFixed(1)}秒</i></button>`).join('')
+      :'<p class="te">シャッターを押している間の動画がストックされます</p>';
+  }
+  const l=cap==='photo'&&layers.find(x=>x.id===sel);$('edit').hidden=!l;
+  if(l){$('ename').textContent=l.name;$('ew').value=Math.round(l.w*100);$('eshare').textContent=share(l);$('eeye').textContent=l.on?'表示中':'非表示'}
+}
+function refreshShares(){for(const b of $('tray').querySelectorAll('[data-id]')){const l=layers.find(x=>x.id==b.dataset.id);b.querySelector('i').textContent=share(l)}
+  const l=layers.find(x=>x.id===sel);if(l)$('eshare').textContent=share(l)}
+function ui(){
+  const v=cap==='video';$('app').classList.toggle('v',v);
+  $('srcV').textContent={cam:facing==='user'?'前面カメラ':'カメラ',video:'動画',img:'写真'}[src]||'未選択';
+  $('blendV').textContent=blend==='avg'?'平均':'比較明';
+  $('timerChip').hidden=v;$('timerV').textContent=timer?timer+'秒':'手動';
+  $('ghostChip').hidden=v;$('ghostV').textContent=Math.round(ghost*100)+'%';
+  $('autoChip').hidden=v;$('autoV').textContent=au.on?fmtDur(au.iv)+'ごと':'オフ';$('autoChip').classList.toggle('live',au.on);
+  if(v)$('autoP').hidden=true;
+  $('flip').hidden=src!=='cam'||!!ed;
+  for(const e of document.querySelectorAll('.ph'))e.hidden=v;
+  $('empty').hidden=!!(live()||ed||(!v&&layers.length));
+  $('sheet').hidden=!ed;$('bottom').hidden=!!ed;
+  const zo=zoomOpts();$('zoom').hidden=!zo.length||!!ed||(!v&&view==='result')||!!run;
+  $('zoom').innerHTML=zo.map(z=>`<button data-z="${z}" class="${z===zoom?'on':''}">${z===.5?'.5':z}${z===zoom?'×':''}</button>`).join('');
+  $('vbar').hidden=src!=='video'||!!ed||(!v&&view==='result')||!!rec||!!exp||!!run;
+  $('savePill').hidden=v||view!=='result'||!layers.length||!!ed||!!run;
+  for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===cap);
+  const lb=$('lb');
+  if(v){lb.className='cap';lb.disabled=false;lb.textContent='残り '+Math.max(0,(CAP-totalF())/30).toFixed(1)+'秒';$('rb').textContent='編集';$('rb').disabled=!clips.length}
+  else{lb.className=exp&&!exp.resolve?'rec':'';lb.disabled=!!run;if(!exp||exp.resolve)lb.textContent='● 露光';$('rb').textContent=view==='result'?'ライブ':'仕上がり';$('rb').disabled=!!run}
+  const sh=$('shutter');sh.classList.toggle('rec',!!rec);sh.classList.toggle('auto',!v&&au.on);sh.classList.toggle('running',!!run);
+  sh.setAttribute('aria-label',v?'押している間ストック':au.on?(run?'自動撮影を停止':'自動撮影を開始'):'ストック');
+  $('modes').style.visibility=run?'hidden':'';
+  $('export').disabled=exporting;const rdy=!!(ed&&ed.ready);$('export').classList.toggle('ready',rdy);if(!exporting)$('export').textContent=rdy?'写真に保存':'書き出す';
+  for(const id of ['cdel','cclose'])$(id).disabled=exporting;
+  $('play').textContent=ed&&ed.play?'❚❚':'▶';
+  renderTray();
+}
+function draw(){
+  requestAnimationFrame(draw);
+  if(compDirty&&!exp)composite();
+  const b=$('badge');let bt='';
+  if(ed){
+    const c=ed.c,now=performance.now();
+    if(ed.play&&!ed.hold&&!exporting){ed.ti+=(now-ed.last)/1000*c.fps;if(ed.ti>=c.tl.length)ed.ti=0}
+    ed.last=now;
+    if(out.width!==c.w||out.height!==c.h){out.width=c.w;out.height=c.h}
+    ed.info=renderFrame(c,curT(),ox);
+    fit(c.w,c.h);sx.drawImage(out,0,0);drawTL();drawCurve();readout();
+    bt=exporting?'書き出し中':`元 ${dur(c).toFixed(1)}秒 → 出力 ${(c.tl.length/c.fps).toFixed(1)}秒`;
+  }else if(W){
+    fit(W,H);sx.globalAlpha=1;sx.fillStyle='#000';sx.fillRect(0,0,W,H);
+    if(cap==='photo'&&(view==='result'||!live())){sx.drawImage(comp,0,0);if(layers.length)bt='仕上がり · '+layers.filter(l=>l.on).length+'枚'}
+    else if(live()){
+      cover(sx,vid,vid.videoWidth,vid.videoHeight,W,H);
+      if(cap==='photo'){if(exp&&!exp.resolve){sx.globalAlpha=.85;sx.drawImage(prev,0,0)}else if(layers.length&&ghost>0){sx.globalAlpha=ghost;sx.drawImage(comp,0,0)}sx.globalAlpha=1}
+    }
+    if(exp&&!exp.resolve)bt='● 露光中 '+exp.n+'コマ';
+    if(rec)bt='● REC '+(rec.frames.length/30).toFixed(1)+'秒';
+    if(run)bt=run.cd>0?'開始まで '+Math.ceil(run.cd)+'秒':'● 自動 '+run.n+(run.total<Infinity?'/'+run.total:'')+'枚'+(run.next>.05?' · 次まで '+(run.next<10?run.next.toFixed(1):Math.ceil(run.next))+'秒':'');
+  }
+  if(b.textContent!==bt){b.textContent=bt;b.hidden=!bt}
+  b.classList.toggle('rec',!!(exp&&!exp.resolve||rec||run));
+}
+requestAnimationFrame(draw);
+
+/* ---------- events ---------- */
+$('srcChip').onclick=e=>{e.stopPropagation();$('menu').hidden=!$('menu').hidden};
+document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&e.target.closest('#srcChip')===null)$('menu').hidden=true});
+for(const b of document.querySelectorAll('[data-src=cam]'))b.onclick=()=>{$('menu').hidden=true;startCam()};
+$('vidIn').onchange=e=>{$('menu').hidden=true;const f=e.target.files[0];if(f)loadVideo(f);e.target.value=''};
+$('imgIn').onchange=e=>{$('menu').hidden=true;loadImages([...e.target.files]);e.target.value=''};
+$('flip').onclick=()=>{if(rec||exp||run)return;facing=facing==='user'?'environment':'user';startCam()};
+$('blendChip').onclick=()=>{clearReady();blend=blend==='avg'?'max':'avg';compDirty=true;refreshShares();ui()};
+$('timerChip').onclick=()=>{timer=TIMERS[(TIMERS.indexOf(timer)+1)%TIMERS.length];autoNote('');ui()};
+$('ghostChip').onclick=()=>{ghost=GHOSTS[(GHOSTS.indexOf(ghost)+1)%GHOSTS.length];ui()};
+$('autoChip').onclick=()=>{if(run)return;$('autoP').hidden=!$('autoP').hidden;autoNote('')};
+$('apClose').onclick=()=>{autoNote(parseIv());parseCnt();$('autoP').hidden=true;ui()};
+$('apOn').onclick=()=>{au.on=!au.on;syncAuto()};
+$('ivIn').addEventListener('change',()=>{autoNote(parseIv());ui()});
+$('ivIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('ivIn').blur()}});
+$('cntIn').addEventListener('change',()=>{parseCnt();autoNote('')});
+$('cntInf').onclick=()=>{au.inf=!au.inf;syncAuto()};
+$('ivU').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.u===au.unit)return;
+  au.unit=b.dataset.u;$('ivIn').value=au.unit==='m'?String(Math.max(1,Math.round(au.iv/60))):String(au.iv<1?au.iv.toFixed(1):Math.min(3600,au.iv));parseIv();syncAuto()};
+for(const [id,key,num] of [['dlyS','delay',true],['howS','how',false],['stoS','store',false]])
+  $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;au[key]=num?+b.dataset.v:b.dataset.v;syncAuto()};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===cap||run)return;halt();ed=null;cap=b.dataset.m;view='live';sel=null;ui()};
+const sh=$('shutter');
+sh.addEventListener('pointerdown',e=>{if(cap!=='video')return;e.preventDefault();try{sh.setPointerCapture(e.pointerId)}catch(x){}recStart()});
+const shUp=()=>{if(cap==='video'&&rec)recStop()};
+sh.addEventListener('pointerup',shUp);sh.addEventListener('pointercancel',shUp);
+sh.addEventListener('contextmenu',e=>e.preventDefault());
+sh.addEventListener('click',()=>{if(cap!=='photo')return;if(au.on){if(run)run.stop=true;else autoStart()}else snap()});
+sh.addEventListener('keydown',e=>{if(cap==='video'&&(e.key===' '||e.key==='Enter')){e.preventDefault();rec?recStop():recStart()}});
+$('lb').onclick=()=>{if(cap==='photo'&&!run)exp?finishExp():startExp()};
+$('rb').onclick=()=>{if(cap==='photo'){view=view==='result'?'live':'result';if(view==='live')sel=null;ui()}else if(clips.length)openEditor(clips[clips.length-1])};
+$('tray').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.c){openEditor(clips.find(c=>c.id==b.dataset.c));return}
+  if(run)return;
+  if(b.dataset.id){const id=+b.dataset.id;sel=sel===id?null:id;if(sel)view='result';ui();return}
+  if(b.dataset.a==='even'){layers.forEach(l=>{l.w=1;l.on=true});compDirty=true;ui();return}
+  if(b.dataset.a==='clear'){
+    if(Date.now()-armed>3000){armed=Date.now();renderTray();setTimeout(renderTray,3100);return}
+    armed=0;layers=[];sumL=null;sel=null;compDirty=true;if(live()){W=0;setSize(vid.videoWidth,vid.videoHeight)}view='live';ui()}
+};
+$('ew').oninput=e=>{const l=layers.find(x=>x.id===sel);if(!l)return;l.w=e.target.value/100;compDirty=true;refreshShares()};
+$('eeye').onclick=()=>{const l=layers.find(x=>x.id===sel);if(l){l.on=!l.on;compDirty=true;ui()}};
+$('edel').onclick=()=>{layers=layers.filter(x=>x.id!==sel);sel=null;compDirty=true;ui()};
+$('savePill').onclick=()=>{if(compDirty)composite();const u=comp.toDataURL('image/jpeg',.92),bin=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);saveBlob(new Blob([a],{type:'image/jpeg'}),stamp('zanzou')+'.jpg')};
+$('play').onclick=()=>{if(ed&&!exporting){ed.play=!ed.play;ed.last=performance.now();ui()}};
+$('export').onclick=()=>{if(ed&&ed.ready){const r=ed.ready;saveBlob(r.blob,r.name).then(ok=>{if(ok&&ed)clearReady()})}else exportClip()};
+$('cclose').onclick=closeEditor;
+$('cdel').onclick=()=>{if(!ed||exporting)return;const c=ed.c;c.frames.forEach(f=>{f.width=f.height=0});clips=clips.filter(x=>x!==c);ed=null;ui()};
+$('vplay').onclick=()=>{vid.paused?vid.play():vid.pause()};
+vid.addEventListener('play',()=>$('vplay').textContent='❚❚');
+vid.addEventListener('pause',()=>$('vplay').textContent='▶');
+vid.addEventListener('ended',()=>{if(exp&&!exp.resolve)finishExp();if(rec)recStop()});
+vid.addEventListener('timeupdate',()=>{if(src!=='video')return;$('vseek').value=vid.currentTime;$('vtime').textContent=vid.currentTime.toFixed(1)+'s'});
+$('vseek').oninput=e=>{vid.pause();vid.currentTime=+e.target.value;$('vtime').textContent=(+e.target.value).toFixed(1)+'s'};
+autoNote('');ui();
+}
+</script>
+</body>
+</html>

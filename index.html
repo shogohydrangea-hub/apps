@@ -1,22 +1,33 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>アプリの入口</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500&family=Shippori+Mincho+B1:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Shippori+Mincho+B1:wght@800&display=swap">
 <style>
+/* 作品ごとに、その作品の世界のまま並べる。枠も影も付けず、すきまなく敷く */
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{font:500 15px/1.6 "Noto Sans JP","Hiragino Sans",sans-serif;background:#24221d;color:#fbf4e3;-webkit-text-size-adjust:100%}
-main{min-height:100vh;min-height:100svh;display:grid;grid-template-rows:1.7fr 1fr}
-a{display:flex;flex-direction:column;justify-content:flex-end;min-height:220px;color:inherit;text-decoration:none;padding:28px 24px calc(24px + env(safe-area-inset-bottom,0px))}
-a:focus-visible{outline:3px solid #fff;outline-offset:-8px}
-a:active{filter:brightness(1.12)}
-h1{margin:0;font:800 clamp(34px,10vw,60px)/1.2 "Shippori Mincho B1","Hiragino Mincho ProN","Noto Serif CJK JP",serif}
-p{margin:6px 0 0}
-.g{background:linear-gradient(#24221d00 35%,#24221de6),#24221d url(battlefield/m/cover.jpg) 60% 22%/cover}
-.d{background:#e9ecef;color:#1c2733}
-.d h1{letter-spacing:.04em}
-@media(min-width:760px){main{grid-template:1fr/1.7fr 1fr}a{padding:48px}}
+body{font:500 14px/1.5 "Noto Sans JP","Hiragino Sans",sans-serif;background:#1c1b18;color:#fbf4e3;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+main{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(250px,1fr) auto auto}
+a{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;color:inherit;text-decoration:none;background:#24221d 50%/cover;overflow:hidden}
+a:focus-visible{outline:3px solid #fff;outline-offset:-6px}
+a:active{filter:brightness(1.15)}
+h1{margin:0;line-height:1.25}
+p{margin:2px 0 0}
+.g{grid-column:1/-1;padding:24px 22px 22px;background-image:linear-gradient(#24221d00 45%,#1c1b18e0),url(battlefield/m/cover.jpg);background-position:0 0,60% 22%}
+.g h1{font:800 clamp(38px,11vw,64px)/1.2 "Shippori Mincho B1","Hiragino Mincho ProN","Noto Serif CJK JP",serif}
+.t{aspect-ratio:1;padding:0}
+.t span{display:block;padding:9px 14px 11px}
+.t h1{font-size:clamp(15px,4.2vw,20px);font-weight:900}
+.t p{font-size:12px;line-height:1.45}
+.m{background-image:url(tiles/merge.jpg)}.m span{background:#fff4e6;color:#4a2c12}
+.k{background-image:url(tiles/marrakech.jpg)}.k span{background:#ede3ce;color:#2b241c}.k h1,.d h1{font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Noto Serif CJK JP",serif;font-weight:800}
+.z{background-image:url(tiles/zanzou.jpg);background-color:#0b0b0c}.z span{background:#0b0b0c;color:#f2f0ec}
+.d{background:#e9ecef;color:#1c2733}.d h1{font-size:clamp(34px,11vw,60px);line-height:1.1;letter-spacing:.02em}.d span{padding-bottom:13px}
+@media(min-width:760px){main{grid-template-columns:1.9fr 1fr 1fr;grid-template-rows:1fr 1fr}.g{grid-column:1;grid-row:1/3;padding:44px}.t{aspect-ratio:auto;min-height:300px}.t span{padding:14px 20px 16px}.t p{font-size:14px}}
 </style></head><body><main>
 <a class="g" href="battlefield/"><h1>戦場の指揮官</h1><p>軍を采配する戦場シミュレーション</p></a>
-<a class="d" href="https://shogohydrangea-hub.github.io/days-index-preview/"><h1>DAYS</h1><p>小説と資料の目次</p></a>
+<a class="t m" href="merge/"><span><h1>スライドマージカフェ</h1><p>はじいて、くっつける</p></span></a>
+<a class="t k" href="marrakech/"><span><h1>マラケシュ</h1><p>絨毯商人のボードゲーム</p></span></a>
+<a class="t z" href="zanzou/"><span><h1>残像カメラ</h1><p>動きを重ねて写す</p></span></a>
+<a class="t d" href="https://shogohydrangea-hub.github.io/days-index-preview/"><span><h1>DAYS</h1><p>小説と資料の目次</p></span></a>
 </main></body></html>
