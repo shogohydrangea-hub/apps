@@ -1,0 +1,25 @@
+LOOP GARDEN v3.11
+==================
+
+Files
+- loop_garden_v3_11.html : self-contained HTML music loop instrument
+- COPYING.GPL-2.0 : existing licensed sample/soundfont license copy retained from v3.10 package
+
+Changes from v3.10
+- Added standard-inspired melodic sequence (up/down) and suspension/resolution choices.
+- Added Latin-derived rhythmic choices: a 2-3 guajeo/montuno-style pattern, short sixteenth-note cutting, 3-2 rumba clave, and tumbao-style anticipated bass accents.
+- Added five Web Audio synthesized timbre approximations:
+  balalaika-like pluck, clarinet-like reed, vibraphone-like bars,
+  muted-trumpet-like brass, and tenor-saxophone-like reed.
+- Adjusted brief attack and release envelopes and stopped forcing a playhead reset for tempo changes to reduce transient chirps.
+- Reduced vertical height of pads on narrow mobile screens.
+
+Quality/usage notes
+- New timbres are SYNTHESIZED APPROXIMATIONS, not authentic sampled acoustic recordings. New synthesis code is generated as part of this derivative source.
+- Not every four-bar chord progression permits a strict prepared suspension resolving downward; a consonant fallback is used instead.
+- Montuno/guajeo is an Afro-Cuban rhythmic-harmonic approach with numerous established variants, not one universal unchanging rhythm. The named pattern here is an accessible 2-bar clave-aligned approximation rather than a transcription from a named record.
+- Clicking the download WAV button may perform expensive offline rendering, particularly on a phone.
+- New sounds and patterns were tested by programmatic Chromium browser playback and offline 9.6-second audio generation for the two brass/reed additions; comprehensive listening tests on iPhone Safari have NOT been performed.
+- The unwanted brief electronic chirp during parameter changes has not been demonstrated completely eliminated in all devices and combinations.
+
+Existing bundled audio and/or source licensing details are retained in the application and COPYING.GPL-2.0.

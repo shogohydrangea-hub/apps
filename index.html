@@ -7,7 +7,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font:500 14px/1.5 "Noto Sans JP","Hiragino Sans",sans-serif;background:#1c1b18;color:#fbf4e3;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-main{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(250px,1fr) auto auto}
+main{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(250px,1fr);grid-auto-rows:auto}
 a{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;color:inherit;text-decoration:none;background:#24221d 50%/cover;overflow:hidden}
 a:focus-visible{outline:3px solid #fff;outline-offset:-6px}
 a:active{filter:brightness(1.15)}
@@ -23,11 +23,19 @@ p{margin:2px 0 0}
 .k{background-image:url(tiles/marrakech.jpg)}.k span{background:#ede3ce;color:#2b241c}.k h1,.d h1{font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Noto Serif CJK JP",serif;font-weight:800}
 .z{background-image:url(tiles/zanzou.jpg);background-color:#0b0b0c}.z span{background:#0b0b0c;color:#f2f0ec}
 .d{background:#e9ecef;color:#1c2733}.d h1{font-size:clamp(34px,11vw,60px);line-height:1.1;letter-spacing:.02em}.d span{padding-bottom:13px}
-@media(min-width:760px){main{grid-template-columns:1.9fr 1fr 1fr;grid-template-rows:1fr 1fr}.g{grid-column:1;grid-row:1/3;padding:44px}.t{aspect-ratio:auto;min-height:300px}.t span{padding:14px 20px 16px}.t p{font-size:14px}}
+
+.l{background-color:#101321;background-image:radial-gradient(ellipse at 60% 20%,#4974a955,transparent 65%),repeating-linear-gradient(90deg,#70e6bd33 0 2px,transparent 2px 24px),repeating-linear-gradient(0deg,#8db5ff44 0 2px,transparent 2px 24px)}
+.l span{background:#101321;color:#e8f5ee}.l h1{color:#70e6bd;letter-spacing:.025em}
+.u{background-color:#071018;background-image:radial-gradient(circle at 20% 25%,#a2ffec 0 2px,#48f0c84d 3px 10px,transparent 27px),radial-gradient(circle at 45% 40%,#a2ffec 0 2px,#48f0c84d 3px 12px,transparent 30px),radial-gradient(circle at 70% 20%,#ff9cca 0 2px,#ff4f9a4d 3px 10px,transparent 27px),radial-gradient(circle at 30% 60%,#ff9cca 0 2px,#ff4f9a4d 3px 10px,transparent 27px),radial-gradient(ellipse at 50% 35%,#113042,transparent 75%),repeating-linear-gradient(90deg,#82a0b422 0 1px,transparent 1px 25px),repeating-linear-gradient(0deg,#82a0b422 0 1px,transparent 1px 25px)}
+.u span{background:#071018;color:#eaf6ff}.u h1{letter-spacing:.24em}
+@media(min-width:760px){main{grid-template-columns:1.9fr 1fr 1fr;grid-template-rows:repeat(3,1fr)}.g{grid-column:1;grid-row:1/4;padding:44px}.t{aspect-ratio:auto;min-height:300px}.t span{padding:14px 20px 16px}.t p{font-size:14px}}
+@media(min-width:1100px){main{grid-template-columns:1.9fr 1fr 1fr 1fr;grid-template-rows:1fr 1fr}.g{grid-row:1/3}}
 </style></head><body><main>
 <a class="g" href="battlefield/"><h1>戦場の指揮官</h1><p>軍を采配する戦場シミュレーション</p></a>
 <a class="t m" href="merge/"><span><h1>スライドマージカフェ</h1><p>はじいて、くっつける</p></span></a>
 <a class="t k" href="marrakech/"><span><h1>マラケシュ</h1><p>絨毯商人のボードゲーム</p></span></a>
+<a class="t u" href="luma/"><span><h1>LUMA</h1><p>星で陣地を囲う囲碁ゲーム</p></span></a>
+<a class="t l" href="loop-garden/"><span><h1>LOOP GARDEN</h1><p>音を重ねて、曲をつくる</p></span></a>
 <a class="t z" href="zanzou/"><span><h1>残像カメラ</h1><p>動きを重ねて写す</p></span></a>
 <a class="t d" href="https://shogohydrangea-hub.github.io/days-index-preview/"><span><h1>DAYS</h1><p>小説と資料の目次</p></span></a>
 </main></body></html>

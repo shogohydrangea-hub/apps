@@ -1,0 +1,2797 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>LUMA</title>
+<style>
+:root{
+  --bg:#071018;--panel:#0c1823;--text:#eaf6ff;--muted:#82a0b4;
+  --vega:#48f0c8;--altair:#9b7cff;--nova:#ff4f9a;--a:var(--vega);--b:var(--nova);--ta:#39cfae;--tb:#ff4f9a;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:radial-gradient(circle at 50% 24%,#113042 0,#071018 42%,#03080c 100%);
+  color:var(--text);
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+}
+.app{
+  max-width:620px;
+  margin:auto;
+  min-height:100svh;
+  padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 92px);
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+.brand{font-weight:800;letter-spacing:.32em;font-size:18px}
+.tagline{margin-top:6px;color:#9fb6c2;font-size:10px;line-height:1.55;letter-spacing:.035em}
+.tagline span{display:block}
+.gear{
+  width:42px;height:42px;border:0;border-radius:14px;background:#10212d;color:white;font-size:21px;
+}
+.balance{
+  position:relative;
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:4px;
+  padding:2px 0 0;
+  min-height:116px;
+  overflow:visible;
+}
+.orbWrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0; position:relative; min-height:124px}
+.orb{
+  position:absolute; left:50%; top:44%; transform:translate(-50%,-50%); width:162px; height:162px; display:grid; place-items:center; isolation:isolate;
+  --core:22px; --secured:74px; --influence:132px;
+  pointer-events:none;
+}
+.orb .glow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%}
+.orb .core{width:var(--core);height:var(--core);opacity:var(--coreOpacity,.96);box-shadow:0 0 var(--coreGlow,18px) currentColor,0 0 calc(var(--coreGlow,18px)*2.1) currentColor;transition:width 1.2s ease,height 1.2s ease,opacity 1.1s ease,box-shadow 1.1s ease}
+.orb .secured{width:var(--secured);height:var(--secured);opacity:var(--securedOpacity,.24);filter:blur(6px);transition:width 1.2s ease,height 1.2s ease,opacity 1.1s ease}
+.orb .influence{width:var(--influence);height:var(--influence);opacity:var(--influenceOpacity,.18);filter:blur(16px);transition:width 1.2s ease,height 1.2s ease,opacity 1.1s ease}
+.orb.a{color:var(--a)} .orb.a .core,.orb.a .secured,.orb.a .influence{background:var(--a)}
+.orb.b{color:var(--b)} .orb.b .core,.orb.b .secured,.orb.b .influence{background:var(--b)}
+.orbText{position:relative; z-index:1; margin-top:68px; font-size:12px; letter-spacing:.08em; color:#d2e3ee; text-align:center; line-height:1.08; text-shadow:0 1px 10px #000c}
+.orbText b{display:block;color:white;font-size:13px;margin-bottom:5px; letter-spacing:.2em}
+.orbText span{opacity:.98; font-size:28px; font-weight:800; line-height:1}
+.midZone{position:relative;width:146px;height:104px;display:grid;place-items:center;z-index:2}
+.neutralHaze{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:86px;height:44px;border-radius:999px;
+  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.20),rgba(255,255,255,.08) 42%,rgba(255,255,255,0) 74%);
+  filter:blur(10px);opacity:.55;
+}
+.balanceLabel{position:relative;text-align:center}
+.balanceLabel>small,.balanceLabel>b,.turnLine{display:none}
+.boardWrap{
+  position:relative; width:100%; aspect-ratio:1; flex:0 0 auto;
+  border-radius:28px; overflow:hidden; touch-action:manipulation;
+  background:rgba(7,18,26,.74);
+  box-shadow:inset 0 0 50px #0008,0 24px 60px #0008;
+}
+.boardWrap::before{content:"";position:absolute;inset:3.5%;z-index:0;pointer-events:none;background:radial-gradient(circle at 50% 46%,rgba(75,232,204,.07),rgba(67,126,180,.025) 48%,rgba(0,0,0,0) 72%)}
+.boardWrap.shape-circle,.boardWrap.shape-star{background:transparent;box-shadow:none}
+.boardWrap.shape-circle::before{inset:4%;border-radius:50%;background:radial-gradient(circle at 50% 48%,rgba(34,78,90,.62),rgba(6,19,28,.92) 70%);box-shadow:inset 0 0 48px #0008,0 20px 55px #0008}
+.boardWrap.shape-star::before{inset:3%;clip-path:polygon(50% 0%,64% 30%,98% 35%,72% 57%,79% 94%,50% 76%,21% 94%,28% 57%,2% 35%,36% 30%);background:radial-gradient(circle at 50% 50%,rgba(44,82,96,.68),rgba(5,17,25,.95) 72%);filter:drop-shadow(0 18px 30px #0008)}
+.boardWrap.shape-circle .territory,.boardWrap.shape-circle .links,.boardWrap.shape-circle .board{clip-path:circle(50% at 50% 50%)}
+.boardWrap.shape-star .territory,.boardWrap.shape-star .links,.boardWrap.shape-star .board{clip-path:polygon(50% 0%,64% 30%,98% 35%,72% 57%,79% 94%,50% 76%,21% 94%,28% 57%,2% 35%,36% 30%)}
+.territory,.links{position:absolute;left:5%;top:5%;width:90%;height:90%;pointer-events:none}
+.territory{z-index:1}.links{z-index:2}
+.board{
+  position:absolute; inset:5%; z-index:3; touch-action:manipulation;
+  display:grid; grid-template-columns:repeat(7,1fr); grid-template-rows:repeat(7,1fr);
+}
+.cell{
+  position:relative; border:0; background:transparent; padding:0; min-width:0; min-height:0;
+  -webkit-appearance:none; appearance:none;
+}
+.cell.inactive{pointer-events:none;visibility:hidden}
+.anchor{
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(.86);
+  width:8px;height:8px; background:rgba(171,211,231,.52);
+  clip-path:polygon(50% 0%,59% 39%,100% 50%,59% 61%,50% 100%,41% 61%,0% 50%,41% 39%);
+  filter:drop-shadow(0 0 2px rgba(164,238,228,.28));
+  opacity:.46; will-change:auto;
+}
+.node{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:8px;height:8px;z-index:4;border-radius:50%;
+  background:rgba(255,255,255,.94);
+  opacity:1;
+  animation:ignite .72s cubic-bezier(.08,.72,.16,1);
+  border:0;outline:0;box-shadow:none;filter:none;
+}
+.node::before{
+  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:30px;height:30px;border-radius:50%;z-index:-1;
+  background:radial-gradient(circle, currentColor 0%, currentColor 11%, transparent 64%);
+  opacity:.62;border:0;outline:0;box-shadow:none;filter:none;
+}
+.node::after{
+  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.2);
+  width:28px;height:28px;opacity:0;border:0;outline:0;box-shadow:none;filter:none
+}
+.node.a{color:var(--a)}
+.node.b{color:var(--b)}
+.node.recent{width:9px;height:9px}
+.node.recent::before{width:39px;height:39px;opacity:.76}
+.node.recent::after{
+  opacity:.22;background:currentColor;
+  clip-path:polygon(50% 0%,57% 42%,100% 50%,57% 58%,50% 100%,43% 58%,0% 50%,43% 42%);
+  animation:recentBeacon 1.85s ease-out 1 forwards
+}
+.node.last:not(.recent)::after{animation:ringFlash 1.05s .18s ease-out both}
+.node.danger{animation:pulse .7s infinite alternate}
+.hint{position:absolute;z-index:5;width:34px;height:34px;border:1px solid #baf3ff99;border-radius:50%;transform:translate(-50%,-50%);animation:ring 1.1s infinite;pointer-events:none}
+.classic .anchor{
+  width:100%;height:100%;border-radius:0;box-shadow:none;clip-path:none;filter:none;animation:none;
+  background:linear-gradient(#0000 calc(50% - .5px),#765d3c 50%,#0000 calc(50% + .5px)),linear-gradient(90deg,#0000 calc(50% - .5px),#765d3c 50%,#0000 calc(50% + .5px));
+}
+.classic.boardWrap{background:#cda96d}
+.classic .node{width:29px;height:29px;animation:none;clip-path:none;border-radius:50%;filter:none}
+.classic .node::before,.classic .node::after{display:none}
+.classic .node.a{background:#141617;box-shadow:inset -4px -4px 7px #000, inset 3px 3px 5px #555}
+.classic .node.b{background:#f4f1e8;box-shadow:inset -4px -4px 7px #aaa, inset 3px 3px 5px #fff}
+
+.stability{margin-top:0;width:140px}
+.stabilityTop{display:block;text-align:center;color:#afc4d1;font-size:9px;letter-spacing:.12em;line-height:1.25}
+.stabilityTop strong{display:block;margin-top:2px;font-size:10px;color:#eefaff;letter-spacing:.02em;font-weight:650;white-space:nowrap}
+.stabilityTrack{position:relative;margin-top:5px;height:5px;border-radius:999px;background:rgba(214,239,250,.10);overflow:visible;box-shadow:inset 0 0 8px rgba(0,0,0,.38)}
+.stabilityFill{position:absolute;left:0;top:0;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,rgba(208,239,250,.42),rgba(245,253,255,.95));box-shadow:0 0 8px rgba(211,246,255,.6);transition:width 1.25s ease,box-shadow .8s ease}
+.stability.ready .stabilityFill{box-shadow:0 0 10px rgba(255,255,255,.85),0 0 24px rgba(161,236,255,.8)}
+.stability.ready .stabilityTrack{animation:stableGlow 1.15s ease-in-out infinite}
+
+.finishPanel{margin-top:9px;width:140px;text-align:center}
+.finishPanel button{width:100%;border:1px solid rgba(190,231,247,.34);background:rgba(12,28,39,.9);color:#eaf8ff;border-radius:13px;padding:10px 6px;font-size:12px;font-weight:800;letter-spacing:.03em;box-shadow:inset 0 0 14px rgba(255,255,255,.025);transition:.35s ease}
+.finishPanel small{display:block;margin-top:5px;color:#94adba;font-size:8px;line-height:1.3;letter-spacing:.01em}
+.finishPanel.ready button{background:linear-gradient(180deg,#2f708f,#183e53);border-color:#c9f7ff;color:white;box-shadow:0 0 0 1px rgba(214,252,255,.34),0 0 24px rgba(112,220,255,.58);animation:finishPulse 1.1s ease-in-out infinite}
+.finishPanel.ready small{color:#c8eaf5}
+.noticeShield{position:fixed;inset:0;z-index:17;display:none;background:rgba(0,0,0,.08);touch-action:manipulation}.noticeShield.show{display:block}
+.passNotice{position:fixed;left:50%;top:43%;z-index:18;width:min(330px,84vw);transform:translate(-50%,-50%) scale(.96);padding:17px 18px;border:1px solid rgba(207,242,255,.24);border-radius:18px;background:rgba(7,20,29,.93);box-shadow:0 18px 55px #000b,0 0 28px rgba(127,226,255,.10);text-align:center;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;backdrop-filter:blur(8px)}
+.passNotice.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+.passNotice b{display:block;color:#f4fbff;font-size:15px;letter-spacing:.03em;margin-bottom:6px}
+.passNotice span{display:block;color:#aac3cf;font-size:11px;line-height:1.55}
+.passNotice::after{content:"タップして続ける";display:block;margin-top:10px;color:#e9fbff;font-size:10px;letter-spacing:.12em;opacity:.72}
+.balance.ended .midZone{opacity:0;pointer-events:none;transition:opacity .35s ease}
+@keyframes finishPulse{50%{transform:translateY(-1px) scale(1.02);box-shadow:0 0 0 1px rgba(236,255,255,.65),0 0 34px rgba(112,220,255,.82)}}
+@keyframes stableGlow{50%{box-shadow:0 0 14px rgba(200,247,255,.48),inset 0 0 8px rgba(255,255,255,.08)}}
+.koSleep{position:absolute;left:50%;top:50%;width:30px;height:30px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;border:1px solid rgba(236,247,255,.42);box-shadow:0 0 16px rgba(226,248,255,.16);animation:koSleepPulse 1.8s ease-in-out infinite}
+.koSleep::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:rgba(237,250,255,.65);transform:translate(-50%,-50%);box-shadow:0 0 8px rgba(237,250,255,.6)}
+@keyframes koSleepPulse{50%{opacity:.35;transform:translate(-50%,-50%) scale(.88)}}
+.boardWrap.resulting .board{opacity:0;transition:opacity .8s ease}
+.boardWrap.resulting .links{opacity:0;transition:opacity .7s ease}
+
+
+.dissolveGhost{position:absolute;z-index:8;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:dissolveAway 1.15s ease-out forwards}
+.dissolveGhost.a{background:#efffff;box-shadow:0 0 8px #fff,0 0 24px var(--a),0 0 54px var(--a)}
+.dissolveGhost.b{background:#fff1fb;box-shadow:0 0 8px #fff,0 0 24px var(--b),0 0 54px var(--b)}
+@keyframes dissolveAway{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}45%{opacity:.72;transform:translate(-50%,-50%) scale(1.8);filter:blur(2px)}100%{opacity:0;transform:translate(-50%,-50%) scale(.22);filter:blur(8px)}}
+.row select:disabled{opacity:.38}
+
+.msg{min-height:36px;text-align:center;color:#a8c1d0;font-size:13px;padding-top:4px}
+.actions{display:flex;gap:10px}
+.actions button{
+  flex:1;border:1px solid #173447;background:#0b1822;color:#d9e9f2;padding:13px;border-radius:15px;font-weight:700;
+}
+.actions .primary{border:0;background:#dbeef7;color:#071018}
+.actions .activeSuggest{background:linear-gradient(180deg,#2f6f93,#153549); border-color:#d9ffff; color:#ffffff; letter-spacing:.08em; box-shadow:0 0 0 2px #c8f6ffbb,0 0 42px #89ebffdd; animation:buttonPulse 1s ease-in-out infinite}
+.modal{position:fixed;inset:0;background:#02090e;display:none;align-items:flex-end;z-index:200}
+.modal.show{display:flex}
+.sheet{
+  width:min(620px,100%);margin:auto;background:#071720;border-radius:28px 28px 0 0;
+  padding:22px 20px calc(env(safe-area-inset-bottom) + 25px);box-shadow:0 -20px 60px #000;
+}
+.sheet h2{margin:0 0 18px;letter-spacing:.15em}
+.row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #17303e}
+.row select,.row input{accent-color:#5bdcff}
+.rowStack{display:block;padding:12px 0;border-bottom:1px solid #17303e}
+.rowStack .rowHead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.rowStack select{margin-left:auto;max-width:68%;background:#10212c;color:#edf9ff;border:1px solid #244353;border-radius:10px;padding:8px}
+.settingHint{display:block;margin-top:6px;color:#7391a3;font-size:9px;line-height:1.45;letter-spacing:.02em}
+.close{margin-top:20px;width:100%;border:0;border-radius:15px;padding:14px;background:#e3f4fb;color:#071018;font-weight:750}
+@keyframes anchorTwinkle{0%,100%{opacity:.46;transform:translate(-50%,-50%) scale(.86)}48%{opacity:.88;transform:translate(-50%,-50%) scale(1.14)}70%{opacity:.58;transform:translate(-50%,-50%) scale(.94)}}
+.anchor.twinkle{animation:anchorTwinkle .58s ease-out 1}
+@keyframes nodeTwinkle{0%,72%,100%{opacity:.96}76%{opacity:1;filter:brightness(1.28)}82%{opacity:.90}87%{opacity:1;filter:brightness(1.15)}}
+@keyframes ignite{0%{transform:translate(-50%,-50%) scale(.28);opacity:.18;filter:blur(4px)}22%{transform:translate(-50%,-50%) scale(.62);opacity:.44;filter:blur(2px)}58%{transform:translate(-50%,-50%) scale(1.05);opacity:.95;filter:blur(0)}100%{transform:translate(-50%,-50%) scale(1);opacity:1;filter:blur(0)}}
+@keyframes bloom{0%{transform:translate(-50%,-50%) scale(.2);opacity:.18;filter:blur(1px)}40%{transform:translate(-50%,-50%) scale(1.8);opacity:.5;filter:blur(7px)}100%{transform:translate(-50%,-50%) scale(3.25);opacity:0;filter:blur(14px)}}
+@keyframes ringFlash{0%{transform:translate(-50%,-50%) scale(.15);opacity:.18}40%{opacity:.44}100%{transform:translate(-50%,-50%) scale(2.55);opacity:0}}
+@keyframes pulse{to{filter:brightness(.35)}}
+@keyframes ring{to{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+@keyframes buttonPulse{50%{transform:translateY(-1px); box-shadow:0 0 0 1px #e3ffffaa,0 0 38px #89ebffdd}}
+.resultOverlay{position:fixed; inset:0; z-index:40; display:none; align-items:center; justify-content:center; background:radial-gradient(circle at 50% 50%,rgba(3,12,18,.04),rgba(0,0,0,.38)); overflow:hidden}
+.resultOverlay.show{display:flex; animation:fadeIn .45s ease-out both}
+.resultGlow{display:none}
+.resultGlow.left{left:-18vmin; background:radial-gradient(circle,rgba(125,234,255,.98),rgba(125,234,255,.40) 34%,rgba(125,234,255,.12) 54%,rgba(125,234,255,0) 74%)}
+.resultGlow.right{right:-18vmin; background:radial-gradient(circle,rgba(255,118,214,.98),rgba(255,118,214,.40) 34%,rgba(255,118,214,.12) 54%,rgba(255,118,214,0) 74%)}
+.resultOverlay.show.winA .left{animation:winnerBloom .95s ease-out forwards}
+.resultOverlay.show.winA .right{animation:loserFade .9s ease-out forwards}
+.resultOverlay.show.winB .right{animation:winnerBloom .95s ease-out forwards}
+.resultOverlay.show.winB .left{animation:loserFade .9s ease-out forwards}
+.resultCenter{position:relative; z-index:2; text-align:center; padding:24px 22px; min-width:min(88vw,420px)}
+.resultCenter small{display:block; color:#c1d8e6; letter-spacing:.26em; font-size:11px; margin-bottom:10px}
+.resultCenter h1{margin:0; font-size:46px; letter-spacing:.08em; color:white; text-shadow:0 0 18px rgba(255,255,255,.18),0 0 34px rgba(150,220,255,.16)}
+.resultCenter p{margin:12px 0 22px; color:#d9edf8; font-size:22px; font-weight:700; letter-spacing:.05em}
+.skyReview{margin:-4px auto 22px;max-width:320px;opacity:0;transform:translateY(8px)}
+.resultOverlay.show .skyReview{animation:skyReviewIn .8s 1.15s ease-out forwards}
+.skyReview b{display:block;color:#f6fdff;font-size:18px;letter-spacing:.08em;margin-bottom:7px;text-shadow:0 0 14px rgba(255,255,255,.22)}
+.skyReview span{display:block;color:#bcd3df;font-size:11px;line-height:1.7;letter-spacing:.02em}
+.resultSparkles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.resultSparkles i{position:absolute;width:9px;height:9px;background:#fff;opacity:0;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);filter:drop-shadow(0 0 5px #fff);animation:resultSparkle 1.8s ease-out forwards}
+@keyframes resultSparkle{0%{opacity:0;transform:scale(.2) rotate(0deg)}28%{opacity:.95;transform:scale(1.25) rotate(18deg)}62%{opacity:.45}100%{opacity:0;transform:scale(.35) rotate(42deg)}}
+@keyframes skyReviewIn{to{opacity:1;transform:translateY(0)}}
+.captureGhost{position:absolute;z-index:9;width:16px;height:16px;transform:translate(-50%,-50%);pointer-events:none;background:#fff;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:captureRelease 1.35s ease-out forwards}
+.captureGhost.a{box-shadow:0 0 10px #fff,0 0 26px var(--a),0 0 52px var(--a)}
+.captureGhost.b{box-shadow:0 0 10px #fff,0 0 26px var(--b),0 0 52px var(--b)}
+@keyframes captureRelease{0%{opacity:.95;transform:translate(-50%,-50%) scale(.85)}38%{opacity:1;transform:translate(-50%,-50%) scale(1.7) rotate(18deg);filter:blur(.2px)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.6) rotate(50deg);filter:blur(5px)}}
+
+
+.boardWrap.result-win-a .node.a::before{width:43px;height:43px;opacity:.84}
+.boardWrap.result-win-b .node.b::before{width:43px;height:43px;opacity:.84}
+
+
+.captureBank{height:10px;margin-top:3px;display:flex;gap:2px;justify-content:center;align-items:center;opacity:.72;transition:opacity .75s ease,transform .75s ease,filter .75s ease}.captureBank.returning{opacity:.72}
+.captureBank i{width:3px;height:3px;border-radius:50%;background:currentColor;box-shadow:0 0 4px currentColor;transition:opacity .68s ease,transform .68s ease,filter .68s ease}.captureBank i.returningStar{opacity:0;transform:translateY(6px) scale(.25);filter:blur(2px)}
+.captureBank .more{width:auto;height:auto;background:none;box-shadow:none;font-size:8px;line-height:1;opacity:.8}
+.meteorLayer{position:absolute;left:5%;top:5%;width:90%;height:90%;z-index:12;pointer-events:none;overflow:hidden}
+.boardWrap.shape-circle .meteorLayer{clip-path:circle(50% at 50% 50%)}
+.boardWrap.shape-star .meteorLayer{clip-path:polygon(50% 0%,64% 30%,98% 35%,72% 57%,79% 94%,50% 76%,21% 94%,28% 57%,2% 35%,36% 30%)}
+.meteor{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;color:var(--a);opacity:0;box-shadow:0 0 10px 2px #fff,0 0 24px 7px currentColor}
+.meteor::after{content:"";position:absolute;right:2px;top:2px;width:76px;height:2px;transform-origin:right center;background:linear-gradient(90deg,transparent,currentColor 72%,#fff);opacity:.82}
+.meteor.fly{animation:meteorFly var(--dur,850ms) cubic-bezier(.18,.72,.22,1) forwards}
+@keyframes meteorFly{0%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(.5)}12%{opacity:1}82%{opacity:1}100%{opacity:0;transform:translate(var(--ex),var(--ey)) scale(1.15)}}
+
+.sideSparkles{position:absolute;left:5%;top:5%;width:90%;height:90%;pointer-events:none;overflow:hidden;z-index:8}
+
+.boardWrap.shape-circle .sideSparkles{clip-path:circle(50% at 50% 50%)}
+.boardWrap.shape-star .sideSparkles{clip-path:polygon(50% 0%,64% 30%,98% 35%,72% 57%,79% 94%,50% 76%,21% 94%,28% 57%,2% 35%,36% 30%)}
+
+.sideSparkles i{position:absolute;border-radius:50%;opacity:0;background:radial-gradient(circle,rgba(255,255,255,.96) 0 7%,currentColor 18%,color-mix(in srgb,currentColor 48%,transparent) 39%,transparent 74%);animation:sideStarSettle 1.15s ease-out forwards}
+.sideSparkles i.winner{opacity:.8}
+.sideSparkles i.loser{opacity:.55}
+@keyframes sideStarSettle{0%{opacity:0;transform:scale(.12)}58%{opacity:calc(var(--finalOpacity,.72) + .16);transform:scale(1.18)}100%{opacity:var(--finalOpacity,.72);transform:scale(1)}}
+.resultOverlay.show ~ *{} /* no-op marker for v10 */
+
+.resultCenter button{border:0; border-radius:16px; padding:14px 28px; background:#e4f5fb; color:#071018; font-weight:800; font-size:16px}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes winnerBloom{0%{opacity:0; transform:translateY(-50%) scale(.66)}45%{opacity:.92}100%{opacity:1; transform:translateY(-50%) scale(1.34)}}
+@keyframes loserFade{0%{opacity:.28; transform:translateY(-50%) scale(.96)}100%{opacity:0; transform:translateY(-50%) scale(.34)}}
+@media (max-height:720px){
+  .balance{min-height:116px}.orb{width:136px;height:136px}.midZone{width:116px;height:80px}.msg{min-height:28px;font-size:12px}.orbText{margin-top:58px}.orbText span{font-size:24px}
+}
+
+#stabilize.waitingCpu{opacity:.72}
+#stabilize.waitingCpu::after{content:"";display:inline-block;width:5px;height:5px;margin-left:8px;border-radius:50%;background:currentColor;animation:waitPulse .7s infinite alternate}
+@keyframes waitPulse{to{opacity:.25}}
+
+.returnPhase{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);z-index:18;pointer-events:none;text-align:center;opacity:0;transition:opacity .35s ease,transform .35s ease;padding:10px 16px;border-radius:18px;background:rgba(3,15,23,.68);backdrop-filter:blur(5px);white-space:nowrap}
+.returnPhase.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.returnPhase b{display:block;font-size:13px;letter-spacing:.08em;color:#eefaff}
+.returnPhase span{display:block;margin-top:3px;font-size:9px;color:#b8cbd4}
+
+.introOverlay{position:fixed;inset:0;z-index:1000;background:#02090e;background-image:radial-gradient(circle at 50% 30%,#0b2933 0%,#04141c 42%,#02090e 76%);display:flex;align-items:center;justify-content:center;padding:26px;transition:opacity .65s ease}
+.introOverlay.hide{opacity:0;pointer-events:none}
+.introCard{text-align:center;max-width:330px;color:#eefaff}
+.introCard small{font-size:10px;letter-spacing:.38em;color:#8edeee}
+.introCard h1{margin:14px 0 12px;font-size:25px;line-height:1.48;letter-spacing:.04em}
+.introCard p{margin:0;color:#abc5d0;font-size:12px;line-height:1.9}
+.introCard b{display:block;margin-top:32px;font-size:10px;letter-spacing:.16em;color:#dff9ff;animation:introPulse 1.7s ease-in-out infinite}
+@keyframes introPulse{50%{opacity:.42}}
+.rulesEntry{width:100%;display:flex;justify-content:space-between;align-items:center;padding:15px 0;background:none;border:0;border-bottom:1px solid #17303e;color:#eefaff;text-align:left}
+.rulesEntry small{color:#7895a5;font-size:9px}
+.rulesPage{display:none}
+.rulesPage.show{display:block}
+.sheet.rulesOpen>h2,.sheet.rulesOpen>.row,.sheet.rulesOpen>.rowStack,.sheet.rulesOpen>.rulesEntry,.sheet.rulesOpen>.close{display:none}
+.rulesBack{border:0;background:none;color:#789aaa;padding:0 0 14px;font-size:9px;letter-spacing:.12em}
+.ruleLead{font-size:16px;line-height:1.55;margin:2px 0 20px;color:#dff8ff}
+.ruleItem{padding:11px 0;border-bottom:1px solid #17303e}
+.ruleItem b{display:block;font-size:11px;color:#dff8ff;margin-bottom:5px}
+.ruleItem span{display:block;font-size:9px;line-height:1.65;color:#8ca8b7}
+.traditionalSwitch{margin-top:25px;padding-top:12px;border-top:1px solid rgba(77,119,139,.25);opacity:.62}
+.traditionalSwitch>span{display:block;font-size:8px;letter-spacing:.08em;color:#78919e;margin-bottom:7px}
+.traditionalSwitch button{border:0;background:none;padding:0;color:#8099a6;font-size:9px;text-decoration:underline;text-underline-offset:3px}
+.traditionalSwitch small{display:block;margin-top:6px;font-size:8px;line-height:1.5;color:#58717e}
+
+
+.classic.boardWrap::before{display:none}
+.classic.boardWrap{background:#cda96d!important;box-shadow:inset 0 0 18px rgba(70,45,18,.28),0 18px 45px #0008}
+.classic .board{clip-path:none!important}
+.classic .anchor{opacity:1!important;filter:none!important}
+.classic .node{opacity:1!important}
+
+
+.introOverlay{overflow:auto;align-items:flex-start;padding-top:max(26px,env(safe-area-inset-top))}
+.introCard{width:min(100%,390px);padding:26px 10px 34px}
+.introCard h2{font-size:24px;margin:10px 0 8px}
+.lostIntro{margin-top:18px!important;padding-top:16px;border-top:1px solid rgba(150,220,235,.13);font-size:10px!important;line-height:1.85!important}
+.lostIntro b{display:inline!important;margin:0!important;font-size:10px!important;letter-spacing:0!important;animation:none!important;color:#dff9ff!important}
+.modeChoices{display:grid;gap:9px;margin-top:25px}
+.modeChoice,.panelStart{border:1px solid rgba(138,214,230,.18);background:rgba(7,25,34,.72);border-radius:17px;padding:15px 17px;color:#eafbff;text-align:left}
+.modeChoice b{display:block;font-size:12px;letter-spacing:.14em}.modeChoice span{display:block;margin-top:4px;font-size:9px;color:#7998a7}
+.modeChoice.featured{background:linear-gradient(135deg,rgba(37,112,117,.32),rgba(64,54,111,.25));border-color:rgba(132,236,219,.27)}
+.modePanel{display:none;text-align:left}.modePanel.show{display:block}.modePanel small{letter-spacing:.25em;color:#7bcdd9;font-size:9px}
+.panelBack{border:0;background:none;color:#7899a9;padding:0 0 18px;font-size:9px;letter-spacing:.12em}
+.panelCopy{font-size:10px;line-height:1.75;color:#8da7b5}
+.guideSteps{margin:18px 0}.guideSteps>div{padding:10px 0;border-bottom:1px solid rgba(126,181,201,.12)}
+.guideSteps b{display:block;font-size:10px;color:#dff8ff}.guideSteps span{display:block;margin-top:4px;font-size:9px;line-height:1.55;color:#829eac}
+.panelStart{width:100%;text-align:center;margin-top:14px;font-size:10px;font-weight:700;letter-spacing:.05em}
+.voyageStages{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:17px}
+.voyageStage{position:relative;border:1px solid rgba(125,197,215,.15);background:rgba(7,22,31,.75);border-radius:15px;padding:12px;color:#eafaff;text-align:left;min-height:78px}
+.voyageStage b{display:block;font-size:10px;letter-spacing:.08em}.voyageStage span{display:block;margin-top:4px;font-size:8px;color:#7694a2;line-height:1.4}.voyageStage i{font-style:normal;font-size:8px;color:#526d79}
+.voyageStage.locked{opacity:.34}.voyageStage.cleared::after{content:"✦";position:absolute;right:10px;top:8px;color:#8cf4d8;text-shadow:0 0 10px #8cf4d8}
+.missionBrief{position:fixed;inset:0;z-index:1100;background:#02090e;display:none;align-items:center;justify-content:center;padding:30px;text-align:center}
+.missionBrief.show{display:flex}.missionBrief>div{max-width:330px}.missionBrief small{font-size:9px;letter-spacing:.28em;color:#78c7d3}.missionBrief h2{font-size:28px;letter-spacing:.12em;margin:10px 0}.missionBrief p{font-size:11px;line-height:1.85;color:#9db8c4;white-space:pre-line}.missionBrief b{display:block;margin-top:28px;font-size:9px;letter-spacing:.14em;color:#dffaff;animation:introPulse 1.7s ease-in-out infinite}
+.boardWrap.shape-hex,.boardWrap.shape-infinity{background:transparent;box-shadow:none}
+.boardWrap.shape-hex::before{inset:4%;clip-path:polygon(25% 5%,75% 5%,98% 50%,75% 95%,25% 95%,2% 50%);background:radial-gradient(circle at 50% 50%,rgba(36,82,95,.66),rgba(5,17,25,.95) 73%)}
+.boardWrap.shape-infinity::before{inset:3%;clip-path:polygon(4% 50%,8% 31%,18% 18%,32% 14%,43% 24%,50% 34%,57% 24%,68% 14%,82% 18%,92% 31%,96% 50%,92% 69%,82% 82%,68% 86%,57% 76%,50% 66%,43% 76%,32% 86%,18% 82%,8% 69%);background:radial-gradient(circle at 30% 50%,rgba(43,91,105,.64),rgba(5,17,25,.9) 40%,transparent 64%),radial-gradient(circle at 70% 50%,rgba(43,91,105,.64),rgba(5,17,25,.9) 40%,transparent 64%)}
+.boardWrap.shape-hex .territory,.boardWrap.shape-hex .links,.boardWrap.shape-hex .board{clip-path:polygon(25% 5%,75% 5%,98% 50%,75% 95%,25% 95%,2% 50%)}
+.boardWrap.shape-infinity .territory,.boardWrap.shape-infinity .links,.boardWrap.shape-infinity .board{clip-path:polygon(4% 50%,8% 31%,18% 18%,32% 14%,43% 24%,50% 34%,57% 24%,68% 14%,82% 18%,92% 31%,96% 50%,92% 69%,82% 82%,68% 86%,57% 76%,50% 66%,43% 76%,32% 86%,18% 82%,8% 69%)}
+.boardWrap.shape-hex .sideSparkles,.boardWrap.shape-hex .meteorLayer{clip-path:polygon(25% 5%,75% 5%,98% 50%,75% 95%,25% 95%,2% 50%)}
+.boardWrap.shape-infinity .sideSparkles,.boardWrap.shape-infinity .meteorLayer{clip-path:polygon(4% 50%,8% 31%,18% 18%,32% 14%,43% 24%,50% 34%,57% 24%,68% 14%,82% 18%,92% 31%,96% 50%,92% 69%,82% 82%,68% 86%,57% 76%,50% 66%,43% 76%,32% 86%,18% 82%,8% 69%)}
+
+
+.freeChoices{display:grid;gap:10px;margin-top:20px}
+.freeChoice{border:1px solid rgba(130,206,224,.17);background:rgba(6,23,32,.74);border-radius:16px;padding:17px;color:#e9fbff;text-align:left}
+.freeChoice b{display:block;font-size:11px;letter-spacing:.08em}.freeChoice span{display:block;margin-top:5px;font-size:9px;color:#7d9aa8}
+
+
+.guideHud{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:70;width:min(88vw,390px);padding:9px 13px;border:1px solid rgba(135,218,232,.2);border-radius:14px;background:rgba(4,17,24,.82);backdrop-filter:blur(7px);box-shadow:0 8px 24px #0006;display:none;pointer-events:none}
+.guideHud.show{display:block}.guideHud small{display:block;font-size:7px;letter-spacing:.18em;color:#70bac7}.guideHud b{display:block;margin-top:2px;font-size:10px;color:#e7fbff}.guideHud span{display:block;margin-top:3px;font-size:9px;line-height:1.45;color:#9bb4bf}
+.guideClear{position:fixed;inset:0;z-index:1150;background:#02090e;display:none;align-items:center;justify-content:center;padding:28px;text-align:center}
+.guideClear.show{display:flex}.guideClear>div{width:min(100%,320px)}.guideClear small{font-size:8px;letter-spacing:.24em;color:#77cbd5}.guideClear h2{margin:10px 0 8px;font-size:25px;color:#ecfcff}.guideClear p{font-size:10px;line-height:1.8;color:#9cb7c3;white-space:pre-line}.guideClear button{margin-top:22px;width:100%;border:1px solid rgba(137,221,236,.22);border-radius:15px;padding:13px;background:rgba(19,58,70,.72);color:#e9fbff;font-weight:700;letter-spacing:.08em}
+body.guideMode #gear{opacity:.45}
+
+
+body.introOpen #new, body.guideMode #new{display:none!important}
+
+
+.guideHud{padding-left:72px!important}
+.guideBack{position:absolute;left:10px;top:50%;transform:translateY(-50%);border:0;background:none;color:#91aeb9;font-size:9px;padding:8px;pointer-events:auto}
+.missionBack{position:absolute;left:18px;top:max(18px,env(safe-area-inset-top));border:0;background:none;color:#88a6b2;font-size:9px;letter-spacing:.04em;padding:9px}
+.guideTarget{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:28px;height:28px;border-radius:9px;z-index:7;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(222,251,255,.55);color:#eaffff;
+  font-size:11px;font-weight:800;
+  background:rgba(18,57,67,.72);
+  box-shadow:0 0 10px rgba(117,237,218,.32),inset 0 0 12px rgba(117,237,218,.08);
+  pointer-events:none;
+}
+.guideTarget.current{animation:guideTargetPulse 1s ease-in-out infinite;border-color:#a8ffe8;box-shadow:0 0 16px rgba(117,237,218,.72),inset 0 0 14px rgba(117,237,218,.16)}
+.guideTarget.future{opacity:.38}
+@keyframes guideTargetPulse{50%{transform:translate(-50%,-50%) scale(1.14);opacity:.74}}
+
+
+.guideContinue{
+  display:none;width:min(360px,82%);margin:10px auto 4px;
+  border:1px solid rgba(143,225,238,.28);border-radius:16px;
+  padding:12px 22px;background:#0a2530;color:#eaffff;font-size:10px;font-weight:750;
+  letter-spacing:.06em;box-shadow:0 8px 24px #0008
+}
+.guideContinue.show{display:block}
+
+
+.msg{scroll-margin-bottom:110px}
+.guideContinue.show{scroll-margin-bottom:110px}
+@media (max-height:760px){
+  .app{padding-bottom:calc(env(safe-area-inset-bottom) + 118px)}
+}
+
+
+.returnedFillStar{
+  position:absolute;transform:translate(-50%,-50%) scale(.2);
+  width:9px;height:9px;border-radius:50%;z-index:15;
+  background:#fff;color:var(--b);opacity:0;
+  box-shadow:0 0 10px 2px #fff,0 0 24px 7px currentColor;
+  animation:returnFillSettle .72s cubic-bezier(.12,.72,.18,1) forwards;
+}
+.returnedFillStar::before{
+  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:26px;height:26px;border-radius:50%;
+  background:radial-gradient(circle,currentColor 0 10%,transparent 68%);opacity:.65
+}
+@keyframes returnFillSettle{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}
+  55%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}
+  100%{opacity:.92;transform:translate(-50%,-50%) scale(1)}
+}
+
+</style>
+</head>
+<body>
+
+<div id="introOverlay" class="introOverlay" aria-hidden="false">
+  <div class="introCard introHome" id="introHome">
+    <small>LUMA</small>
+    <h1>星で囲って、<br>自分の色の星空を広げよう。</h1>
+    <p>好きな場所に星を灯そう。<br>光で包んだ場所が、あなたの空になる。</p>
+    <p class="lostIntro"><b>逃げ道をなくした相手の星は、迷子星。</b><br>迷子星を見つけたら、つかまえよう。<br>つかまえた迷子星は、空が完成するときに<br>相手の空へ還っていく。</p>
+    <div class="modeChoices">
+      <button class="modeChoice" id="modeFree" type="button"><b>FREE FIELD</b><span>好きな空で、一戦</span></button>
+      <button class="modeChoice" id="modeGuide" type="button"><b>GUIDE</b><span>星の灯し方を知る</span></button>
+      <button class="modeChoice featured" id="modeVoyage" type="button"><b>VOYAGE</b><span>18の星域をめぐる</span></button>
+    </div>
+  </div>
+  <div class="introCard modePanel" id="freePanel" aria-hidden="true">
+    <button class="panelBack" data-backhome type="button">‹ LUMA</button>
+    <small>FREE FIELD</small><h2>好きな空で、一戦</h2>
+    <p class="panelCopy">相手を選んだら、そのまま空へ。<br>FIELDや大きさは、いつでも設定から変えられる。</p>
+    <div class="freeChoices">
+      <button class="freeChoice" id="freeCpu" type="button"><b>VEGA × NOVA</b><span>NOVAと星空を競う</span></button>
+      <button class="freeChoice" id="freePvp" type="button"><b>VEGA × ALTAIR</b><span>ひとつの画面で、ふたりで灯す</span></button>
+    </div>
+  </div>
+  <div class="introCard modePanel" id="guidePanel" aria-hidden="true">
+    <button class="panelBack" data-backhome type="button">‹ LUMA</button>
+    <small>GUIDE</small><h2>星の灯し方</h2>
+    <div class="guideSteps">
+      <div><b>01　灯す</b><span>好きな場所に星を灯す。</span></div>
+      <div><b>02　つなぐ</b><span>近くのVEGAの星は光をつなぎ、ひとつのまとまりになる。</span></div>
+      <div><b>03　逃げ道</b><span>星のまわりに残る空きが、その星の逃げ道。</span></div>
+      <div><b>04　迷子星</b><span>NOVAの星の逃げ道をなくしたら、迷子星としてつかまえよう。</span></div>
+      <div><b>05　自分の空</b><span>自分の光で包んだ場所が、自分の空になる。上の割合は、いま出来ているふたりの空の広さ。</span></div>
+      <div><b>06　空の完成</b><span>ふたりが灯し終えたら、迷子星が還り、空が完成する。</span></div>
+    </div>
+    <button class="panelStart" id="guidePractice" type="button">小さな空で試してみる</button>
+  </div>
+  <div class="introCard modePanel voyagePanel" id="voyagePanel" aria-hidden="true">
+    <button class="panelBack" data-backhome type="button">‹ LUMA</button>
+    <small>VOYAGE</small><h2>星域をめぐる</h2>
+    <p class="panelCopy">勝つたびに、その先の星域へ。<br>空の形を知った先から、NOVAも少しずつ手強くなる。</p>
+    <div id="voyageStages" class="voyageStages"></div>
+  </div>
+</div>
+<div id="missionBrief" class="missionBrief" aria-hidden="true">
+  <button id="missionBack" class="missionBack" type="button">‹ 星域一覧</button>
+  <div><small id="missionKicker">SECTOR 01</small><h2 id="missionName">LYRA</h2><p id="missionText"></p><b>タップして、この星域へ</b></div>
+</div>
+
+<div id="guideHud" class="guideHud" aria-hidden="true">
+  <button id="guideBack" class="guideBack" type="button">‹ 戻る</button>
+  <small id="guideKicker">GUIDE 01 / 06</small>
+  <b id="guideTitle">最初の光</b>
+  <span id="guideTask">好きな場所に星を1つ灯してみよう。</span>
+</div>
+<div id="guideClear" class="guideClear" aria-hidden="true">
+  <div>
+    <small id="guideClearKicker">GUIDE CLEAR</small>
+    <h2 id="guideClearTitle">できた！</h2>
+    <p id="guideClearText"></p>
+    <button id="guideNext" type="button">NEXT</button>
+  </div>
+</div>
+
+
+<div class="app">
+  <div class="top">
+    <div><div class="brand">LUMA</div><div class="tagline"><span>星を灯して、光をつなげよう。</span><span>光で包んだ場所が、あなたの空になる。</span></div></div>
+    <button id="gear" class="gear" type="button">⚙</button>
+  </div>
+
+  <div class="balance">
+    <div class="orbWrap">
+      <div class="orb a" id="orbA"><span class="glow influence"></span><span class="glow secured"></span><span class="glow core"></span></div>
+      <div class="orbText"><b id="labelA">VEGA</b><span id="pctA">50%</span></div><div class="captureBank" id="captureBankA" aria-label="VEGAが集めた星"></div>
+    </div>
+    <div class="midZone">
+      <div class="neutralHaze" id="neutralHaze"></div>
+      <div class="balanceLabel">
+        <small id="stateMini">FIELD FLOW</small>
+        <b id="stateMain">ACTIVE</b>
+        <span class="turnLine" id="turnText">YOUR MOVE</span>
+        <div class="stability" id="stabilityBox">
+          <div class="stabilityTop"><span>STABILITY</span><strong id="stabilityText">まだ揺れてる</strong></div>
+          <div class="stabilityTrack"><i class="stabilityFill" id="stabilityFill"></i></div>
+          <div class="finishPanel" id="finishPanel">
+            <button id="stabilize" type="button">灯すのを終える</button>
+            <small id="finishHelp">相手も灯すのを終えれば、結果へ</small>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="orbWrap">
+      <div class="orb b" id="orbB"><span class="glow influence"></span><span class="glow secured"></span><span class="glow core"></span></div>
+      <div class="orbText"><b id="labelB">NOVA</b><span id="pctB">50%</span></div><div class="captureBank" id="captureBankB" aria-label="NOVAが集めた星"></div>
+    </div>
+  </div>
+
+  <div id="noticeShield" class="noticeShield" aria-hidden="true"></div><div id="passNotice" class="passNotice" aria-live="polite"><b id="passTitle"></b><span id="passBody"></span></div>
+
+  <div class="boardWrap" id="wrap">
+    <canvas id="territory" class="territory"></canvas>
+    <canvas id="links" class="links"></canvas>
+    <div id="returnPhase" class="returnPhase" aria-live="polite"><b>迷子星を返しています</b><span>集めた光が、相手の空へ還っていく</span></div><div id="meteorLayer" class="meteorLayer" aria-hidden="true"></div>
+      <div id="sideSparkles" class="sideSparkles" aria-hidden="true"></div>
+      <div id="board" class="board"></div>
+  </div>
+
+  <div id="msg" class="msg">触れた地点を光らせて、フィールドを広げよう</div>
+  <button id="guideContinue" class="guideContinue" type="button" aria-hidden="true">つづける</button>
+
+  <div class="actions">
+    <button id="new" class="primary" type="button">NEW FIELD</button>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <h2>SETTINGS</h2>
+    <div class="row"><span>Mode</span><select id="gameMode"><option value="cpu" selected>VEGA × NOVA</option><option value="pvp">VEGA × ALTAIR</option></select></div>
+    <div class="rowStack"><div class="rowHead"><span>Stage</span><select id="stageShape"><option value="square" selected>FRAME — 静かな空</option><option value="circle">HALO — 円環の空</option><option value="star">STELLA — 星の空</option><option value="hex">HEXA — 六角の空</option><option value="infinity">INFINITY — 双環の空</option></select></div><small class="settingHint" id="stageHint">まっすぐ広がる、いちばん素直な空。</small></div>
+    <div class="rowStack"><div class="rowHead"><span>星の密度</span><select id="fieldDensity"><option value="7" selected>SPARK · 7×7</option><option value="9">GLOW · 9×9</option><option value="11">DRIFT · 11×11</option><option value="13">ORBIT · 13×13</option><option value="19">GALAXY · 19×19</option></select></div><small class="settingHint" id="densityHint">SPARK — 小さな空で、軽やかに。</small></div>
+    <div class="row"><span>NOVA Level</span><select id="difficulty"><option value="0">Lv.1 Gentle</option><option value="1" selected>Lv.2 Normal</option><option value="2">Lv.3 Sharp</option><option value="3">Lv.4 Deep</option></select></div>
+    <div class="row"><span>Sound</span><input id="sound" type="checkbox" checked></div>
+    <div class="row"><span>Hints</span><input id="hints" type="checkbox" checked></div>
+    <select id="display" aria-hidden="true" tabindex="-1" style="display:none"><option value="luma">LUMA</option><option value="classic">Classic</option></select><button id="openRules" class="rulesEntry" type="button"><span>ルール</span><small>遊び方を見る ›</small></button><button id="openModes" class="rulesEntry" type="button"><span>航路</span><small>モードを選びなおす ›</small></button><button id="backToStart" class="rulesEntry" type="button"><span>スタート</span><small>最初の画面へ戻る ›</small></button>
+    <button id="close" class="close" type="button">DONE</button>
+
+  <div class="rulesPage" id="rulesPage" aria-hidden="true">
+    <button id="rulesBack" class="rulesBack" type="button">‹ SETTINGS</button>
+    <h2>HOW TO PLAY</h2>
+    <div class="ruleLead">星で囲って、<br><b>自分の色の星空を広げよう。</b></div>
+    <div class="ruleItem"><b>1　星を灯す</b><span>空いている光の場所をタップ。VEGAとNOVAが交互に星を灯します。</span></div>
+    <div class="ruleItem"><b>2　光で囲む</b><span>自分の星で包んだ場所は、自分の空になります。</span></div>
+    <div class="ruleItem"><b>3　迷子星を集める</b><span>相手の星の逃げ道をすべて囲むと、その星を集められます。最後に相手の空へ返され、そのぶん相手の領域が狭くなります。</span></div>
+    <div class="ruleItem"><b>4　空が静まったら</b><span>「灯すのを終える」。ふたりとも終えたら、完成した空を比べます。</span></div>
+    <div class="traditionalSwitch">
+      <span>伝統的な表示</span>
+      <button id="traditionalToggle" type="button">伝統的な表示に切り替える</button>
+      <small>星空の見た目だけを、昔ながらの盤と白黒の石に変更します。</small>
+    </div>
+  </div>
+
+  </div>
+</div>
+
+
+<div id="resultOverlay" class="resultOverlay" aria-hidden="true">
+  <div class="resultGlow left" id="resultGlowA"></div>
+  <div class="resultGlow right" id="resultGlowB"></div>
+  <div class="resultCenter">
+    <small id="resultSub">FIELD STABLE</small>
+    <h1 id="resultTitle">VEGA WIN</h1>
+    <p id="resultScore">62% — 38%</p>
+    <div class="skyReview"><b id="skyTitle">満天の星空</b><span id="skyComment">たくさんの星がきらめく、鮮やかな空になった。</span></div>
+    <div id="resultSparkles" class="resultSparkles" aria-hidden="true"></div>
+    <button id="resultClose" type="button">CONTINUE</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  let N=7; const E=0, A=1, B=2;
+  let g=[], turn=A, locked=false, gameEnded=false, stabilizeChain=0, queuedStabilize=false;
+  let lastMove=null, lastBySide={1:null,2:null}, captures={1:0,2:0}, lastMoveTime=0, lastLinkBursts=[], messageTimer=null, analysisCache=null;
+  let activeMask=[], activeCount=0;
+  let audioCtx=null, history=[], moveCounter=0, koSleep=null;
+  let fieldDisplay=Array.from({length:N},()=>Array(N).fill(0));
+  let fieldTarget=Array.from({length:N},()=>Array(N).fill(0));
+  let lastFrameTime=performance.now();
+  let resultMode=false, resultWinner=A, resultStart=0, cleanupRunning=false, settlementCleared=new Set(), settlementQueues={1:[],2:[]}, roundId=0;
+  let playMode='free', voyageStageIndex=0, lastFinalWinner=E, guidePracticeMode=false;
+  let guideStageIndex=0, guideMoveStartCaptures=0, guideAreaTargets=[], guideAreaDone=0, guideKoStep=0, guideContinueAction=null, guideFinalInvaded=false, guideFinalCaptured=false, guideFinalCpuMoves=0;
+  const GUIDE_STAGES=[
+    {title:'最初の光',task:'好きな場所に星を1つ灯してみよう。',clear:'ひとつ灯すと、暗かった空に最初の光が生まれる。'},
+    {title:'光をつなぐ',task:'光っている「ここ」に灯して、VEGAの星どうしをつなげよう。',clear:'となり合う星は光をつなぎ、ひとつのまとまりになる。'},
+    {title:'迷子星をつかまえる',task:'NOVAの星には逃げ道があと1つ。最後の逃げ道をふさいで、つかまえよう。',clear:'対戦中、迷子星はいったん上に預けておく。ゲーム終了時、NOVAの空へ還ってその場所を埋め、NOVAの空を小さくする。'},
+    {title:'自分の空をつくる',task:'囲い方を3つ見てみよう。番号の場所を順番に閉じて、空が生まれる瞬間と上の割合の変化を見よう。',clear:'囲いが閉じるまではただの暗がり。閉じた場所だけがVEGAの空になり、そのぶん上の割合も大きくなる。'},
+    {title:'迷子にならないように',task:'囲いを作る星も、逃げ道がなくなると迷子星になってしまう。NOVAの一手を見て、光っている場所へ灯して逃げ道を増やそう。',clear:'囲っただけでは終わりじゃない。囲いを作る星にも逃げ道を残しておくと、迷子星になりにくい。'},
+    {title:'同じ景色をくり返さない',task:'まず、同じ場所を行き来し続けると終わらない様子を見る。そのあと、NOVAが別の場所へ進んだ隙に、戻り道を自分の光で満たす流れを体験する。',clear:'同じ2つの景色をくり返し続けてしまうので、すぐには元の場所へ戻れない。相手が別の場所へ進んだら、戻り道を自分の光で満たして、迷子にならない形にできる。'},
+    {title:'灯すのを終える',task:'この空でよければ「灯すのを終える」を押してみよう。',clear:'ふたりとも灯し終えると、迷子星が還り、空の完成へ進む。'},
+    {title:'小さな一戦',task:'最後はやさしいNOVAと自由に一戦。NOVAがVEGAの空へ迷い込むのは一度だけ。あとは静かな場所だけを灯す。',clear:'GUIDE COMPLETE\nここからは、自分の星空を自由に広げていこう。'}
+  ];
+
+  const VOYAGE=[
+    {name:'LYRA',shape:'square',size:7,level:0,text:'最初の星域。小さな空で、光の広がりをつかもう。'},
+    {name:'CYGNUS',shape:'circle',size:7,level:0,text:'輪郭のない夜空へ。縁まで光を巡らせてみよう。'},
+    {name:'DRACO',shape:'star',size:7,level:0,text:'尖った空は、いつもと少し違う。先端まで見渡して。'},
+    {name:'ANDROMEDA',shape:'hex',size:7,level:0,text:'六つの辺を持つ静かな星域。空の形が変わっても、光のルールは同じ。'},
+    {name:'GEMINI',shape:'infinity',size:7,level:0,text:'ふたつの空が重なる場所。中央をどう使うかで景色が変わる。'},
+    {name:'PLEIADES',shape:'square',size:9,level:1,text:'ここから空が少し広がる。焦らず、自分の光を育てよう。'},
+    {name:'SIRIUS',shape:'circle',size:9,level:1,text:'NOVAも空の見方を覚えてきた。ひとつ先の景色を読んでみよう。'},
+    {name:'ORION',shape:'hex',size:9,level:1,text:'広い辺、狭い辺。光をつなぐ場所を選ぶほど、空は応えてくれる。'},
+    {name:'CASSIOPEIA',shape:'star',size:9,level:1,text:'星の奥まで入り組む星域。迷子星の気配を見逃さないで。'},
+    {name:'VEIL',shape:'infinity',size:9,level:1,text:'ふたつの空を同時に見る一戦。片方だけに夢中にならないように。'},
+    {name:'CARINA',shape:'square',size:11,level:2,text:'ここからNOVAは一段鋭くなる。広い空ほど、小さな一手があとで効く。'},
+    {name:'ROSETTE',shape:'circle',size:11,level:2,text:'きれいな輪ほど、ふたつの光の境目が揺れやすい。自分の星が迷子にならないよう、逃げ道も見ていこう。'},
+    {name:'CENTAURUS',shape:'hex',size:11,level:2,text:'六角の星域、再び。今度はNOVAの光も深く広がってくる。'},
+    {name:'NEBULA',shape:'star',size:11,level:2,text:'光が入り混じる星域。つかまえるだけでなく、広げることも忘れずに。'},
+    {name:'WHIRLPOOL',shape:'infinity',size:11,level:2,text:'左右の空が引き合う。中央の流れを味方につけよう。'},
+    {name:'TRIANGULUM',shape:'hex',size:13,level:3,text:'深い星域へ。NOVAはもう、甘い逃げ道を残してくれない。'},
+    {name:'AURORA',shape:'circle',size:13,level:3,text:'大きな空を、静かに染める一戦。目の前より、完成する景色を見よう。'},
+    {name:'POLARIS',shape:'star',size:13,level:3,text:'最後の星域。ここまで灯してきたすべてで、自分だけの空を完成させよう。'}
+  ];
+
+
+  const boardEl=document.getElementById('board');
+  const wrap=document.getElementById('wrap');
+  const territoryCanvas=document.getElementById('territory');
+  const linksCanvas=document.getElementById('links');
+  const msgEl=document.getElementById('msg');
+  const turnText=document.getElementById('turnText');
+  const stateMini=document.getElementById('stateMini');
+  const stateMain=document.getElementById('stateMain');
+  const pctA=document.getElementById('pctA');
+  const pctB=document.getElementById('pctB');
+  const orbA=document.getElementById('orbA');
+  const orbB=document.getElementById('orbB');
+  const neutralHaze=document.getElementById('neutralHaze');
+  const stabilizeBtn=document.getElementById('stabilize');
+  const displaySel=document.getElementById('display');
+  const introOverlay=document.getElementById('introOverlay');
+  const introHome=document.getElementById('introHome'), freePanel=document.getElementById('freePanel'), guidePanel=document.getElementById('guidePanel'), voyagePanel=document.getElementById('voyagePanel');
+  const voyageStagesEl=document.getElementById('voyageStages'), missionBrief=document.getElementById('missionBrief'), missionKicker=document.getElementById('missionKicker'), missionName=document.getElementById('missionName'), missionText=document.getElementById('missionText');
+  const guideHud=document.getElementById('guideHud'), guideKicker=document.getElementById('guideKicker'), guideTitle=document.getElementById('guideTitle'), guideTask=document.getElementById('guideTask'), guideContinue=document.getElementById('guideContinue');
+  const guideBack=document.getElementById('guideBack'), missionBack=document.getElementById('missionBack');
+  const guideClear=document.getElementById('guideClear'), guideClearKicker=document.getElementById('guideClearKicker'), guideClearTitle=document.getElementById('guideClearTitle'), guideClearText=document.getElementById('guideClearText'), guideNext=document.getElementById('guideNext');
+
+
+  const openRules=document.getElementById('openRules'), rulesPage=document.getElementById('rulesPage'), rulesBack=document.getElementById('rulesBack'), traditionalToggle=document.getElementById('traditionalToggle');
+  const settingsSheet=document.querySelector('#modal .sheet');
+
+  const difficultySel=document.getElementById('difficulty');
+  const gameModeSel=document.getElementById('gameMode');
+  const stageShapeSel=document.getElementById('stageShape');
+  const fieldDensitySel=document.getElementById('fieldDensity');
+  const stageHint=document.getElementById('stageHint');
+  const densityHint=document.getElementById('densityHint');
+  const labelA=document.getElementById('labelA');
+  const labelB=document.getElementById('labelB');
+  const hintsChk=document.getElementById('hints');
+  const soundChk=document.getElementById('sound');
+  const modal=document.getElementById('modal');
+  const stabilityBox=document.getElementById('stabilityBox');
+  const stabilityFill=document.getElementById('stabilityFill');
+  const stabilityText=document.getElementById('stabilityText');
+  const finishPanel=document.getElementById('finishPanel');
+  const balanceEl=document.querySelector('.balance');
+  const passNotice=document.getElementById('passNotice'), passTitle=document.getElementById('passTitle'), passBody=document.getElementById('passBody');
+  const noticeShield=document.getElementById('noticeShield');
+  let passNoticeTimer=null, blockingNotice=false, noticeDismissAction=null;
+  const finishHelp=document.getElementById('finishHelp');
+  const resultOverlay=document.getElementById('resultOverlay');
+  const resultGlowA=document.getElementById('resultGlowA');
+  const resultGlowB=document.getElementById('resultGlowB');
+  const resultTitle=document.getElementById('resultTitle');
+  const resultSub=document.getElementById('resultSub');
+  const resultScore=document.getElementById('resultScore');
+  const skyTitle=document.getElementById('skyTitle'), skyComment=document.getElementById('skyComment');
+  const resultSparkles=document.getElementById('resultSparkles'), sideSparkles=document.getElementById('sideSparkles');
+  const captureBankA=document.getElementById('captureBankA'), captureBankB=document.getElementById('captureBankB'), meteorLayer=document.getElementById('meteorLayer'), returnPhase=document.getElementById('returnPhase');
+
+  function isActive(r,c){ return r>=0&&c>=0&&r<N&&c<N&&!!(activeMask[r]&&activeMask[r][c]); }
+
+  function pointInPoly(x,y,poly){
+    let inside=false;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      const [xi,yi]=poly[i],[xj,yj]=poly[j];
+      const hit=((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi+1e-9)+xi);
+      if(hit) inside=!inside;
+    }
+    return inside;
+  }
+
+  function buildStageMask(){
+    const shape=stageShapeSel.value;
+    const mid=(N-1)/2, rad=Math.max(1,mid);
+    const star=[];
+    for(let i=0;i<10;i++){
+      const ang=-Math.PI/2+i*Math.PI/5, rr=(i%2===0?1.06:.68);
+      star.push([Math.cos(ang)*rr,Math.sin(ang)*rr]);
+    }
+    activeMask=Array.from({length:N},()=>Array(N).fill(false));
+    activeCount=0;
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      const x=(c-mid)/rad, y=(r-mid)/rad;
+      let on=true;
+      if(shape==='circle') on=x*x+y*y<=1.08;
+      else if(shape==='star') on=pointInPoly(x,y,star);
+      else if(shape==='hex') on=(Math.abs(x)<=1.02 && Math.abs(y)<=.96 && Math.abs(x)+Math.abs(y)*.58<=1.27);
+      else if(shape==='infinity'){
+        const left=(x+.34)*(x+.34)+y*y<=.72*.72;
+        const right=(x-.34)*(x-.34)+y*y<=.72*.72;
+        on=left||right;
+      }
+      activeMask[r][c]=on;
+      if(on) activeCount++;
+    }
+    // Small STELLA fields need a connected heart even when the polygon is coarse.
+    if((shape==='star' || shape==='infinity') && N<=9){
+      const cr=Math.floor(mid), cc=Math.floor(mid);
+      for(let r=Math.max(0,cr-1);r<=Math.min(N-1,cr+1);r++) for(let c=Math.max(0,cc-1);c<=Math.min(N-1,cc+1);c++){
+        if(!activeMask[r][c]){ activeMask[r][c]=true; activeCount++; }
+      }
+    }
+  }
+
+  function neighbors(r,c){
+    return [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([x,y])=>isActive(x,y));
+  }
+
+  function cloneGrid(grid){ return grid.map(row=>row.slice()); }
+
+  function groupInfo(r,c,grid=g){
+    const col=grid[r][c];
+    const stack=[[r,c]], seen=new Set([r+','+c]), stones=[], libs=new Set();
+    while(stack.length){
+      const [x,y]=stack.pop();
+      stones.push([x,y]);
+      for(const [a,b] of neighbors(x,y)){
+        if(grid[a][b]===E) libs.add(a+','+b);
+        else if(grid[a][b]===col && !seen.has(a+','+b)){
+          seen.add(a+','+b); stack.push([a,b]);
+        }
+      }
+    }
+    return {stones, libs};
+  }
+
+  function hashGrid(grid){ return grid.map(row=>row.join('')).join('|'); }
+
+  function legalMove(r,c,col,grid=g,explain=false){
+    if(!isActive(r,c)) return explain ? {illegal:'outside'} : null;
+    if(grid[r][c]!==E) return explain ? {illegal:'occupied'} : null;
+    const ng=cloneGrid(grid);
+    const opp=col===A?B:A;
+    ng[r][c]=col;
+    let caps=0, captured=[];
+    for(const [x,y] of neighbors(r,c)){
+      if(ng[x][y]===opp){
+        const gi=groupInfo(x,y,ng);
+        if(gi.libs.size===0){
+          caps+=gi.stones.length;
+          captured.push(...gi.stones.map(([sx,sy])=>[sx,sy]));
+          gi.stones.forEach(([sx,sy])=> ng[sx][sy]=E);
+        }
+      }
+    }
+    const self=groupInfo(r,c,ng);
+    if(self.libs.size===0) return explain ? {illegal:'self'} : null;
+    if(grid===g && history.length>=2 && hashGrid(ng)===history[history.length-2]){
+      return explain ? {illegal:'ko'} : null;
+    }
+    return {grid:ng,caps,captured,selfLibs:self.libs.size};
+  }
+
+  function exactTerritory(grid=g){
+    const owner=Array.from({length:N},()=>Array(N).fill(E));
+    let terrA=0, terrB=0;
+
+    let minR=N,maxR=-1,minC=N,maxC=-1;
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(isActive(r,c)){
+      minR=Math.min(minR,r); maxR=Math.max(maxR,r);
+      minC=Math.min(minC,c); maxC=Math.max(maxC,c);
+    }
+
+    // For one side, its own stones are walls. Empty cells AND opponent stones
+    // are traversable "inside space". This lets an isolated intruding NOVA star
+    // sit inside VEGA's enclosed sky without destroying the whole territory.
+    // A region that still wraps around all four sides is the outside and is not territory.
+    const claimFor=(col)=>{
+      const claim=Array.from({length:N},()=>Array(N).fill(false));
+      const sizeMap=Array.from({length:N},()=>Array(N).fill(Infinity));
+      const seen=new Set();
+
+      for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+        if(!isActive(r,c) || grid[r][c]===col || seen.has(r+','+c)) continue;
+
+        const stack=[[r,c]], comp=[];
+        let top=false,bottom=false,left=false,right=false;
+        seen.add(r+','+c);
+
+        while(stack.length){
+          const [x,y]=stack.pop();
+          comp.push([x,y]);
+          if(x===minR) top=true;
+          if(x===maxR) bottom=true;
+          if(y===minC) left=true;
+          if(y===maxC) right=true;
+
+          for(const [nx,ny] of neighbors(x,y)){
+            if(grid[nx][ny]===col) continue;
+            const k=nx+','+ny;
+            if(!seen.has(k)){ seen.add(k); stack.push([nx,ny]); }
+          }
+        }
+
+        const outside=top&&bottom&&left&&right;
+        if(outside) continue;
+
+        const compSize=comp.length;
+        for(const [x,y] of comp){
+          if(grid[x][y]===E){
+            claim[x][y]=true;
+            sizeMap[x][y]=compSize;
+          }
+        }
+      }
+      return {claim,sizeMap};
+    };
+
+    const ca=claimFor(A), cb=claimFor(B);
+
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      if(!isActive(r,c) || grid[r][c]!==E) continue;
+      const a=ca.claim[r][c], b=cb.claim[r][c];
+      let col=E;
+
+      if(a && !b) col=A;
+      else if(b && !a) col=B;
+      else if(a && b){
+        // Nested territory: the smaller enclosed component is the inner enclosure.
+        // This is how a NOVA pocket inside a broad VEGA sky stays NOVA territory.
+        if(ca.sizeMap[r][c] < cb.sizeMap[r][c]) col=A;
+        else if(cb.sizeMap[r][c] < ca.sizeMap[r][c]) col=B;
+      }
+
+      if(col!==E){
+        owner[r][c]=col;
+        if(col===A) terrA++;
+        else terrB++;
+      }
+    }
+
+    return {owner,terrA,terrB};
+  }
+
+
+  function territoryDebug(grid=g){
+    const t=exactTerritory(grid);
+    return {vega:t.terrA,nova:t.terrB,total:t.terrA+t.terrB};
+  }
+
+  function analyzeField(grid=g){
+    const terr=exactTerritory(grid);
+    const inflA=Array.from({length:N},()=>Array(N).fill(0));
+    const inflB=Array.from({length:N},()=>Array(N).fill(0));
+    let stonesA=0, stonesB=0, controlA=0, controlB=0, empty=0, contested=0;
+
+    const stoneList=[];
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      if(!isActive(r,c)) continue;
+      if(grid[r][c]===A){ stonesA++; stoneList.push([r,c,A]); }
+      if(grid[r][c]===B){ stonesB++; stoneList.push([r,c,B]); }
+    }
+
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      if(!isActive(r,c)) continue;
+      if(grid[r][c]===A){ controlA+=1.18; continue; }
+      if(grid[r][c]===B){ controlB+=1.18; continue; }
+      empty++;
+      let ia=0, ib=0;
+      for(const [sr,sc,col] of stoneList){
+        const d=Math.abs(sr-r)+Math.abs(sc-c);
+        if(d===0) continue;
+        const w=1/Math.pow(d,1.12);
+        if(col===A) ia+=w; else ib+=w;
+      }
+      inflA[r][c]=ia; inflB[r][c]=ib;
+      const sum=ia+ib;
+      if(terr.owner[r][c]===A){ controlA+=1.32; }
+      else if(terr.owner[r][c]===B){ controlB+=1.32; }
+      else if(sum>0){
+        const diff=Math.abs(ia-ib)/sum;
+        if(diff<0.17){
+          contested+=1; controlA+=0.32; controlB+=0.32;
+        }else if(ia>ib){
+          controlA+=0.36 + diff*0.54;
+        }else{
+          controlB+=0.36 + diff*0.54;
+        }
+      }else{
+        contested+=1; controlA+=0.3; controlB+=0.3;
+      }
+    }
+
+    const total=controlA+controlB || 1;
+    const pctControlA=Math.round(controlA/total*100);
+    const pctControlB=100-pctControlA;
+
+    // The large numbers at the top are "how much secured sky each side owns",
+    // not stone count or fuzzy influence. A side with no actual territory must
+    // therefore read 0%. Only while NEITHER side has secured any territory do
+    // we keep the neutral 50/50 starting display.
+    // Live percentage = current Go territory share.
+    // Stones, influence and proximity are NOT part of this number.
+    // If neither side currently has territory, display neutral 50 / 50.
+    const territoryTotal=terr.terrA+terr.terrB;
+    let pctTerritoryA=50, pctTerritoryB=50;
+    if(territoryTotal>0){
+      pctTerritoryA=Math.round((terr.terrA/territoryTotal*100)*10)/10;
+      pctTerritoryB=Math.round((100-pctTerritoryA)*10)/10;
+    }
+
+    const uncertainty = empty ? contested/empty : 0;
+    return {terr, inflA, inflB, stonesA, stonesB, controlA, controlB, pctControlA, pctControlB, pctTerritoryA, pctTerritoryB, uncertainty, contested, empty};
+  }
+
+  function evaluateMoveValue(r,c,col,baseAnalysis=null){
+    const lm=legalMove(r,c,col);
+    if(!lm) return null;
+    const before=baseAnalysis || analyzeField(g);
+    const after=analyzeField(lm.grid);
+    const mine=col===A?'controlA':'controlB';
+    const opp=col===A?'controlB':'controlA';
+    let value=(after[mine]-before[mine]) - (after[opp]-before[opp])*0.25;
+    value += lm.caps*15;
+    value += Math.max(0,lm.selfLibs-1)*0.55;
+    if(before.terr.owner[r][c]===col) value -= 1.5;
+    if(before.terr.owner[r][c]===E){
+      const ia=before.inflA[r][c], ib=before.inflB[r][c], sum=ia+ib;
+      if(sum>0){
+        const mineInf=col===A?ia:ib;
+        const oppInf=col===A?ib:ia;
+        if(Math.abs(mineInf-oppInf)/sum < 0.18) value += 1.2;
+      }
+    }
+    return {r,c,value,move:lm,after};
+  }
+
+  function candidateHeuristic(r,c,col,base){
+    if(!isActive(r,c) || g[r][c]!==E) return -1e9;
+    let friendly=0, enemy=0, emptyN=0;
+    for(const [nr,nc] of neighbors(r,c)){
+      if(g[nr][nc]===col) friendly++;
+      else if(g[nr][nc]===E) emptyN++;
+      else enemy++;
+    }
+    const mine=col===A?base.inflA[r][c]:base.inflB[r][c];
+    const opp=col===A?base.inflB[r][c]:base.inflA[r][c];
+    const frontier=Math.abs(mine-opp)<.55?1.5:0;
+    const center=(1-(Math.abs(r-(N-1)/2)+Math.abs(c-(N-1)/2))/Math.max(2,N-1))*.35;
+    return enemy*2.4 + friendly*1.4 + emptyN*.28 + frontier + center + Math.random()*.10;
+  }
+
+  function bestMoveFor(col, limitPool){
+    const base=analyzeField(g), coords=[];
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(isActive(r,c)&&g[r][c]===E) coords.push({r,c,h:candidateHeuristic(r,c,col,base)});
+    if(N>=13){
+      coords.sort((a,b)=>b.h-a.h);
+      const maxEval=N>=19?56:72;
+      coords.splice(maxEval);
+    }
+    const list=[];
+    for(const p of coords){ const ev=evaluateMoveValue(p.r,p.c,col,base); if(ev) list.push(ev); }
+    list.sort((a,b)=>b.value-a.value);
+    return limitPool&&list.length>limitPool ? list.slice(0,limitPool) : list;
+  }
+
+  function countLegalMoves(col){
+    let n=0;
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(isActive(r,c)&&g[r][c]===E&&legalMove(r,c,col)) n++;
+    return n;
+  }
+
+  function assessState(){
+    const ana=analyzeField(g);
+    const listA=bestMoveFor(A,1), listB=bestMoveFor(B,1);
+    const bestA=listA[0]?listA[0].value:0, bestB=listB[0]?listB[0].value:0;
+    const legalCountA=countLegalMoves(A), legalCountB=countLegalMoves(B);
+    const progress=(ana.stonesA+ana.stonesB)/Math.max(1,activeCount);
+    const settled=1-Math.min(1,ana.uncertainty);
+    const calm=1-Math.min(1,Math.max(bestA,bestB)/9);
+    const stability=Math.max(0,Math.min(1,Math.sqrt(progress)*(settled*.58+calm*.42)));
+    const tail=Math.max(4,Math.round(activeCount*.10));
+    const stableSuggested=(stability>0.78 || (legalCountA+legalCountB<=tail) || (ana.empty<=Math.max(5,Math.round(activeCount*.08)) && Math.max(bestA,bestB)<4.4));
+    return {ana,bestA,bestB,legalCountA,legalCountB,stableSuggested,stability};
+  }
+
+  function showMessage(text, ms=1600){
+    msgEl.textContent=text;
+    if(messageTimer) clearTimeout(messageTimer);
+    if(ms>0){
+      messageTimer=setTimeout(()=>{ updateStateLabels(); }, ms);
+    }
+  }
+
+  function isPvP(){ return gameModeSel.value==='pvp'; }
+
+  const COLORS={
+    VEGA:{css:'#48f0c8',territory:'54,210,172',mist:'82,245,210'},
+    ALTAIR:{css:'#9b7cff',territory:'137,105,255',mist:'177,154,255'},
+    NOVA:{css:'#ff4f9a',territory:'255,72,135',mist:'255,96,158'}
+  };
+  function opponentKey(){ return isPvP()?'ALTAIR':'NOVA'; }
+  function sideKey(col){ return col===A?'VEGA':opponentKey(); }
+  function sideLabel(col){ return sideKey(col); }
+  function palette(col){ return COLORS[sideKey(col)]; }
+
+
+  function sideName(col){ return sideLabel(col); }
+
+  function hidePassNotice(){
+    if(!blockingNotice) return;
+    clearTimeout(passNoticeTimer);
+    passNotice.classList.remove('show');
+    noticeShield.classList.remove('show');
+    blockingNotice=false;
+    const action=noticeDismissAction;
+    noticeDismissAction=null;
+    if(action) setTimeout(action,120);
+  }
+
+  function showPassNotice(title,body,duration=0,onDismiss=null){
+    clearTimeout(passNoticeTimer);
+    passTitle.textContent=title;
+    passBody.textContent=body;
+    passNotice.classList.add('show');
+    noticeShield.classList.add('show');
+    blockingNotice=true;
+    noticeDismissAction=onDismiss;
+    // Important state-change notices deliberately wait for a tap.
+  }
+
+  function defaultFlavor(){
+    if(!analysisCache || (analysisCache.ana.stonesA+analysisCache.ana.stonesB)===0) return 'まだ真っ暗。VEGAの最初のひと灯り、どこにする？';
+    const st=analysisCache.stability, un=analysisCache.ana.uncertainty;
+    const a=analysisCache.ana.pctControlA, b=analysisCache.ana.pctControlB;
+    if(st>.78) return '光のざわめきが静まってきた。そろそろ、この星空で決めてもよさそう。';
+    if(un>.52) return '境目がゆらゆら。次のひと灯りで、空気の色がぐっと変わりそう。';
+    if(Math.abs(a-b)>=18){
+      const lead=a>b?'VEGA':opponentKey();
+      return `${lead}の光が大きく広がってる。でも、まだ星空はひっくり返せる。`;
+    }
+    if(st>.5) return '光の輪郭が見えてきた。あと少し、どこを固める？';
+    return 'ひとつ灯すたび、暗がりの形が少しずつ変わっていく。';
+  }
+
+  function voyageUnlocked(){
+    try{return Math.max(0,Math.min(VOYAGE.length-1,Number(localStorage.getItem('lumaVoyageUnlocked')||0)));}catch(e){return 0;}
+  }
+  function setVoyageUnlocked(v){ try{localStorage.setItem('lumaVoyageUnlocked',String(Math.max(v,voyageUnlocked())));}catch(e){} }
+  function showIntroPanel(which='home'){
+    document.body.classList.add('introOpen');
+    introOverlay.style.display='flex'; introOverlay.classList.remove('hide'); introOverlay.setAttribute('aria-hidden','false');
+    introHome.style.display=which==='home'?'block':'none';
+    freePanel.classList.toggle('show',which==='free'); freePanel.setAttribute('aria-hidden',which==='free'?'false':'true');
+    guidePanel.classList.toggle('show',which==='guide'); guidePanel.setAttribute('aria-hidden',which==='guide'?'false':'true');
+    voyagePanel.classList.toggle('show',which==='voyage'); voyagePanel.setAttribute('aria-hidden',which==='voyage'?'false':'true');
+    if(which==='voyage') renderVoyageStages();
+  }
+  function hideIntro(){
+    document.body.classList.remove('introOpen');
+    introOverlay.classList.add('hide'); introOverlay.setAttribute('aria-hidden','true');
+    setTimeout(()=>{ if(introOverlay.classList.contains('hide')) introOverlay.style.display='none'; },660);
+  }
+  function renderVoyageStages(){
+    const unlocked=voyageUnlocked();
+    voyageStagesEl.innerHTML='';
+    VOYAGE.forEach((st,i)=>{
+      const b=document.createElement('button'); b.type='button';
+      b.className='voyageStage'+(i>unlocked?' locked':'')+(i<unlocked?' cleared':'');
+      const shapeNames={square:'FRAME',circle:'HALO',star:'STELLA',hex:'HEXA',infinity:'∞'};
+      b.innerHTML=`<i>SECTOR ${String(i+1).padStart(2,'0')}</i><b>${st.name}</b><span>${shapeNames[st.shape]} · ${st.size}×${st.size}</span>`;
+      b.disabled=i>unlocked;
+      b.addEventListener('click',()=>startVoyageStage(i));
+      voyageStagesEl.appendChild(b);
+    });
+  }
+  function startFree(mode='cpu'){
+    playMode='free'; guidePracticeMode=false;
+    gameModeSel.value=mode; hideIntro(); reset();
+  }
+  function seedGuideBoard(stones){
+    g=Array.from({length:N},()=>Array(N).fill(E));
+    for(const [r,c,col] of stones) if(isActive(r,c)) g[r][c]=col;
+    history=[hashGrid(g)]; moveCounter=0; koSleep=null; lastMove=null; lastBySide={1:null,2:null};
+    captures={1:0,2:0}; updateCaptureBanks();
+    fieldDisplay=Array.from({length:N},()=>Array(N).fill(0)); fieldTarget=Array.from({length:N},()=>Array(N).fill(0));
+    turn=A; locked=false; gameEnded=false; stabilizeChain=0; queuedStabilize=false;
+    renderEverything();
+  }
+
+  function waitGuide(label,action){
+    guideContinueAction=action;
+    guideContinue.textContent=label||'つづける';
+    guideContinue.classList.add('show');
+    guideContinue.setAttribute('aria-hidden','false');
+  }
+  function hideGuideContinue(){
+    guideContinue.classList.remove('show');
+    guideContinue.setAttribute('aria-hidden','true');
+    guideContinueAction=null;
+  }
+
+  function setGuideDemoGrid(stones,last=null){
+    g=Array.from({length:N},()=>Array(N).fill(E));
+    for(const [r,c,col] of stones) if(isActive(r,c)) g[r][c]=col;
+    lastMove=last;
+    lastBySide={1:null,2:null};
+    if(last){
+      const col=g[last[0]][last[1]];
+      if(col===A || col===B) lastBySide[col]=[last[0],last[1]];
+    }
+    fieldDisplay=Array.from({length:N},()=>Array(N).fill(0));
+    fieldTarget=Array.from({length:N},()=>Array(N).fill(0));
+    analysisCache=assessState();
+    updateFieldTarget(analysisCache.ana);
+    renderEverything();
+  }
+
+  function runKoIntroDemo(token){
+    const initial=[
+      [1,2,B],[3,2,B],[2,1,B],
+      [2,3,B],
+      [1,3,A],[3,3,A],[2,4,A]
+    ];
+    const afterVega=[
+      [1,2,B],[3,2,B],[2,1,B],
+      [2,2,A],
+      [1,3,A],[3,3,A],[2,4,A]
+    ];
+
+    locked=true; turn=A; guideAreaTargets=[]; guideAreaDone=0; guideKoStep=-1;
+    guideTask.textContent='まず見るだけ。中央で「取る→取り返す」だけを続けると、同じ2つの景色が終わらず往復する。';
+    setGuideDemoGrid(initial);
+    showMessage('自動で見るよ。中央だけに注目してね。',0);
+
+    setTimeout(()=>{ if(token===roundId){ setGuideDemoGrid(afterVega,[2,2]); showCaptureRelease([[2,3]],B); showMessage('VEGAが取る。',0); }},900);
+    setTimeout(()=>{ if(token===roundId){ setGuideDemoGrid(initial,[2,3]); showCaptureRelease([[2,2]],A); showMessage('NOVAが取り返す。最初の景色へ戻った。',0); }},1850);
+    setTimeout(()=>{ if(token===roundId){ setGuideDemoGrid(afterVega,[2,2]); showCaptureRelease([[2,3]],B); showMessage('またVEGAが取る。',0); }},2800);
+    setTimeout(()=>{ if(token===roundId){ setGuideDemoGrid(initial,[2,3]); showCaptureRelease([[2,2]],A); showMessage('またNOVAが取り返す。このままだと終わらない。',0); }},3750);
+
+    setTimeout(()=>{
+      if(token!==roundId) return;
+      guideTask.textContent='だから、すぐ同じ場所へ戻ると同じ2つの景色をくり返し続けてしまう。次は、そのくり返しを止める流れを自分で確かめよう。';
+      showMessage('ここからは自分で進めるよ。',0);
+      waitGuide('やってみる',()=>{
+        hideGuideContinue();
+        seedGuideBoard(initial);
+        history=[hashGrid(initial)]; moveCounter=0; captures={1:0,2:0}; updateCaptureBanks(); koSleep=null;
+        guideKoStep=0;
+        guideAreaTargets=[{cell:[2,2],label:'ここ'}]; guideAreaDone=0;
+        turn=A; locked=false;
+        guideTask.textContent='まず中央左の「ここ」にVEGAを灯して、右隣のNOVAの星をつかまえよう。';
+        renderEverything();
+        showMessage('① 中央左の「ここ」に灯して、右隣のNOVAの星をつかまえよう。',0);
+      });
+    },4800);
+  }
+
+
+  function setupGuideStage(i){
+    guideStageIndex=Math.max(0,Math.min(GUIDE_STAGES.length-1,i)); guideKoStep=0; hideGuideContinue();
+    playMode='guide'; guidePracticeMode=true; gameModeSel.value='cpu';
+    stageShapeSel.value='square'; fieldDensitySel.value='7'; difficultySel.value='0';
+    hideIntro(); reset();
+    document.body.classList.add('guideMode');
+    guideHud.classList.add('show'); guideHud.setAttribute('aria-hidden','false');
+    guideKicker.textContent=`GUIDE ${String(guideStageIndex+1).padStart(2,'0')} / ${String(GUIDE_STAGES.length).padStart(2,'0')}`;
+    guideTitle.textContent=GUIDE_STAGES[guideStageIndex].title;
+    guideTask.textContent=GUIDE_STAGES[guideStageIndex].task;
+    guideClear.classList.remove('show'); guideClear.setAttribute('aria-hidden','true');
+
+    if(guideStageIndex===0){
+      seedGuideBoard([]);
+      showMessage('まずは、好きな場所にひとつ灯してみよう。',0);
+    }else if(guideStageIndex===1){
+      guideAreaTargets=[{cell:[3,3],label:'ここ'}]; guideAreaDone=0;
+      seedGuideBoard([[3,2,A],[0,6,B]]);
+      showMessage('光っている「ここ」に灯して、VEGAの星どうしをつなげよう。',0);
+    }else if(guideStageIndex===2){
+      guideAreaTargets=[{cell:[3,4],label:'ここ'}]; guideAreaDone=0;
+      seedGuideBoard([
+        // Capture target in the center
+        [3,3,B],[2,3,A],[3,2,A],[4,3,A],
+        // A separate, already completed NOVA pocket around (2,5).
+        // It creates exactly one NOVA territory point and no accidental edge territory.
+        [1,5,B],[2,4,B],[2,6,B],[3,5,B]
+      ]);
+      guideMoveStartCaptures=captures[A];
+      showMessage('まず中央のNOVAの星をつかまえよう。右の「ここ」が最後の逃げ道。右上にはNOVAの小さな空もできているよ。',0);
+    }else if(guideStageIndex===3){
+      // Use a little more space so the three examples don't accidentally
+      // create edge territory before the player closes them.
+      fieldDensitySel.value='9';
+      reset();
+
+      guideAreaTargets=[
+        {cell:[2,3],label:'① 小さな空'},
+        {cell:[2,5],label:'② もうひとつの空'},
+        {cell:[7,3],label:'③ 少し広い空'}
+      ];
+      guideAreaDone=0;
+
+      seedGuideBoard([
+        // ① one-point pocket around (2,2), open at (2,3)
+        [1,2,A],[3,2,A],[2,1,A],
+
+        // ② one-point pocket around (2,6), open at (2,5)
+        [1,6,A],[3,6,A],[2,7,A],
+
+        // ③ two-point pocket around (6,3),(6,4), open at (7,3)
+        [5,3,A],[5,4,A],[6,2,A],[6,5,A],[7,4,A],
+
+        // One already-complete NOVA sky around (6,7).
+        // This keeps the percentage meaningful while VEGA creates its own skies.
+        [5,7,B],[7,7,B],[6,6,B],[6,8,B]
+      ]);
+
+      analysisCache=assessState();
+      updateBalanceUI();
+      const openingShare=currentTerritoryShare(analysisCache.ana,false);
+      showMessage(`まず①へ。番号の場所にVEGAの星を灯して、光の輪を閉じよう。いま出来ている空の割合は ${pctText(openingShare.a)} — ${pctText(openingShare.b)}。`,0);
+    }else if(guideStageIndex===4){
+      // First show a nearly safe VEGA chain. NOVA then plays one forcing move,
+      // leaving the chain with one escape. The player must extend to save it.
+      guideAreaTargets=[]; guideAreaDone=0;
+      seedGuideBoard([[3,3,A],[3,4,A],[2,3,B],[2,4,B],[3,2,B],[4,3,B]]);
+      locked=true; turn=B; renderEverything();
+      showMessage('NOVAが、囲いを作っているVEGAの星の逃げ道を減らしてきた…',0);
+      const token=roundId;
+      setTimeout(()=>{
+        if(token!==roundId) return;
+        const threat=legalMove(4,4,B,g,false);
+        if(threat) applyMove(4,4,B,threat);
+        guideAreaTargets=[{cell:[3,5],label:'ここ'}]; guideAreaDone=0;
+        turn=A; locked=false; renderEverything();
+        showMessage('逃げ道があと1つ。光っている「ここ」に灯して、迷子にならないよう逃げ道を増やそう。',0);
+      },900);
+    }else if(guideStageIndex===5){
+      guideKoStep=-1; guideAreaTargets=[]; guideAreaDone=0;
+      seedGuideBoard([
+        [1,2,B],[3,2,B],[2,1,B],[2,3,B],
+        [1,3,A],[3,3,A],[2,4,A]
+      ]);
+      const token=roundId;
+      runKoIntroDemo(token);
+    }else if(guideStageIndex===6){
+      guideAreaTargets=[]; guideAreaDone=0;
+      seedGuideBoard([[2,2,A],[2,3,A],[3,2,A],[4,4,B],[4,5,B],[5,4,B]]);
+      showMessage('ここでは着手しなくてOK。「灯すのを終える」を押してみよう。',0);
+    }else{
+      guideAreaTargets=[]; guideAreaDone=0;
+      guideFinalInvaded=false; guideFinalCaptured=false; guideFinalCpuMoves=0;
+      // A small VEGA pocket is already forming in the center.
+      // NOVA will enter it only once; after that the CPU remains passive.
+      seedGuideBoard([[2,3,A],[3,2,A],[4,3,A]]);
+      showMessage('最後はやさしいNOVAと自由に一戦。好きな場所に星を灯してみよう。',0);
+      guideTask.textContent='NOVAがVEGAの空へ迷い込むのは一度だけ。あとは遠くの静かな場所だけを灯すよ。';
+    }
+  }
+
+  function startGuidePractice(){ setupGuideStage(0); }
+
+  function guideSafeCpuMove(){
+    if(playMode!=='guide' || !guidePracticeMode) return;
+    const candidates=[[0,6],[6,0],[6,6],[0,0],[1,6],[6,1]];
+    for(const [r,c] of candidates){
+      const lm=legalMove(r,c,B,g,false);
+      if(lm){ applyMove(r,c,B,lm); return true; }
+    }
+    return false;
+  }
+
+  function placeReturnedStar(captor,r,c){
+    if(!meteorLayer) return;
+    const key=`${captor}:${r},${c}`;
+    if(meteorLayer.querySelector(`[data-return-key="${key}"]`)) return;
+    const el=document.createElement('i');
+    el.className='returnedFillStar';
+    el.dataset.returnKey=key;
+    // The star keeps the color of its original owner.
+    el.style.color=captor===A?'var(--b)':'var(--a)';
+    el.style.left=((c+.5)/N*100)+'%';
+    el.style.top=((r+.5)/N*100)+'%';
+    meteorLayer.appendChild(el);
+  }
+
+  function guideMeteorToCell(captor,r,c,token){
+    const rect=meteorLayer.getBoundingClientRect();
+    const sxPct=captor===A?8:92, syPct=2;
+    const txPct=((c+.5)/N)*100, tyPct=((r+.5)/N)*100;
+    const sx=rect.width*sxPct/100, sy=rect.height*syPct/100;
+    const tx=rect.width*txPct/100, ty=rect.height*tyPct/100;
+    const m=document.createElement('i');
+    m.className='meteor fly';
+    m.style.color=captor===A?'var(--b)':'var(--a)';
+    m.style.left=sxPct+'%'; m.style.top=syPct+'%';
+    m.style.setProperty('--sx','0px'); m.style.setProperty('--sy','0px');
+    m.style.setProperty('--ex',(tx-sx)+'px'); m.style.setProperty('--ey',(ty-sy)+'px');
+    m.style.setProperty('--dur','1150ms');
+    meteorLayer.appendChild(m);
+    setTimeout(()=>{ if(m.isConnected) m.remove(); },1350);
+  }
+
+  function readyGuideClear(label='できた！ 次へ'){
+    waitGuide(label,()=>{
+      hideGuideContinue();
+      showGuideClear();
+    });
+  }
+
+  function showGuideClear(){
+    locked=true;
+    guideClearKicker.textContent=guideStageIndex===GUIDE_STAGES.length-1?'GUIDE COMPLETE':`GUIDE ${String(guideStageIndex+1).padStart(2,'0')} CLEAR`;
+    guideClearTitle.textContent=guideStageIndex===GUIDE_STAGES.length-1?'星の灯し方、クリア':'できた！';
+    guideClearText.textContent=GUIDE_STAGES[guideStageIndex].clear;
+    guideNext.textContent=guideStageIndex===GUIDE_STAGES.length-1?'モード選択へ':'NEXT';
+    guideClear.classList.add('show'); guideClear.setAttribute('aria-hidden','false');
+  }
+
+  function guideAfterHumanMove(r,c,lm){
+    if(playMode!=='guide' || !guidePracticeMode) return false;
+    if(guideStageIndex===7){
+      if(lm.caps>0 && !guideFinalCaptured){
+        guideFinalCaptured=true;
+        showMessage('NOVAの星が迷子星になった。',1200);
+      }
+      return false;
+    }
+    if(guideStageIndex===0){
+      locked=true; turn=B; renderEverything();
+      showMessage('NOVAもひとつ灯してみるね。交互に空をつくっていく。',1200);
+      const token=roundId;
+      setTimeout(()=>{
+        if(token!==roundId) return;
+        guideSafeCpuMove(); turn=A; locked=true; renderEverything();
+        showMessage('VEGAとNOVAが交互に星を灯していく。これが一戦の基本だよ。',0);
+        if(token===roundId) readyGuideClear();
+      },800);
+      return true;
+    }
+    if(guideStageIndex===1){
+      locked=true;
+      showMessage('つながった。となり合う星は、ひとまとまりの光になる。',0);
+      readyGuideClear();
+      return true;
+    }
+    if(guideStageIndex===2){
+      if(captures[A]>guideMoveStartCaptures){
+        locked=true;
+        const token=roundId;
+        analysisCache=assessState();
+        updateBalanceUI();
+        const capturedShare=currentTerritoryShare(analysisCache.ana,false);
+        showMessage(`つかまえた！ NOVAの迷子星が上に集まった。いま盤上に出来ている空は ${pctText(capturedShare.a)} — ${pctText(capturedShare.b)}。`,0);
+
+        // Prepare the real opponent-territory queue after the capture.
+        analysisCache=assessState();
+        prepareSettlementQueues(analysisCache.ana);
+        const returnTarget=(settlementQueues[A]&&settlementQueues[A][0]) ? [...settlementQueues[A][0]] : null;
+
+        waitGuide('迷子星のその先を見る',()=>{
+          if(token!==roundId) return;
+          hideGuideContinue();
+
+          showMessage('※これはゲーム終了時の処理の見本。対戦中、迷子星は上に預けられたまま。空が完成すると相手の空へ還っていく。',0);
+
+          waitGuide('還っていく様子を見る',()=>{
+            if(token!==roundId) return;
+            hideGuideContinue();
+
+            if(returnPhase){
+              returnPhase.querySelector('b').textContent='迷子星が還っていく';
+              returnPhase.querySelector('span').textContent='還った場所だけ、NOVAの空が小さくなる';
+              returnPhase.classList.add('show');
+            }
+
+            // Stored star disappears softly before the meteor departs.
+            if(captureBankA){
+              const orb=captureBankA.querySelector('.capOrb');
+              if(orb) orb.classList.add('returning');
+            }
+
+            setTimeout(()=>{
+              if(token!==roundId) return;
+              if(captureBankA){
+                const orb=captureBankA.querySelector('.capOrb');
+                if(orb) orb.classList.add('returning');
+              }
+              if(returnTarget) guideMeteorToCell(A,returnTarget[0],returnTarget[1],token);
+
+              // Meteor lands: erase exactly one genuine NOVA territory point,
+              // using the same settlement mechanism as the normal result sequence.
+              setTimeout(()=>{
+                if(token!==roundId) return;
+                const landed=eraseOneTerritoryPoint(A);
+                if(landed) placeReturnedStar(A,landed[0],landed[1]);
+                analysisCache=assessState();
+                const beforeA=parseFloat(pctA.textContent)||50;
+                const beforeB=parseFloat(pctB.textContent)||50;
+                const share=animateBalanceToActualTerritory(analysisCache.ana,true,850);
+                showMessage(`還った迷子星が、NOVAの空をひとつ小さくした。上の割合も ${pctText(beforeA)} — ${pctText(beforeB)} から ${pctText(share.a)} — ${pctText(share.b)} へ変わる。`,0);
+                if(captureBankA) captureBankA.innerHTML='';
+
+                waitGuide('できた！ 次へ',()=>{
+                  if(token!==roundId) return;
+                  hideGuideContinue();
+                  if(returnPhase){
+                    returnPhase.classList.remove('show');
+                    returnPhase.querySelector('b').textContent='迷子星を返しています';
+                    returnPhase.querySelector('span').textContent='集めた光が、相手の空へ還っていく';
+                  }
+                  showGuideClear();
+                });
+              },1050);
+            },420);
+          });
+        });
+      }
+      return true;
+    }
+    if(guideStageIndex===3){
+      const target=guideAreaTargets[guideAreaDone];
+      if(target && r===target.cell[0] && c===target.cell[1]){
+        analysisCache=assessState();
+        guideAreaDone++;
+        renderEverything();
+        analysisCache=assessState();
+        updateBalanceUI();
+        const share=currentTerritoryShare(analysisCache.ana,false);
+        if(guideAreaDone>=guideAreaTargets.length){
+          locked=true;
+          showMessage(`3つとも完成。光で包んだ場所だけがVEGAの空になった。いま出来ている空の割合は ${pctText(share.a)} — ${pctText(share.b)}。`,0);
+          readyGuideClear();
+        }else{
+          showMessage(`${target.label}、完成。内側がVEGAの空になった。上の割合も、いま出来ている空だけで ${pctText(share.a)} — ${pctText(share.b)}。次は ${['①','②','③'][guideAreaDone]}。`,0);
+          locked=false; turn=A;
+        }
+      }
+      return true;
+    }
+    if(guideStageIndex===4){
+      const gi=groupInfo(r,c,g);
+      if(gi.libs.size>=2){
+        locked=true;
+        showMessage('逃げ道が増えた。これならVEGAの星は、迷子になりにくい。',0);
+        readyGuideClear();
+      }else{
+        showMessage('まだ逃げ道が少ないみたい。光っている場所へ伸ばして、もう少し逃げ道を増やそう。',0);
+        locked=false; turn=A;
+      }
+      return true;
+    }
+    if(guideStageIndex===5){
+      // STEP 1: VEGA captures the center.
+      if(guideKoStep===0 && lm.caps>0){
+        guideKoStep=1;
+        locked=true;
+        guideAreaTargets=[]; guideAreaDone=0;
+        renderEverything();
+
+        koSleep={r:2,c:3,untilMove:moveCounter+2};
+        renderBoard();
+        guideTask.textContent='今置いたVEGAの星は、右の空きだけが逃げ道。NOVAはそこへ置けば取り返せる。でも今そこへ戻ると、さっき見た2つの景色をまたくり返してしまうので、すぐには置けない。';
+        showMessage('NOVAは右へ戻れば取り返せる。でも今戻ると同じ景色のくり返しになるので、すぐには置けない。',0);
+
+        waitGuide('NOVAの次の手を見る',()=>{
+          hideGuideContinue();
+          const token=roundId;
+          const novaElse=legalMove(6,6,B,g,false);
+          if(novaElse) applyMove(6,6,B,novaElse);
+
+          // NOVA has used its turn elsewhere. Now VEGA can permanently secure
+          // the ko by filling the former recapture point itself.
+          koSleep=null;
+          guideKoStep=2;
+          guideAreaTargets=[{cell:[2,3],label:'②'}];
+          guideAreaDone=0;
+          turn=A; locked=false;
+
+          guideTask.textContent='NOVAは別の場所へ一手進めた。今なら右側の②をVEGAの光で満たせる。ここを灯せば、中央のVEGAの星は迷子にならず、この形の行き来も終わる。';
+          renderEverything();
+          showMessage('② 今のうちに右側の②へVEGAの星を灯そう。中央の星が迷子にならない形にしよう。',0);
+        });
+        return true;
+      }
+
+      // STEP 2: VEGA fills ②, ending the local ko fight.
+      if(guideKoStep===2){
+        guideKoStep=3;
+        locked=true;
+        guideAreaTargets=[]; guideAreaDone=0;
+        renderEverything();
+
+        guideTask.textContent='②をVEGAの光で満たしたので、NOVAが戻って①のVEGAの星を迷子星にする入口はなくなった。相手が別の場所へ進んだ隙に、こうして同じ場所の行き来を終わらせられる。';
+        showMessage('できた。②までVEGAの光で満たしたので、中央の星はもうここから迷子にならない。',0);
+        readyGuideClear();
+        return true;
+      }
+
+      return true;
+    }
+    return false;
+  }
+
+  function startVoyageStage(i){
+    voyageStageIndex=i; playMode='voyage'; guidePracticeMode=false;
+    const st=VOYAGE[i];
+    gameModeSel.value='cpu'; stageShapeSel.value=st.shape; fieldDensitySel.value=String(st.size); difficultySel.value=String(st.level);
+    hideIntro(); reset();
+    missionKicker.textContent='SECTOR '+String(i+1).padStart(2,'0');
+    missionName.textContent=st.name; missionText.textContent=st.text;
+    missionBrief.classList.add('show'); missionBrief.setAttribute('aria-hidden','false');
+  }
+  function returnToModeSelect(){
+    modal.classList.remove('show');
+    hideResult();
+    guidePracticeMode=false; hideGuideContinue(); document.body.classList.remove('guideMode');
+    guideHud.classList.remove('show'); guideHud.setAttribute('aria-hidden','true');
+    guideClear.classList.remove('show'); guideClear.setAttribute('aria-hidden','true');
+    showIntroPanel('home');
+  }
+
+  function updateModeUI(){
+    labelA.textContent='VEGA';
+    labelB.textContent=opponentKey();
+    const opp=COLORS[opponentKey()];
+    document.documentElement.style.setProperty('--b',opp.css);
+    document.documentElement.style.setProperty('--tb',opp.css);
+    difficultySel.disabled=isPvP();
+    wrap.classList.remove('shape-square','shape-circle','shape-star','shape-hex','shape-infinity');
+    wrap.classList.add('shape-'+stageShapeSel.value);
+    const shapeText={square:'まっすぐ広がる、いちばん素直な空。',circle:'輪の縁まで光が巡る、やわらかな空。',star:'尖った先まで光が届く、少し変わった空。',hex:'六つの辺へ光が広がる、均整の空。',infinity:'ふたつの空が大きく重なる、双環の空。'};
+    const densityText={7:'SPARK — 小さな空で、軽やかに。',9:'GLOW — ほどよく広がる空。',11:'DRIFT — 見渡しながら深く考える空。',13:'ORBIT — 駆け引きが深まる空。',19:'GALAXY — 果てまで広がる大きな空。'};
+    stageHint.textContent=shapeText[stageShapeSel.value];
+    densityHint.textContent=densityText[String(N)];
+  }
+
+  function updateStateLabels(){
+    analysisCache=assessState();
+    const st=analysisCache.stability;
+    stabilityFill.style.width=(st*100).toFixed(0)+'%';
+    const ready=analysisCache.stableSuggested;
+    stabilityBox.classList.toggle('ready',ready);
+    finishPanel.classList.toggle('ready',ready);
+    if(st<0.22) stabilityText.textContent='まだたくさん灯せそう';
+    else if(st<0.46) stabilityText.textContent='空の形が見えてきた';
+    else if(st<0.68) stabilityText.textContent='そろそろ終盤';
+    else if(st<0.82) stabilityText.textContent='終えてもよさそう';
+    else stabilityText.textContent='ほぼ決まりそう';
+
+    if(gameEnded || cleanupRunning) return;
+
+    stateMini.textContent='FIELD FLOW';
+    if(ready){
+      stateMain.textContent='SETTLING';
+      turnText.textContent=isPvP() ? (turn===A?'VEGAの番':'ALTAIRの番') : (turn===A?'終わりを選べる':'光が静まっていく…');
+      stabilizeBtn.textContent='灯すのを終える';
+      finishHelp.textContent=`${opponentKey()}も終えれば、この空で結果へ`;
+      if(!locked && !/CAPTURE|眠|ほどけ|NOVA|結果|終わり/i.test(msgEl.textContent)) msgEl.textContent='ざわつきがほとんど消えた。ここで終わりにしても、ちゃんと勝負になりそう。';
+    }else{
+      stateMain.textContent=(analysisCache.ana.stonesA+analysisCache.ana.stonesB)===0 ? 'ACTIVE' : (analysisCache.ana.uncertainty>0.48 ? 'CONTESTED' : 'ACTIVE');
+      turnText.textContent=isPvP() ? (turn===A?'VEGAの番':'ALTAIRの番') : (turn===A?'VEGAの番':'NOVAが星空を見渡してる…');
+      stabilizeBtn.textContent='灯すのを終える';
+      finishHelp.textContent='相手も灯すのを終えれば、結果へ';
+      if(!locked && !/CAPTURE|眠|ほどけ|NOVA|結果|終わり/i.test(msgEl.textContent)) msgEl.textContent=defaultFlavor();
+    }
+    const cpuWaiting=!isPvP() && turn===B && locked && !gameEnded && !cleanupRunning;
+    stabilizeBtn.classList.toggle('waitingCpu',cpuWaiting);
+    stabilizeBtn.textContent=queuedStabilize?'終える予約済み':(cpuWaiting?'NOVAの思考後に終える':'灯すのを終える');
+
+  }
+
+  function pctText(v){
+    const n=Math.round((Number(v)||0)*10)/10;
+    return (Math.abs(n-Math.round(n))<.001?Math.round(n):n.toFixed(1))+'%';
+  }
+
+  function setBalancePercents(aPct,bPct,writeText=true){
+    aPct=Math.max(0,Math.min(100,Number(aPct)||0));
+    bPct=Math.max(0,Math.min(100,Number(bPct)||0));
+    if(writeText){
+      pctA.textContent=pctText(aPct);
+      pctB.textContent=pctText(bPct);
+    }
+    const normA=aPct/100, normB=bPct/100;
+    const dominance=Math.abs(normA-normB);
+    const easedA=Math.pow(normA,1.35), easedB=Math.pow(normB,1.35);
+    const infA=28 + easedA*176 + (normA>=normB?dominance*26:0);
+    const infB=28 + easedB*176 + (normB>normA?dominance*26:0);
+    const secA=18 + easedA*106, secB=18 + easedB*106;
+    const coreA=7 + easedA*24, coreB=7 + easedB*24;
+    orbA.style.setProperty('--influence',infA.toFixed(1)+'px');
+    orbB.style.setProperty('--influence',infB.toFixed(1)+'px');
+    orbA.style.setProperty('--secured',secA.toFixed(1)+'px');
+    orbB.style.setProperty('--secured',secB.toFixed(1)+'px');
+    orbA.style.setProperty('--core',coreA.toFixed(1)+'px');
+    orbB.style.setProperty('--core',coreB.toFixed(1)+'px');
+    orbA.style.setProperty('--influenceOpacity',(normA<=0?0:(.008+Math.pow(normA,1.6)*.34)).toFixed(3));
+    orbB.style.setProperty('--influenceOpacity',(normB<=0?0:(.008+Math.pow(normB,1.6)*.34)).toFixed(3));
+    orbA.style.setProperty('--securedOpacity',(normA<=0?0:(.015+Math.pow(normA,1.45)*.42)).toFixed(3));
+    orbB.style.setProperty('--securedOpacity',(normB<=0?0:(.015+Math.pow(normB,1.45)*.42)).toFixed(3));
+    orbA.style.setProperty('--coreOpacity',(normA<=0?0:(.10+Math.pow(normA,1.2)*.90)).toFixed(3));
+    orbB.style.setProperty('--coreOpacity',(normB<=0?0:(.10+Math.pow(normB,1.2)*.90)).toFixed(3));
+    orbA.style.setProperty('--coreGlow',(normA<=0?0:(3+Math.pow(normA,1.3)*32)).toFixed(1)+'px');
+    orbB.style.setProperty('--coreGlow',(normB<=0?0:(3+Math.pow(normB,1.3)*32)).toFixed(1)+'px');
+  }
+
+  function territoryShareFromCounts(aTerr,bTerr){
+    aTerr=Math.max(0,Number(aTerr)||0);
+    bTerr=Math.max(0,Number(bTerr)||0);
+    const total=aTerr+bTerr;
+    if(total<=0) return {a:50,b:50,aTerr,bTerr};
+    const a=Math.round((aTerr/total*100)*10)/10;
+    const b=Math.round((100-a)*10)/10;
+    return {a,b,aTerr,bTerr};
+  }
+
+  function currentTerritoryShare(ana,includeReturned=false){
+    let aTerr=Math.max(0,ana?.terr?.terrA||0);
+    let bTerr=Math.max(0,ana?.terr?.terrB||0);
+
+    // During the "lost stars return" visual, each returned star removes one
+    // genuine territory point from its original side. Count only points that
+    // really belonged to that side in the current territory map.
+    if(includeReturned && settlementCleared.size){
+      for(const key of settlementCleared){
+        const [r,c]=key.split(',').map(Number);
+        const owner=ana?.terr?.owner?.[r]?.[c];
+        if(owner===A) aTerr=Math.max(0,aTerr-1);
+        else if(owner===B) bTerr=Math.max(0,bTerr-1);
+      }
+    }
+    return territoryShareFromCounts(aTerr,bTerr);
+  }
+
+  function animateBalanceToActualTerritory(ana,includeReturned=false,duration=850){
+    const target=currentTerritoryShare(ana,includeReturned);
+    const fromA=parseFloat(pctA.textContent);
+    const startA=Number.isFinite(fromA)?fromA:target.a;
+    const startB=100-startA;
+    const t0=performance.now();
+
+    const tick=(now)=>{
+      const u=Math.min(1,(now-t0)/duration);
+      const e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+      setBalancePercents(
+        startA+(target.a-startA)*e,
+        startB+(target.b-startB)*e,
+        true
+      );
+      if(u<1) requestAnimationFrame(tick);
+      else setBalancePercents(target.a,target.b,true);
+    };
+    requestAnimationFrame(tick);
+    return target;
+  }
+
+  function updateBalanceUI(){
+    const a=analysisCache.ana;
+    const share=currentTerritoryShare(a,false);
+    setBalancePercents(share.a,share.b,true);
+    neutralHaze.style.width=(48 + a.uncertainty*94).toFixed(1)+'px';
+    neutralHaze.style.opacity=(0.15 + a.uncertainty*0.74).toFixed(2);
+  }
+
+  function groupCanBeCapturedNow(r,c){
+    if(g[r][c]===E) return false;
+    const gi=groupInfo(r,c);
+    if(gi.libs.size!==1) return false;
+    const lib=[...gi.libs][0].split(',').map(Number);
+    const opp=g[r][c]===A?B:A;
+    const test=legalMove(lib[0],lib[1],opp,g,false);
+    if(!test || !test.captured) return false;
+    return test.captured.some(([x,y])=>gi.stones.some(([sx,sy])=>sx===x&&sy===y));
+  }
+
+  function groupIsStable(r,c){
+    if(g[r][c]===E) return false;
+    const gi=groupInfo(r,c);
+    if(gi.libs.size>=4) return true;
+    let links=0;
+    for(const [x,y] of gi.stones) for(const [nx,ny] of neighbors(x,y)) if(g[nx][ny]===g[r][c]) links++;
+    return gi.libs.size>=3 && links>=gi.stones.length;
+  }
+
+  function renderBoard(){
+    boardEl.innerHTML='';
+    boardEl.style.gridTemplateColumns=`repeat(${N},1fr)`;
+    boardEl.style.gridTemplateRows=`repeat(${N},1fr)`;
+    const classic = displaySel.value==='classic';
+    wrap.classList.toggle('classic', classic);
+    for(let r=0;r<N;r++){
+      for(let c=0;c<N;c++){
+        const cell=document.createElement('button');
+        cell.className='cell';
+        cell.type='button';
+        cell.dataset.r=r; cell.dataset.c=c;
+        if(!isActive(r,c)){ cell.classList.add('inactive'); cell.disabled=true; boardEl.appendChild(cell); continue; }
+        const anchor=document.createElement('span');
+        anchor.className='anchor';
+        cell.appendChild(anchor);
+        if(playMode==='guide' && guidePracticeMode && [1,2,3,4,5].includes(guideStageIndex)){
+          const idx=guideAreaTargets.findIndex(t=>t.cell[0]===r && t.cell[1]===c);
+          if(idx>=0 && idx>=guideAreaDone){
+            const mark=document.createElement('span');
+            mark.className='guideTarget '+(idx===guideAreaDone?'current':'future');
+            mark.textContent=guideStageIndex===3 ? (['①','②','③'][idx]||String(idx+1))
+              : (guideStageIndex===5 ? (guideAreaTargets[idx].label||'ここ') : 'ここ');
+            cell.appendChild(mark);
+          }
+        }
+        if(g[r][c]!==E){
+          const node=document.createElement('i');
+          node.className='node ' + (g[r][c]===A ? 'a':'b');
+          if(lastMove && lastMove[0]===r && lastMove[1]===c) node.classList.add('last');
+          const ownRecent=lastBySide[g[r][c]];
+          if(ownRecent && ownRecent[0]===r && ownRecent[1]===c) node.classList.add('recent');
+          if(groupCanBeCapturedNow(r,c)) node.classList.add('danger');
+          if(groupIsStable(r,c)) node.style.boxShadow=g[r][c]===A?'0 0 4px rgba(255,255,255,.75),0 0 12px var(--a),0 0 25px var(--a)':'0 0 4px rgba(255,255,255,.75),0 0 12px var(--b),0 0 25px var(--b)';
+          cell.appendChild(node);
+        }
+        if(koSleep && koSleep.r===r && koSleep.c===c && moveCounter<koSleep.untilMove){ const sleepy=document.createElement('span'); sleepy.className='koSleep'; cell.appendChild(sleepy); }
+        boardEl.appendChild(cell);
+      }
+    }
+    document.querySelectorAll('.hint').forEach(el=>el.remove());
+    if(hintsChk.checked && !locked && turn===A && !gameEnded && !(playMode==='guide'&&guidePracticeMode&&guideStageIndex<7)) showHint();
+  }
+
+  let boardPointerStart=null;
+  boardEl.addEventListener('pointerdown', e=>{
+    if(e.pointerType==='mouse' && e.button!==0) return;
+    boardPointerStart={id:e.pointerId,x:e.clientX,y:e.clientY};
+  });
+  boardEl.addEventListener('pointercancel', ()=>{ boardPointerStart=null; });
+  boardEl.addEventListener('pointerup', e=>{
+    const p=boardPointerStart; boardPointerStart=null;
+    if(!p || p.id!==e.pointerId) return;
+    if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>14) return;
+    const rect=boardEl.getBoundingClientRect();
+    if(!rect.width || !rect.height) return;
+    if(e.clientX<rect.left || e.clientY<rect.top || e.clientX>=rect.right || e.clientY>=rect.bottom) return;
+
+    // Resolve the tap against the actual rendered intersection centers.
+    // This makes the game coordinate identical to the star/anchor the finger sees,
+    // independent of Safari layout rounding, viewport scaling, shape clipping, etc.
+    const cells=[...boardEl.querySelectorAll('.cell:not(.inactive)')];
+    let best=null, bestD=Infinity, nearestAny=null, nearestAnyD=Infinity;
+    const col=isPvP()?turn:A;
+
+    // Touch targeting is based on playable EMPTY intersections, not occupied stars.
+    // This is crucial for captures: the final liberty is often visually squeezed
+    // between several large glowing stones, and Safari/finger offset must not
+    // resolve the tap back onto one of those occupied stones.
+    for(const cell of cells){
+      const cr=cell.getBoundingClientRect();
+      const cx=cr.left+cr.width/2, cy=cr.top+cr.height/2;
+      const d=(e.clientX-cx)*(e.clientX-cx)+(e.clientY-cy)*(e.clientY-cy);
+      const r=Number(cell.dataset.r), c=Number(cell.dataset.c);
+      if(d<nearestAnyD){ nearestAnyD=d; nearestAny=cell; }
+      if(g[r][c]===E && d<bestD){ bestD=d; best=cell; }
+    }
+    if(!nearestAny) return;
+
+    const anyRect=nearestAny.getBoundingClientRect();
+    const step=Math.max(anyRect.width,anyRect.height);
+    // Only snap to an empty intersection when it is genuinely within the
+    // finger's local cell. A deliberate tap on a stone still reports occupied.
+    if(best && Math.sqrt(bestD)<=step*.58){
+      onHumanMove(Number(best.dataset.r),Number(best.dataset.c));
+    }else{
+      onHumanMove(Number(nearestAny.dataset.r),Number(nearestAny.dataset.c));
+    }
+  });
+
+  let twinkleTimer=null;
+  function startLightTwinkle(){
+    if(twinkleTimer) clearInterval(twinkleTimer);
+    twinkleTimer=setInterval(()=>{
+      if(displaySel.value==='classic' || gameEnded) return;
+      const candidates=[...boardEl.querySelectorAll('.cell')].filter(cell=>!cell.querySelector('.node'));
+      if(!candidates.length) return;
+      const cell=candidates[Math.floor(Math.random()*candidates.length)];
+      const a=cell.querySelector('.anchor');
+      if(!a) return;
+      a.classList.remove('twinkle'); void a.offsetWidth; a.classList.add('twinkle');
+      setTimeout(()=>a.classList.remove('twinkle'),650);
+    },1050);
+  }
+
+  function showHint(){
+    const best=bestMoveFor(isPvP()?turn:A,1)[0];
+    if(!best) return;
+    const ring=document.createElement('i');
+    ring.className='hint';
+    ring.style.left=((best.c+.5)/N*90+5)+'%';
+    ring.style.top=((best.r+.5)/N*90+5)+'%';
+    wrap.appendChild(ring);
+    setTimeout(()=>ring.remove(),1700);
+  }
+
+
+  function updateCaptureBanks(){
+    const fill=(el,n,capturedCol)=>{
+      if(!el) return;
+      el.innerHTML='';
+      // A bank belongs to the captor, but the lost stars keep the color
+      // they had before being captured.
+      el.style.color=capturedCol===A?'var(--a)':'var(--b)';
+      const dots=Math.min(n,8);
+      for(let i=0;i<dots;i++){ const q=document.createElement('i'); el.appendChild(q); }
+      if(n>8){ const q=document.createElement('span'); q.className='more'; q.textContent='+'+(n-8); el.appendChild(q); }
+    };
+    fill(captureBankA,captures[A],B);
+    fill(captureBankB,captures[B],A);
+  }
+
+  function flyCaptureMeteors(done){
+    const flowToken=roundId;
+    const jobs=[];
+    if(captures[A]) jobs.push([A,captures[A]]);
+    if(captures[B]) jobs.push([B,captures[B]]);
+    if(!jobs.length){ done(); return; }
+
+    if(returnPhase) returnPhase.classList.add('show');
+
+    const fadeStoredStars=(bank,baseDelay)=>{
+      if(!bank) return;
+      bank.classList.add('returning');
+      [...bank.querySelectorAll('i')].forEach((star,i)=>{
+        setTimeout(()=>{ if(flowToken===roundId) star.classList.add('returningStar'); },baseDelay+i*125);
+      });
+      const more=bank.querySelector('.more');
+      if(more) setTimeout(()=>{
+        if(flowToken!==roundId) return;
+        more.style.transition='opacity .6s ease';
+        more.style.opacity='0';
+      },baseDelay+Math.min(8,bank.querySelectorAll('i').length)*125);
+    };
+
+    fadeStoredStars(captureBankA,120);
+    fadeStoredStars(captureBankB,210);
+
+    let delay=420;
+
+    jobs.forEach(([captor,count])=>{
+      const targets=(settlementQueues[captor]||[]).slice(0,Math.min(count,(settlementQueues[captor]||[]).length));
+
+      targets.forEach(([r,c],i)=>{
+        const d=delay+i*210;
+
+        setTimeout(()=>{
+          if(flowToken!==roundId) return;
+          guideMeteorToCell(captor,r,c,flowToken);
+          if(soundChk.checked){
+            const ac=ensureAudio();
+            if(ac) sparkleTone(ac,ac.currentTime+.01,1800+i*180,.0055,1.0);
+          }
+        },d);
+
+        // The meteor arrives in the opponent's actual territory; put the lost
+        // star there and only then remove that point from the territory display.
+        setTimeout(()=>{
+          if(flowToken!==roundId) return;
+          const landed=eraseOneTerritoryPoint(captor);
+          if(landed) placeReturnedStar(captor,landed[0],landed[1]);
+        },d+1050);
+      });
+
+      delay += Math.max(1,targets.length)*210 + 1180;
+    });
+
+    setTimeout(()=>{
+      if(flowToken!==roundId) return;
+      if(returnPhase) returnPhase.classList.remove('show');
+      if(captureBankA){ captureBankA.innerHTML=''; captureBankA.classList.remove('returning'); }
+      if(captureBankB){ captureBankB.innerHTML=''; captureBankB.classList.remove('returning'); }
+      setTimeout(done,420);
+    },delay+250);
+  }
+
+
+  function showCaptureRelease(captured,col){
+    if(!captured || !captured.length) return;
+    captured.forEach(([r,c],i)=>{
+      const el=document.createElement('i');
+      el.className='captureGhost '+(col===A?'a':'b');
+      el.style.left=((c+.5)/N*90+5)+'%';
+      el.style.top=((r+.5)/N*90+5)+'%';
+      el.style.animationDelay=(i*.035)+'s';
+      wrap.appendChild(el);
+      setTimeout(()=>el.remove(),1500+i*35);
+    });
+  }
+
+  function applyMove(r,c,col,prepared=null){
+    const lm=prepared || legalMove(r,c,col);
+    if(!lm) return false;
+    const capturedColor=col===A?B:A;
+    const connected=neighbors(r,c).some(([x,y])=>g[x][y]===col);
+    g=lm.grid;
+    if(lm.caps>0){ captures[col]+=lm.caps; showCaptureRelease(lm.captured,capturedColor); updateCaptureBanks(); }
+    moveCounter++;
+    history.push(hashGrid(g));
+    if(history.length>10) history.shift();
+    if(koSleep && moveCounter>=koSleep.untilMove) koSleep=null;
+    lastMove=[r,c];
+    lastBySide[col]=[r,c];
+    lastMoveTime=performance.now();
+    stabilizeChain=0;
+    lastLinkBursts=[];
+    for(const [nr,nc] of neighbors(r,c)){
+      if(g[nr][nc]===col) lastLinkBursts.push([[r,c],[nr,nc]]);
+    }
+    if(soundChk.checked) lumaSound(col,connected,lm.caps>0);
+    renderEverything();
+    if(lm.caps>0) showMessage(lm.caps===1?'ひとつ、相手の光がほどけた。':`${lm.caps}つの光が、すうっとほどけた。`, 1800);
+    return true;
+  }
+
+  function guideMoveAllowed(r,c){
+    if(playMode!=='guide' || !guidePracticeMode) return true;
+    if(guideStageIndex===0) return true;
+    if(guideStageIndex===7) return true;
+    if(guideStageIndex===6) return false;
+    if(guideStageIndex===5){
+      if(guideKoStep<0 || guideKoStep===1 || guideKoStep===3) return false;
+      if(guideKoStep===2){
+        const target=guideAreaTargets[guideAreaDone];
+        return !!target && target.cell[0]===r && target.cell[1]===c;
+      }
+    }
+    const target=guideAreaTargets[guideAreaDone];
+    return !!target && target.cell[0]===r && target.cell[1]===c;
+  }
+
+  function onHumanMove(r,c){
+    if(blockingNotice) return;
+    if(locked || gameEnded || cleanupRunning) return;
+    if(!isPvP() && turn!==A) return;
+    if(!guideMoveAllowed(r,c)){
+      if(playMode==='guide' && guidePracticeMode){
+        if(guideStageIndex===6) showMessage('ここでは星を増やさず、「灯すのを終える」を押してみよう。',1400);
+        else if(guideStageIndex===3) showMessage(`いまは ${['①','②','③'][guideAreaDone]} の場所だけに灯してみよう。`,1200);
+        else if(guideStageIndex===5 && guideKoStep<0) showMessage('いまは自動で「取り合いが続くとどうなるか」を見せているよ。',1200);
+        else if(guideStageIndex===5 && guideKoStep===1) showMessage('いまはNOVAが別の場所へ一手進めるのを見てみよう。',1200);
+        else if(guideStageIndex===7 && guideFinalInvaded && !guideFinalCaptured) showMessage('いまはNOVAの迷い込んだ星を見てみよう。最後の逃げ道「ここ」にVEGAの星を灯そう。',1400);
+        else showMessage('いまは光っている「ここ」に灯してみよう。',1200);
+      }
+      return;
+    }
+    ensureAudio();
+    const col=isPvP()?turn:A;
+
+    // GUIDE one-step targets are consumed the instant the correct location is tapped.
+    // Clear them before legalMove/applyMove cause any re-render, so a stale 「ここ」
+    // can never survive onto the placed star or the following explanation.
+    if(playMode==='guide' && guidePracticeMode && [1,2,4].includes(guideStageIndex)){
+      const target=guideAreaTargets[guideAreaDone];
+      if(target && target.cell[0]===r && target.cell[1]===c){
+        guideAreaTargets=[]; guideAreaDone=0;
+        renderBoard();
+      }
+    }
+    if(playMode==='guide' && guidePracticeMode && guideStageIndex===5 && guideKoStep===0){
+      const target=guideAreaTargets[guideAreaDone];
+      if(target && target.cell[0]===r && target.cell[1]===c){
+        guideAreaTargets=[]; guideAreaDone=0; renderBoard();
+      }
+    }
+
+    const lm=legalMove(r,c,col,g,true);
+    if(lm && lm.illegal){
+      if(lm.illegal==='ko'){
+        koSleep={r,c,untilMove:moveCounter+1};
+        renderBoard();
+        showMessage('今ここへ戻ると、同じ2つの景色をくり返し続けちゃう。だから今はここに灯せない。別の場所で一手進めば、また触れられるよ。', 3000);
+      }else if(lm.illegal==='self'){
+        showMessage('そこに灯しても、周りに吸われてすぐ消えちゃう。', 1800);
+      }else if(lm.illegal==='outside') showMessage('そこは、この空の外。光は届かないみたい。',1200);
+      else showMessage('そこはもう灯ってる。', 1100);
+      return;
+    }
+    const resumed=stabilizeChain>0;
+    applyMove(r,c,col,lm);
+    if(playMode==='guide' && guidePracticeMode && guideStageIndex<8){
+      if(guideAfterHumanMove(r,c,lm)) return;
+    }
+    if(resumed){
+      const who=sideName(col);
+      showPassNotice(`${who}は、まだ灯すみたい！`, 'ひとつ灯したので、終わりの合図はいったんリセット。',1500);
+    }
+    locked=true;
+    if(isPvP()){
+      const next=col===A?B:A;
+      { const token=roundId; setTimeout(()=>{ if(token!==roundId) return; turn=next; locked=false; renderEverything(); },650); }
+    }else{
+      turn=B;
+      renderEverything();
+      showMessage('NOVAが、次に灯す星を静かに探してる…',1050);
+      { const token=roundId; setTimeout(()=>{ if(token===roundId) cpuTurn(); },1250); }
+    }
+  }
+
+  function onHumanStabilize(){
+    if(blockingNotice) return;
+    if(gameEnded || cleanupRunning) return;
+    if(playMode==='guide' && guidePracticeMode){
+      if(guideStageIndex<6){
+        showMessage('いまは上のGUIDEをやってみよう。終えるのはもう少しあと。',1500);
+        return;
+      }
+      if(guideStageIndex===6){
+        locked=true;
+        showPassNotice('VEGAは灯すのを終えた。','NOVAもこの空で終えるみたい。ふたりの合図がそろうと、空が完成へ向かう。',0,()=>{
+          locked=true; turn=A; renderEverything();
+          showMessage('ふたりとも灯し終えると、迷子星が還って空の完成へ進む。',0);
+          readyGuideClear();
+        });
+        return;
+      }
+    }
+    if(locked){
+      if(!isPvP() && turn===B){
+        queuedStabilize=true;
+        showMessage('NOVAが考え終わったら、灯すのを終えるよ。',1400);
+      }
+      return;
+    }
+    stabilizeChain++;
+    moveCounter++;
+    history.push(hashGrid(g));
+    if(history.length>10) history.shift();
+    if(koSleep && moveCounter>=koSleep.untilMove) koSleep=null;
+    lastMove=null;
+    if(stabilizeChain>=2){ beginCleanupAndResult(); return; }
+    locked=true;
+    if(isPvP()){
+      const who=turn===A?'VEGA':'ALTAIR';
+      turn=turn===A?B:A;
+      showPassNotice(`${who}は灯すのを終えた。`, 'もう一方も終えれば、この空で結果へ。まだ続けるなら、そのまま星を灯せます。',0,
+        ()=>{ locked=false; renderEverything(); });
+    }else{
+      turn=B;
+      renderEverything();
+      showPassNotice('VEGAは灯すのを終えた。', 'NOVAも終えれば、この空で結果へ。',0,
+        ()=>{ showMessage('NOVAが、この空で終えるか考えてる…',900); const token=roundId; setTimeout(()=>{ if(token===roundId) cpuTurn(); },1050); });
+    }
+  }
+
+  function returnToVega(){
+    turn=A; locked=false; renderEverything();
+    if(queuedStabilize){
+      queuedStabilize=false;
+      const token=roundId;
+      setTimeout(()=>{ if(token===roundId && !locked && !gameEnded && !cleanupRunning && !blockingNotice) onHumanStabilize(); },180);
+    }
+  }
+
+  function cpuMovePurpose(ev,before){
+    const after=ev.after;
+    const secureGain=after.terr.terrB-before.terr.terrB;
+    const invadeGain=before.terr.terrA-after.terr.terrA;
+    let rescue=false;
+    for(const [nr,nc] of neighbors(ev.r,ev.c)){
+      if(g[nr][nc]===B && groupInfo(nr,nc).libs.size<=2 && ev.move.selfLibs>=3) rescue=true;
+    }
+    return {meaningful:ev.move.caps>0 || secureGain>=1 || invadeGain>=1 || rescue || ev.value>=5.2, secureGain, invadeGain, rescue};
+  }
+
+  function guideFinalCpuTurn(){
+    if(playMode!=='guide' || !guidePracticeMode || guideStageIndex!==7) return false;
+    if(gameEnded || cleanupRunning) return true;
+
+    const token=roundId;
+    locked=true; turn=B;
+
+    // Exactly once, NOVA enters VEGA's forming territory.
+    // No target marker and no forced reply: the player remains completely free.
+    if(!guideFinalInvaded){
+      const invade=legalMove(3,3,B,g,false);
+      if(invade){
+        applyMove(3,3,B,invade);
+        guideFinalInvaded=true; guideFinalCpuMoves++;
+        guideAreaTargets=[]; guideAreaDone=0;
+        renderEverything();
+        guideTask.textContent='NOVAの星がVEGAの空へひとつ迷い込んだ。ここから先、NOVAはこちらの空へ入り込まない。';
+        showMessage('迷子星きたよ。',1500);
+        turn=A; locked=false;
+        return true;
+      }
+      guideFinalInvaded=true;
+    }
+
+    // After that one invasion, NOVA never attacks VEGA again.
+    // It only lights remote, non-adjacent points and soon prefers to stop.
+    if(guideFinalCpuMoves>=4){
+      stabilizeChain++;
+      lastMove=null;
+      turn=A; locked=true; renderEverything();
+      showPassNotice('NOVAは灯すのを終えた。','NOVAは静かな場所だけを灯して、この空で十分だと思ったみたい。VEGAも終えれば結果へ。',0,()=>{
+        locked=false; renderEverything();
+      });
+      return true;
+    }
+
+    const passiveCandidates=[];
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      if(g[r][c]!==E || !isActive(r,c)) continue;
+      // Never play adjacent to VEGA and never capture anything.
+      if(neighbors(r,c).some(([x,y])=>g[x][y]===A)) continue;
+      const lm=legalMove(r,c,B,g,false);
+      if(!lm || lm.caps>0) continue;
+      // Favor far edge/corner points away from center and VEGA.
+      let minA=99;
+      for(let x=0;x<N;x++) for(let y=0;y<N;y++) if(g[x][y]===A){
+        minA=Math.min(minA,Math.abs(r-x)+Math.abs(c-y));
+      }
+      const edge=Math.min(r,c,N-1-r,N-1-c);
+      passiveCandidates.push({r,c,lm,score:minA*10-edge});
+    }
+    passiveCandidates.sort((a,b)=>b.score-a.score);
+
+    if(passiveCandidates.length){
+      const p=passiveCandidates[0];
+      applyMove(p.r,p.c,B,p.lm);
+      guideFinalCpuMoves++;
+      renderEverything();
+      showMessage('NOVAは遠くの静かな場所に星を灯した。',900);
+      setTimeout(()=>{ if(token===roundId){ turn=A; locked=false; renderEverything(); } },450);
+    }else{
+      guideFinalCpuMoves=4;
+      turn=A; locked=false; renderEverything();
+    }
+    return true;
+  }
+
+  function cpuTurn(){
+    if(guideFinalCpuTurn()) return;
+    if(gameEnded || cleanupRunning || isPvP()) return;
+    const assess=assessState();
+    const level=+difficultySel.value;
+    const pools=[12,6,3,1];
+    const pool=bestMoveFor(B,pools[level]||6);
+    const before=assess.ana;
+    const meaningful=pool.filter(ev=>cpuMovePurpose(ev,before).meaningful);
+    const progress=(before.stonesA+before.stonesB)/Math.max(1,activeCount);
+    const best=meaningful[0] || pool[0];
+    const noSafeFuture=progress>0.42 && meaningful.length===0;
+    const shouldStabilize=!best || assess.legalCountB===0 || noSafeFuture || (assess.stableSuggested && assess.bestB<3.6);
+
+    if(shouldStabilize){
+      stabilizeChain++;
+      lastMove=null;
+      const reason=noSafeFuture
+        ? 'NOVAは、もう広げられる場所がないと見たみたい。'
+        : 'NOVAは、この空で十分だと思ったみたい。';
+      if(stabilizeChain>=2){
+        showPassNotice('NOVAも灯すのを終えた。', 'ふたつの光がそろった。この空を整理して結果へ。',0,
+          ()=>{ beginCleanupAndResult(); });
+        return;
+      }
+      turn=A; locked=true; renderEverything();
+      showPassNotice('NOVAは灯すのを終えた。', reason+' VEGAも終えれば結果へ。まだ続けるなら、そのまま星を灯せます。',0,
+        ()=>{ locked=false; renderEverything(); });
+      return;
+    }
+
+    const candidatePool=meaningful.length?meaningful:pool;
+    let pick;
+    if(level===3) pick=candidatePool[0];
+    else if(level===2) pick=candidatePool[Math.floor(Math.random()*Math.min(2,candidatePool.length))];
+    else if(level===1) pick=candidatePool[Math.floor(Math.random()*Math.min(4,candidatePool.length))];
+    else pick=candidatePool[Math.floor(Math.random()*candidatePool.length)];
+    applyMove(pick.r,pick.c,B,pick.move);
+    renderEverything();
+    { const token=roundId; setTimeout(()=>{ if(token===roundId) returnToVega(); },40); }
+  }
+
+  function eyeRegionsForGroup(gi,col,grid){
+    const seen=new Set(), eyes=[];
+    for(const [sx,sy] of gi.stones){
+      for(const [r,c] of neighbors(sx,sy)){
+        if(grid[r][c]!==E || seen.has(r+','+c)) continue;
+        const q=[[r,c]], reg=[], border=new Set(); seen.add(r+','+c);
+        while(q.length){
+          const [x,y]=q.pop(); reg.push([x,y]);
+          for(const [nx,ny] of neighbors(x,y)){
+            if(grid[nx][ny]===E && !seen.has(nx+','+ny)){ seen.add(nx+','+ny); q.push([nx,ny]); }
+            else if(grid[nx][ny]!==E) border.add(grid[nx][ny]);
+          }
+        }
+        if(border.size===1 && border.has(col)) eyes.push(reg);
+      }
+    }
+    return eyes;
+  }
+
+  function findDeadStones(grid=g){
+    const marked=new Set(), dead=[];
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      if(grid[r][c]===E || marked.has(r+','+c)) continue;
+      const gi=groupInfo(r,c,grid), col=grid[r][c];
+      gi.stones.forEach(([x,y])=>marked.add(x+','+y));
+      // Automatic settlement must be conservative. Only remove a group when
+      // the opponent has a legal one-move capture at its sole liberty.
+      if(gi.libs.size!==1) continue;
+      const [lr,lc]=[...gi.libs][0].split(',').map(Number);
+      const opp=col===A?B:A;
+      const lm=legalMove(lr,lc,opp,grid,false);
+      if(!lm || !lm.captured) continue;
+      const groupKeys=new Set(gi.stones.map(([x,y])=>x+','+y));
+      const capturedKeys=new Set(lm.captured.map(([x,y])=>x+','+y));
+      if([...groupKeys].every(k=>capturedKeys.has(k))){
+        dead.push(...gi.stones.map(([x,y])=>({r:x,c:y,col})));
+      }
+    }
+    return dead;
+  }
+
+
+  function addDissolveGhosts(dead){
+    dead.forEach(d=>{
+      const el=document.createElement('i'); el.className='dissolveGhost '+(d.col===A?'a':'b');
+      el.style.left=((d.c+.5)/N*90+5)+'%'; el.style.top=((d.r+.5)/N*90+5)+'%'; wrap.appendChild(el);
+      setTimeout(()=>el.remove(),1250);
+    });
+  }
+
+  function beginCleanupAndResult(){
+    if(cleanupRunning || gameEnded) return;
+    cleanupRunning=true; locked=true; balanceEl.classList.add('ended'); passNotice.classList.remove('show'); stateMini.textContent='FIELD FLOW'; stateMain.textContent='SETTLING'; turnText.textContent='ほどけた光を整理中…';
+    const dead=findDeadStones(g);
+    if(dead.length){
+      addDissolveGhosts(dead);
+      showMessage(dead.length===1?'最後に、ほどけきった光をひとつだけ静かに消していく。':`最後に、ほどけきった${dead.length}つの光を静かに消していく。`,1900);
+      { const token=roundId;
+        setTimeout(()=>{
+          if(token!==roundId) return;
+          dead.forEach(d=>{
+            g[d.r][d.c]=E;
+            captures[d.col===A?B:A]++;
+          });
+          updateCaptureBanks();
+          history.push(hashGrid(g));
+          renderEverything();
+        },280);
+        setTimeout(()=>{ if(token===roundId) endGame(); },1550);
+      }
+    }else{
+      showMessage('盤面の光が、すうっと静まっていく。',1300);
+      { const token=roundId; setTimeout(()=>{ if(token===roundId) endGame(); },950); }
+    }
+  }
+
+
+  function countColorRegions(grid,col){
+    const seen=new Set(); let regions=0;
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      if(!isActive(r,c) || grid[r][c]!==col || seen.has(r+','+c)) continue;
+      regions++; const q=[[r,c]]; seen.add(r+','+c);
+      while(q.length){
+        const [x,y]=q.pop();
+        for(const [nx,ny] of neighbors(x,y)) if(grid[nx][ny]===col && !seen.has(nx+','+ny)){
+          seen.add(nx+','+ny); q.push([nx,ny]);
+        }
+      }
+    }
+    return regions;
+  }
+
+  function describeSky(ana){
+    const lit=ana.stonesA+ana.stonesB, density=lit/Math.max(1,activeCount);
+    const balance=1-Math.abs(ana.pctControlA-ana.pctControlB)/100;
+    const regions=countColorRegions(g,A)+countColorRegions(g,B);
+    if(density>=.72) return ['満天の星空','見渡すかぎり、たくさんの星がきらめく空になった。'];
+    if(density<=.28) return ['静かな星空','暗がりを残して、ひとつひとつの光が澄んで見える空になった。'];
+    if(balance>=.88 && regions>=5) return ['きらめきの星空','ふたつの色が細やかに入り混じる、にぎやかな空になった。'];
+    if(balance>=.82) return ['彩りの星空','ふたつの光が空いっぱいに広がる、鮮やかな景色になった。'];
+    if(Math.max(ana.pctControlA,ana.pctControlB)>=82) return ['光に染まる星空','ひとつの色が大きく広がり、夜空をやわらかく染めた。'];
+    if(regions>=7) return ['星雲のような空','光のかたまりがあちこちに浮かぶ、表情豊かな星空になった。'];
+    return ['澄んだ星空','光の輪郭がきれいに残る、すっきりとした星空になった。'];
+  }
+
+  function launchSideSparkles(winA){
+    sideSparkles.innerHTML='';
+    const winnerSide=winA?'left':'right';
+    const specs=[];
+    const hash=(i,k)=>{
+      const x=Math.sin((i+1)*12.9898+k*78.233)*43758.5453;
+      return x-Math.floor(x);
+    };
+    const make=(side,count,kind)=>{
+      for(let i=0;i<count;i++){
+        const rx=hash(i,kind==='winner'?1.7:5.3);
+        const ry=hash(i,kind==='winner'?3.1:8.9);
+        const x=side==='left' ? 2+rx*46 : 52+rx*46;
+        const y=2+ry*96;
+        const size=(kind==='winner'?6:5)+hash(i,11.2)*(kind==='winner'?12:9);
+        const opacity=(kind==='winner'?.48:.38)+hash(i,14.7)*(kind==='winner'?.46:.38);
+        const blur=.18+hash(i,19.4)*1.05;
+        specs.push([x,y,kind,i,size,opacity,blur]);
+      }
+    };
+    make(winnerSide,48,'winner');
+    make(winnerSide==='left'?'right':'left',14,'loser');
+    specs.forEach(([x,y,kind,i,size,opacity,blur])=>{
+      const el=document.createElement('i');
+      el.className=kind;
+      el.style.left=x+'%'; el.style.top=y+'%';
+      el.style.width=el.style.height=size+'px';
+      // One hue per player; only luminance/density varies.
+      el.style.color=kind==='winner' ? (winA?'var(--a)':'var(--b)') : (winA?'var(--b)':'var(--a)');
+      el.style.animationDelay=(.18+hash(i,23.8)*1.15)+'s';
+      el.style.setProperty('--finalOpacity',opacity.toFixed(2));
+      sideSparkles.appendChild(el);
+    });
+  }
+
+  function launchResultSparkles(){
+    resultSparkles.innerHTML='';
+    const spots=[[18,24],[77,18],[30,72],[68,67],[46,15],[87,48],[12,57],[54,78],[38,36],[63,31],[24,45],[75,82]];
+    spots.forEach(([x,y],i)=>{
+      const el=document.createElement('i');
+      el.style.left=x+'%'; el.style.top=y+'%';
+      el.style.animationDelay=(.55+i*.11)+'s';
+      el.style.width=el.style.height=(6+(i%4)*2)+'px';
+      resultSparkles.appendChild(el);
+    });
+  }
+
+  function finalScoreData(ana){
+    const territoryA=Math.max(0,ana?.terr?.terrA||0);
+    const territoryB=Math.max(0,ana?.terr?.terrB||0);
+    // Japanese territory scoring: territory + captured/dead opponent stones.
+    const pointsA=territoryA+Math.max(0,captures[A]||0);
+    const pointsB=territoryB+Math.max(0,captures[B]||0);
+    const total=pointsA+pointsB;
+    let pctFinalA=50, pctFinalB=50;
+    if(total>0){
+      pctFinalA=Math.round((pointsA/total*100)*10)/10;
+      pctFinalB=Math.round((100-pctFinalA)*10)/10;
+    }
+    const winner=pointsA>pointsB?A:(pointsB>pointsA?B:E);
+    return {territoryA,territoryB,pointsA,pointsB,total,pctFinalA,pctFinalB,winner};
+  }
+
+  function endGame(){
+    cleanupRunning=false; gameEnded=true; locked=true; analysisCache=assessState();
+    const token=roundId;
+    const ana=analysisCache.ana;
+    prepareSettlementQueues(ana);
+    const score=finalScoreData(ana);
+
+    // Keep exactly what the player was seeing until all lost stars have returned.
+    const shownA=parseInt(pctA.textContent,10);
+    const startPctA=Number.isFinite(shownA)?shownA:ana.pctTerritoryA;
+    const startPctB=100-startPctA;
+
+    resultMode=true; resultWinner=score.winner; resultStart=performance.now();
+    balanceEl.classList.add('ended');
+    stateMini.textContent='FIELD STABLE'; stateMain.textContent='SETTLED';
+    turnText.textContent=(captures[A]||captures[B])?'集めた星が、空へ還っていく':'静まった';
+    msgEl.textContent='';
+    stabilizeBtn.classList.remove('activeSuggest'); wrap.classList.add('resulting');
+    resultOverlay.classList.remove('show','winA','winB'); resultOverlay.setAttribute('aria-hidden','true');
+    setBalancePercents(startPctA,startPctB,true);
+
+    flyCaptureMeteors(()=>{
+      if(token!==roundId) return;
+      // Only after all returned stars finish do the percentages softly settle
+      // to the actual Japanese-score share.
+      const t0=performance.now(), dur=1250;
+      const tick=(now)=>{
+        if(token!==roundId) return;
+        const u=Math.min(1,(now-t0)/dur), e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+        const curA=startPctA+(score.pctFinalA-startPctA)*e;
+        const curB=startPctB+(score.pctFinalB-startPctB)*e;
+        setBalancePercents(curA,curB,true);
+        if(u<1) requestAnimationFrame(tick);
+        else{
+          setBalancePercents(score.pctFinalA,score.pctFinalB,true);
+          const isDraw=score.winner===E;
+          const winA=score.winner===A;
+          lastFinalWinner=score.winner;
+          if(playMode==='voyage'){
+            if(winA && voyageStageIndex<VOYAGE.length-1) setVoyageUnlocked(voyageStageIndex+1);
+            if(winA && voyageStageIndex===VOYAGE.length-1) setVoyageUnlocked(VOYAGE.length-1);
+          }
+          resultSub.textContent=playMode==='voyage'
+            ? (winA?(voyageStageIndex===VOYAGE.length-1?'VOYAGE COMPLETE':`SECTOR ${String(voyageStageIndex+1).padStart(2,'0')} CLEAR`):`SECTOR ${String(voyageStageIndex+1).padStart(2,'0')}`)
+            :'FIELD STABLE';
+          resultTitle.textContent=isDraw?'DRAW':(winA?'VEGA WIN':(isPvP()?'ALTAIR WIN':'NOVA WIN'));
+          resultScore.textContent=`${pctText(score.pctFinalA)} — ${pctText(score.pctFinalB)}`;
+          if(playMode==='voyage') resultCloseBtn.textContent=winA?(voyageStageIndex<VOYAGE.length-1?'NEXT SECTOR':'SECTOR MAP'):'RETRY';
+          else if(playMode==='guide' && guideStageIndex===7) resultCloseBtn.textContent=winA?'GUIDE CLEAR':'RETRY';
+          else resultCloseBtn.textContent='CONTINUE';
+          const sky=describeSky(ana); skyTitle.textContent=sky[0]; skyComment.textContent=sky[1];
+          wrap.classList.remove('result-win-a','result-win-b');
+          if(!isDraw) wrap.classList.add(winA?'result-win-a':'result-win-b');
+          if(isDraw) sideSparkles.innerHTML=''; else launchSideSparkles(winA);
+          if(soundChk.checked) resultSound(winA);
+          if(!isDraw) resultOverlay.classList.add(winA?'winA':'winB');
+          setTimeout(()=>{ if(token===roundId){ resultOverlay.classList.add('show'); resultOverlay.setAttribute('aria-hidden','false'); } },500);
+        }
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function ensureAudio(){
+    if(!soundChk.checked) return null;
+    try{
+      const AC=window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      if(!audioCtx) audioCtx=new AC();
+      if(audioCtx.state==='suspended') audioCtx.resume();
+      return audioCtx;
+    }catch(e){ return null; }
+  }
+
+  function tone(ac, f1, f2, start, dur, vol, type='sine', attack=.3){
+    const o=ac.createOscillator(), gn=ac.createGain();
+    o.type=type; o.frequency.setValueAtTime(f1,start); o.frequency.exponentialRampToValueAtTime(Math.max(1,f2),start+dur);
+    gn.gain.setValueAtTime(.0001,start); gn.gain.linearRampToValueAtTime(vol,start+attack); gn.gain.setValueAtTime(vol,start+Math.min(dur*.72,attack+.25)); gn.gain.exponentialRampToValueAtTime(.0001,start+dur);
+    o.connect(gn).connect(ac.destination); o.start(start); o.stop(start+dur+.06);
+  }
+
+  function sparkleTone(ac,start,freq,vol=.018,dur=1.4){
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(freq,start);
+    o.frequency.exponentialRampToValueAtTime(freq*1.018,start+dur*.55);
+    g.gain.setValueAtTime(.0001,start); g.gain.linearRampToValueAtTime(vol,start+.035);
+    g.gain.exponentialRampToValueAtTime(.0001,start+dur);
+    o.connect(g).connect(ac.destination); o.start(start); o.stop(start+dur+.05);
+  }
+
+  function chimeVoice(ac,out,start,freq,vol=1,dur=1.7,bright=1){
+    const g=ac.createGain();
+    const o1=ac.createOscillator(), o2=ac.createOscillator();
+    o1.type='sine'; o2.type='sine';
+    o1.frequency.setValueAtTime(freq,start);
+    o2.frequency.setValueAtTime(freq*2.006,start);
+    g.gain.setValueAtTime(.0001,start);
+    g.gain.linearRampToValueAtTime(.020*vol,start+.008);
+    g.gain.exponentialRampToValueAtTime(.0045*vol,start+.24);
+    g.gain.exponentialRampToValueAtTime(.0001,start+dur);
+    o1.connect(g); o2.connect(g); g.connect(out);
+    o1.start(start); o2.start(start); o1.stop(start+dur+.05); o2.stop(start+dur+.05);
+    if(bright>1){
+      const o3=ac.createOscillator(), g3=ac.createGain();
+      o3.type='sine'; o3.frequency.value=freq*3.98;
+      g3.gain.setValueAtTime(.0001,start);
+      g3.gain.linearRampToValueAtTime(.0032*vol,start+.004);
+      g3.gain.exponentialRampToValueAtTime(.0001,start+dur*.7);
+      o3.connect(g3).connect(out); o3.start(start); o3.stop(start+dur*.72);
+    }
+  }
+
+  function captureSound(ac,n,col=1){
+    // Captured stars don't "break": their light scatters away as a falling
+    // shower of the same glass/chime family.
+    const out=ac.createGain(); out.gain.value=.62; out.connect(ac.destination);
+    const base=col===A?1:1.05946;
+    [2637.02,2349.32,2093,1760,1567.98,1318.51].forEach((f,i)=>{
+      chimeVoice(ac,out,n+i*.065,f*base,.72-i*.045,1.7+i*.12,1.2);
+    });
+    // airy tail
+    const len=Math.floor(ac.sampleRate*1.7), buf=ac.createBuffer(1,len,ac.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+    const src=ac.createBufferSource(), hp=ac.createBiquadFilter(), gg=ac.createGain();
+    src.buffer=buf; hp.type='highpass'; hp.frequency.value=6100;
+    gg.gain.setValueAtTime(.008,n+.12); gg.gain.exponentialRampToValueAtTime(.0001,n+1.72);
+    src.connect(hp).connect(gg).connect(out); src.start(n+.12); src.stop(n+1.75);
+  }
+
+  function lumaSound(col=A,connected=false,capture=false){
+    const ac=ensureAudio(); if(!ac) return;
+    const n=ac.currentTime+.01, out=ac.createGain();
+    out.gain.value=.62; out.connect(ac.destination);
+
+    // Same sound identity for both sides, but a small pitch-family difference:
+    // VEGA = clearer/lower C-family, opponent = slightly higher D-family.
+    const root=col===A?1:1.12246;
+    const base=[1046.50,1318.51,1567.98,2093.00];
+    base.forEach((f,i)=>chimeVoice(ac,out,n+i*.047,f*root,1-i*.10,1.65+i*.18,1.15));
+
+    // When a new star touches an existing constellation, answer it with a
+    // second upward shimmer. It should feel "connected", not like a new UI SE.
+    if(connected){
+      [1760,2093,2637.02,3135.96].forEach((f,i)=>
+        chimeVoice(ac,out,n+.20+i*.052,f*root,.55-i*.055,1.55+i*.10,1.2)
+      );
+    }else{
+      chimeVoice(ac,out,n+.22,2637.02*root,.34,1.45,1.2);
+    }
+
+    if(capture) captureSound(ac,n+.30,col===A?B:A);
+  }
+
+  function resultSound(winA=true){
+    const ac=ensureAudio(); if(!ac) return;
+    const n=ac.currentTime+.02, out=ac.createGain();
+    out.gain.value=.66; out.connect(ac.destination);
+
+    // Reference direction: "shararara..." / shooting-star shower.
+    // A broad rising cascade crosses the whole result rather than a chord hit.
+    const root=winA?1:1.05946;
+    const seq=[783.99,987.77,1174.66,1318.51,1567.98,1760,2093,2349.32,2637.02,3135.96,3520,4186.01];
+    seq.forEach((f,i)=>{
+      chimeVoice(ac,out,n+.10+i*.095,f*root,.70-i*.025,2.3+i*.055,1.25);
+    });
+    // delayed star dust
+    [2637.02,3520,3135.96,4698.64,3951.07,5274.04,4186.01].forEach((f,i)=>{
+      chimeVoice(ac,out,n+1.02+i*.14,f*root,.28,1.75+i*.08,1.25);
+    });
+  }
+
+  function resizeCanvases(){
+    const dpr=window.devicePixelRatio || 1;
+    [territoryCanvas, linksCanvas].forEach(cv=>{
+      const w=cv.clientWidth, h=cv.clientHeight;
+      cv.width=Math.max(1, Math.floor(w*dpr));
+      cv.height=Math.max(1, Math.floor(h*dpr));
+      const ctx=cv.getContext('2d');
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    });
+  }
+
+  function pxy(s,r,c){ return [(c+.5)*s,(r+.5)*s]; }
+
+  function updateFieldTarget(info){
+    const exactOnly=(playMode==='guide' && guidePracticeMode && (guideStageIndex===2 || guideStageIndex===3));
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      if(!isActive(r,c)){ fieldTarget[r][c]=0; continue; }
+      if(exactOnly){
+        if(info.terr.owner[r][c]===A) fieldTarget[r][c]=1;
+        else if(info.terr.owner[r][c]===B) fieldTarget[r][c]=-1;
+        else fieldTarget[r][c]=0;
+        continue;
+      }
+      if(info.terr.owner[r][c]===A){ fieldTarget[r][c]=1; continue; }
+      if(info.terr.owner[r][c]===B){ fieldTarget[r][c]=-1; continue; }
+      const ia=info.inflA[r][c], ib=info.inflB[r][c], sum=ia+ib;
+      if(sum<=0){ fieldTarget[r][c]=0; continue; }
+      let v=(ia-ib)/sum;
+      if(g[r][c]===A) v=Math.max(v,.28); if(g[r][c]===B) v=Math.min(v,-.28);
+      // Influence is deliberately much paler than actual enclosed sky.
+      fieldTarget[r][c]=Math.max(-.42,Math.min(.42,v));
+    }
+    // During final settlement, returned lost stars fill points in the opponent's
+    // territory. Keep those points neutral even though the normal field analysis
+    // continues to run every animation frame.
+    for(const key of settlementCleared){
+      const [rr,cc]=key.split(',').map(Number);
+      if(rr>=0&&cc>=0&&rr<N&&cc<N) fieldTarget[rr][cc]=0;
+    }
+  }
+
+  function prepareSettlementQueues(ana){
+    settlementCleared.clear();
+    settlementQueues={1:[],2:[]};
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      if(!isActive(r,c) || g[r][c]!==E) continue;
+      if(ana.terr.owner[r][c]===B) settlementQueues[A].push([r,c]); // VEGA prisoners erase NOVA territory
+      if(ana.terr.owner[r][c]===A) settlementQueues[B].push([r,c]); // NOVA prisoners erase VEGA territory
+    }
+    // Spread the disappearing points across each territory instead of chewing
+    // through one corner in a mechanical line.
+    const spread=q=>q.sort((p,q2)=>((p[0]*17+p[1]*31)%23)-((q2[0]*17+q2[1]*31)%23));
+    spread(settlementQueues[A]); spread(settlementQueues[B]);
+  }
+
+  function eraseOneTerritoryPoint(captor){
+    const q=settlementQueues[captor];
+    if(!q || !q.length) return null;
+    const [r,c]=q.shift();
+    settlementCleared.add(r+','+c);
+    // Update the field target immediately so the opponent-colored area
+    // visibly fades away at the moment the returned star arrives.
+    const ana=(analysisCache&&analysisCache.ana)?analysisCache.ana:assessState().ana;
+    updateFieldTarget(ana);
+    return [r,c];
+  }
+
+  function drawField(now){
+    resizeCanvases();
+    const dt=Math.min(50,Math.max(1,now-lastFrameTime)); lastFrameTime=now;
+    const classic=displaySel.value==='classic', t=territoryCanvas.getContext('2d'), l=linksCanvas.getContext('2d');
+    const w=territoryCanvas.clientWidth, h=territoryCanvas.clientHeight; t.clearRect(0,0,w,h); l.clearRect(0,0,w,h);
+    if(classic){ requestAnimationFrame(drawField); return; }
+    const info=analysisCache?analysisCache.ana:analyzeField(g); updateFieldTarget(info);
+    const ease=1-Math.exp(-dt/1050); for(let r=0;r<N;r++) for(let c=0;c<N;c++){ if(!isActive(r,c)) continue; fieldDisplay[r][c]+=(fieldTarget[r][c]-fieldDisplay[r][c])*ease; }
+    const s=w/N, resultP=resultMode?Math.max(0,Math.min(1,(now-resultStart)/1400)):0;
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      if(!isActive(r,c)) continue;
+      const [px,py]=pxy(s,r,c), v=fieldDisplay[r][c], mag=Math.min(1,Math.abs(v));
+      if(mag<.08){ const haze=t.createRadialGradient(px,py,0,px,py,s*.92); haze.addColorStop(0,`rgba(244,250,255,${0.018+(.08-mag)*.38})`); haze.addColorStop(1,'rgba(255,255,255,0)'); t.fillStyle=haze; t.fillRect(px-s,py-s,s*2,s*2); continue; }
+      const side=v>0?A:B, winnerBoost=resultMode&&resultWinner!==E&&side===resultWinner?(1+.22*resultP):1, loserFade=1, col=palette(side).territory;
+      const exactHere=info.terr.owner[r][c]===side && !settlementCleared.has(r+','+c);
+      const base=(exactHere ? .205 : (.018+mag*.060))*winnerBoost*loserFade;
+      const rad=s*(exactHere ? 1.10 : (.72+mag*.18));
+      const grad=t.createRadialGradient(px,py,0,px,py,rad);
+      grad.addColorStop(0,`rgba(${col},${Math.min(.58,base*1.72).toFixed(3)})`);
+      grad.addColorStop(.70,`rgba(${col},${Math.min(.40,base).toFixed(3)})`);
+      grad.addColorStop(1,`rgba(${col},0)`);
+      t.fillStyle=grad; t.fillRect(px-rad,py-rad,rad*2,rad*2);
+    }
+    if(resultMode && resultWinner!==E){ const wash=t.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,w*.72), col=palette(resultWinner).territory; wash.addColorStop(0,`rgba(${col},${(.035*resultP).toFixed(3)})`); wash.addColorStop(1,`rgba(${col},0)`); t.fillStyle=wash; t.fillRect(0,0,w,h); }
+
+    l.globalCompositeOperation='screen';
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(g[r][c]!==E){
+      for(const [rr,cc] of [[r+1,c],[r,c+1]]) if(isActive(rr,cc)&&g[rr][cc]===g[r][c]){
+        const [x1,y1]=pxy(s,r,c),[x2,y2]=pxy(s,rr,cc),col=palette(g[r][c]).mist;
+        const dx=x2-x1,dy=y2-y1,len=Math.max(1,Math.hypot(dx,dy)),nx=-dy/len,ny=dx/len;
+        const seed=(r*37+c*71+rr*19+cc*43);
+        // A slow double-wave makes the link read as current / gas rather than a straight connector.
+        const phase=now*.00042+seed*.37;
+        const amp=s*(.085+.025*Math.sin(seed*1.73));
+        const pts=[];
+        for(let q=0;q<=18;q++){
+          const u=q/18;
+          const envelope=Math.sin(Math.PI*u);
+          const wave=Math.sin(u*Math.PI*2.15+phase)*.68 + Math.sin(u*Math.PI*4.7-phase*.63)*.22;
+          const drift=envelope*wave*amp;
+          pts.push([x1+dx*u+nx*drift,y1+dy*u+ny*drift]);
+        }
+        // diffuse gas ribbon
+        for(let q=1;q<pts.length-1;q++){
+          const [x,y]=pts[q], u=q/(pts.length-1);
+          const rr2=s*(.19+.035*Math.sin(q*1.27+phase));
+          const fog=l.createRadialGradient(x,y,0,x,y,rr2);
+          fog.addColorStop(0,`rgba(${col},0.058)`);
+          fog.addColorStop(.42,`rgba(${col},0.029)`);
+          fog.addColorStop(1,`rgba(${col},0)`);
+          l.fillStyle=fog; l.beginPath(); l.arc(x,y,rr2,0,Math.PI*2); l.fill();
+        }
+        // faint luminous current along the curved centre, no hard edge
+        l.beginPath(); l.moveTo(pts[0][0],pts[0][1]);
+        for(let q=1;q<pts.length-1;q++){
+          const mx=(pts[q][0]+pts[q+1][0])/2, my=(pts[q][1]+pts[q+1][1])/2;
+          l.quadraticCurveTo(pts[q][0],pts[q][1],mx,my);
+        }
+        l.strokeStyle=`rgba(${col},.035)`;
+        l.lineWidth=Math.max(1,s*.055); l.lineCap='round'; l.stroke();
+      }
+    }
+    const age=now-lastMoveTime;
+    if(age<1650){ const pp=Math.max(0,Math.min(1,(age-380)/900)); for(const pair of lastLinkBursts){ if(pp<=0) continue; const [[r1,c1],[r2,c2]]=pair,[x1,y1]=pxy(s,r1,c1),[x2,y2]=pxy(s,r2,c2),x=x1+(x2-x1)*pp,y=y1+(y2-y1)*pp,color=palette(g[r1][c1]).mist; const glow=l.createRadialGradient(x,y,0,x,y,12); glow.addColorStop(0,'rgba(255,255,255,.55)'); glow.addColorStop(.32,`rgba(${color},.50)`); glow.addColorStop(1,`rgba(${color},0)`); l.fillStyle=glow; l.beginPath(); l.arc(x,y,12,0,Math.PI*2); l.fill(); } }
+    l.globalCompositeOperation='source-over'; requestAnimationFrame(drawField);
+  }
+
+  function renderEverything(){
+    analysisCache=assessState();
+    updateFieldTarget(analysisCache.ana);
+    renderBoard();
+    updateBalanceUI();
+    updateStateLabels();
+  }
+
+  function hideResult(){
+    resultOverlay.classList.remove('show','winA','winB');
+    resultOverlay.setAttribute('aria-hidden','true');
+  }
+  function reset(){
+    roundId++; if(messageTimer){ clearTimeout(messageTimer); messageTimer=null; }
+    captures={1:0,2:0}; settlementCleared.clear(); settlementQueues={1:[],2:[]}; if(captureBankA) captureBankA.innerHTML=''; if(captureBankB) captureBankB.innerHTML=''; if(meteorLayer) meteorLayer.innerHTML=''; if(returnPhase) returnPhase.classList.remove('show'); if(captureBankA) captureBankA.classList.remove('returning'); if(captureBankB) captureBankB.classList.remove('returning');
+    wrap.classList.remove('result-win-a','result-win-b');
+    if(sideSparkles) sideSparkles.innerHTML='';
+    hideResult();
+    clearTimeout(passNoticeTimer); blockingNotice=false; noticeDismissAction=null;
+    passNotice.classList.remove('show'); noticeShield.classList.remove('show');
+    wrap.classList.remove('resulting'); balanceEl.classList.remove('ended'); passNotice.classList.remove('show'); resultMode=false; resultStart=0; resultWinner=E; cleanupRunning=false;
+    N=+fieldDensitySel.value || 7;
+    buildStageMask();
+    g=Array.from({length:N},()=>Array(N).fill(E)); history=[hashGrid(g)]; moveCounter=0; koSleep=null;
+    fieldDisplay=Array.from({length:N},()=>Array(N).fill(0)); fieldTarget=Array.from({length:N},()=>Array(N).fill(0));
+    turn=A; locked=false; gameEnded=false; stabilizeChain=0; queuedStabilize=false; lastMove=null; lastBySide={1:null,2:null}; lastLinkBursts=[]; lastMoveTime=0;
+    updateModeUI();
+    if(playMode==='voyage') msgEl.textContent=`SECTOR ${String(voyageStageIndex+1).padStart(2,'0')} · ${VOYAGE[voyageStageIndex].name}`;
+    else if(playMode==='guide') msgEl.textContent='好きな場所に、最初の星を灯してみよう。';
+    else msgEl.textContent='最初の星を灯して、あなたの空を広げよう。';
+    renderEverything();
+  }
+
+  function consumeNoticeTap(e){
+    if(!blockingNotice) return;
+    e.preventDefault();
+    e.stopPropagation();
+    hidePassNotice();
+  }
+  noticeShield.addEventListener('pointerdown', consumeNoticeTap);
+  passNotice.addEventListener('pointerdown', consumeNoticeTap);
+
+  document.getElementById('new').addEventListener('click', ()=>{ if(playMode==='guide'&&guidePracticeMode) setupGuideStage(guideStageIndex); else reset(); });
+  const resultCloseBtn=document.getElementById('resultClose');
+  const leaveResult=(e)=>{
+    if(e){ e.preventDefault(); e.stopPropagation(); }
+    if(playMode==='voyage'){
+      hideResult();
+      if(lastFinalWinner===A && voyageStageIndex<VOYAGE.length-1) startVoyageStage(voyageStageIndex+1);
+      else if(lastFinalWinner===A) showIntroPanel('voyage');
+      else startVoyageStage(voyageStageIndex);
+      return;
+    }
+    if(playMode==='guide' && guideStageIndex===7){
+      hideResult();
+      if(lastFinalWinner===A) showGuideClear();
+      else setupGuideStage(7);
+      return;
+    }
+    hideResult();
+  };
+  resultCloseBtn.addEventListener('pointerdown', leaveResult);
+  resultCloseBtn.addEventListener('click', leaveResult);
+  stabilizeBtn.addEventListener('click', onHumanStabilize);
+  document.getElementById('modeFree').addEventListener('click',()=>showIntroPanel('free'));
+  document.getElementById('freeCpu').addEventListener('click',()=>startFree('cpu'));
+  document.getElementById('freePvp').addEventListener('click',()=>startFree('pvp'));
+  document.getElementById('modeGuide').addEventListener('click',()=>showIntroPanel('guide'));
+  document.getElementById('modeVoyage').addEventListener('click',()=>showIntroPanel('voyage'));
+  document.querySelectorAll('[data-backhome]').forEach(b=>b.addEventListener('click',()=>showIntroPanel('home')));
+  document.getElementById('guidePractice').addEventListener('click',startGuidePractice);
+  guideContinue.addEventListener('click',()=>{
+    const fn=guideContinueAction;
+    if(fn) fn();
+  });
+  guideBack.addEventListener('click',()=>{
+    if(!guidePracticeMode) return;
+    if(guideStageIndex>0) setupGuideStage(guideStageIndex-1);
+    else{
+      guidePracticeMode=false; playMode='free'; document.body.classList.remove('guideMode');
+      guideHud.classList.remove('show'); guideHud.setAttribute('aria-hidden','true');
+      showIntroPanel('guide');
+    }
+  });
+  missionBack.addEventListener('click',(e)=>{
+    e.stopPropagation();
+    missionBrief.classList.remove('show'); missionBrief.setAttribute('aria-hidden','true');
+    showIntroPanel('voyage');
+  });
+
+  guideNext.addEventListener('click',()=>{
+    guideClear.classList.remove('show'); guideClear.setAttribute('aria-hidden','true');
+    if(guideStageIndex<GUIDE_STAGES.length-1) setupGuideStage(guideStageIndex+1);
+    else{
+      guidePracticeMode=false; playMode='free'; document.body.classList.remove('guideMode'); guideHud.classList.remove('show'); guideHud.setAttribute('aria-hidden','true'); showIntroPanel('home');
+    }
+  });
+  document.getElementById('openModes').addEventListener('click',returnToModeSelect);
+  document.getElementById('backToStart').addEventListener('click',returnToModeSelect);
+  missionBrief.addEventListener('pointerdown',()=>{ missionBrief.classList.remove('show'); missionBrief.setAttribute('aria-hidden','true'); });
+  openRules.addEventListener('click', ()=>{ settingsSheet.classList.add('rulesOpen'); rulesPage.classList.add('show'); rulesPage.setAttribute('aria-hidden','false'); });
+  rulesBack.addEventListener('click', ()=>{ settingsSheet.classList.remove('rulesOpen'); rulesPage.classList.remove('show'); rulesPage.setAttribute('aria-hidden','true'); });
+  let traditionalConfirmArmed=false;
+  traditionalToggle.addEventListener('click', ()=>{
+    const toClassic=displaySel.value!=='classic';
+    if(toClassic && !traditionalConfirmArmed){
+      traditionalConfirmArmed=true;
+      traditionalToggle.textContent='伝統的な表示にしますか？　もう一度タップ';
+      setTimeout(()=>{
+        if(traditionalConfirmArmed && displaySel.value!=='classic'){
+          traditionalConfirmArmed=false;
+          traditionalToggle.textContent='伝統的な表示に切り替える';
+        }
+      },3200);
+      return;
+    }
+    traditionalConfirmArmed=false;
+    if(toClassic){
+      displaySel.value='classic';
+      traditionalToggle.textContent='星空表示に戻す';
+    }else{
+      displaySel.value='luma';
+      traditionalToggle.textContent='伝統的な表示に切り替える';
+    }
+    renderEverything();
+  });
+  document.getElementById('gear').addEventListener('click', ()=> modal.classList.add('show'));
+  document.getElementById('close').addEventListener('click', ()=> { modal.classList.remove('show'); settingsSheet.classList.remove('rulesOpen'); rulesPage.classList.remove('show'); rulesPage.setAttribute('aria-hidden','true'); renderEverything(); });
+  displaySel.addEventListener('change', renderEverything);
+  hintsChk.addEventListener('change', renderEverything);
+  soundChk.addEventListener('change', ()=>{});
+  difficultySel.addEventListener('change', renderEverything);
+  gameModeSel.addEventListener('change', ()=>{ updateModeUI(); reset(); });
+  stageShapeSel.addEventListener('change', reset);
+  fieldDensitySel.addEventListener('change', reset);
+  window.addEventListener('resize', renderEverything);
+
+  reset();
+  showIntroPanel('home');
+  startLightTwinkle();
+  requestAnimationFrame(drawField);
+})();
+</script>
+</body>
+</html>
