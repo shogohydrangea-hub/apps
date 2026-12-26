@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="ja"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1,viewport-fit=cover" name="viewport"/><title>LOOP GARDEN v3.14｜ライブ演奏</title>
+<html lang="ja"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1,viewport-fit=cover" name="viewport"/><title>LOOP GARDEN v3.15｜ライブ演奏</title>
 <style>
 :root{color-scheme:dark;--bg:#101321;--panel:#1b2134;--line:#323a50;--muted:#a1abc4;--white:#f8f9ff;--mint:#70e6bd;--pink:#fb88ba;--yellow:#f5d37a;--blue:#8db5ff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% -12%,#26345b 0,transparent 35%),var(--bg);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid white;outline-offset:3px}.wrap{max-width:1030px;padding:20px 17px 90px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.logo{font-weight:900;letter-spacing:.14em;font-size:12px;color:var(--mint)}h1{font-size:clamp(27px,5.5vw,42px);letter-spacing:-.045em;margin:4px 0 5px}p{color:var(--muted);line-height:1.6;margin:0}.badge{border:1px solid #49516c;padding:9px 12px;border-radius:99px;color:#cbd4e9;font-size:12px}.hero{margin:22px 0 18px;background:#202941;border:1px solid #354363;padding:17px 19px;border-radius:20px}.hero strong{font-size:17px}.hero p{font-size:13px;margin-top:5px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:21px;padding:18px;margin-top:17px}.transport{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.mainbutton{background:var(--mint);border:0;border-radius:17px;padding:15px 23px;color:#15231e;font-weight:850;font-size:17px;min-width:139px}.mainbutton.stop{background:var(--pink);color:#231720}.tempo{display:flex;align-items:center;gap:10px;color:#c8d1e2;font-weight:700}.tempo button{border:1px solid #58617b;background:#2d3650;color:white;border-radius:10px;width:35px;height:35px}.tempo strong{font-size:19px;min-width:40px;text-align:center}.tempo small{font-size:12px;color:var(--muted)}.beat{display:flex;gap:7px;margin-left:auto}.beat span{height:14px;width:14px;border-radius:5px;background:#3c465e;transition:background .08s}.beat span.on{background:var(--mint);box-shadow:0 0 12px #70e6bd66}.sectiontitle{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:3px 0 13px}.sectiontitle h2{margin:0;font-size:19px}.sectiontitle small{color:var(--muted);font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}.pad{min-height:107px;border:1px solid #495068;border-radius:17px;background:#283148;color:#e9edfb;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:13px;text-align:left;position:relative;overflow:hidden;touch-action:manipulation}.pad .emoji{font-size:24px}.pad .name{font-size:14px;font-weight:800}.pad .subtitle{font-size:11px;color:#bdc6d8}.pad.active{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,#263047);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 20%,transparent)}.pad.active:after{content:'♪ 再生中';position:absolute;top:10px;right:10px;font-size:10px;color:var(--accent);font-weight:900}.pad[data-category=drum]{--accent:var(--pink)}.pad[data-category=bass]{--accent:var(--yellow)}.pad[data-category=chord]{--accent:var(--blue)}.pad[data-category=lead]{--accent:var(--mint)}.row{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap}.record{background:var(--pink);border:0;color:#2d1c26;font-weight:850;border-radius:14px;padding:12px 18px}.record.recording{animation:pulse 1s infinite;background:#ff5b82}.record:disabled{opacity:.43;cursor:not-allowed}@keyframes pulse{50%{filter:brightness(1.3)}}.recordhelp{font-size:12px;color:var(--muted);margin-top:10px}.clips{display:grid;gap:9px;margin-top:13px}.clip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#262e45;border:1px solid #48516c;border-radius:14px;padding:10px}.clipname{flex:1;min-width:100px}.clip small{color:#a8b4ce}.smallbtn{border:1px solid #59617b;color:white;background:#313b55;border-radius:9px;padding:9px 12px;font-weight:650}.smallbtn.danger{color:#ffb1c4}.msg{margin-top:11px;font-size:13px;min-height:22px;color:#b7c2da}.muted{color:var(--muted)}.footer{font-size:12px;color:#929db5;margin-top:23px;line-height:1.7}.vis{height:39px;display:flex;gap:3px;align-items:flex-end;margin-top:14px}.vis i{width:calc(100% / 32);height:5px;border-radius:5px 5px 0 0;background:#5e8dba;opacity:.65;transition:height .1s}.exports{display:flex;gap:9px;flex-wrap:wrap}.outline{border:1px solid #626c87;border-radius:12px;padding:10px 14px;color:white;background:transparent;font-weight:700}.guide{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.guide div{background:#20283c;border-radius:13px;padding:11px 13px;color:#c7d3e6;font-size:13px}.guide b{color:white}@media(max-width:620px){.wrap{padding:16px 12px 80px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pad{min-height:104px}.guide{grid-template-columns:1fr}.beat{margin-left:0}.panel{padding:14px}.hero{padding:14px}.tempo{gap:7px}}
 .pad .volume-hint{font-size:10px;color:#ced4e9;margin-top:5px}.pad .volnum{font-size:10px;font-weight:800;color:#dbe8f4}.pad .volume-hint{display:block}.pad{touch-action:none}.vol-editor{border:1px solid #546480;background:#252f46;padding:14px;border-radius:15px;margin:12px 0;display:none}.vol-editor.show{display:block}.vol-editor input{width:100%;accent-color:var(--mint)}.saved-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}.saved-item{border:1px solid #53627c;background:#25314a;border-radius:13px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}.saved-item button{border:1px solid #66748f;border-radius:8px;padding:8px;background:#34425e;color:white}.savecombo{border:0;border-radius:12px;padding:12px 16px;background:var(--mint);color:#172e29;font-weight:800}.preset-note{font-size:12px;color:#b6c6d9;margin-top:10px}.category-head{grid-column:1/-1;color:#bfcde3;font-size:13px;font-weight:800;padding-top:8px}.pad.is-dim{opacity:.68}@media(max-width:620px){.saved-grid{grid-template-columns:1fr}} 
@@ -397,7 +397,7 @@
 <button class="smallbtn" id="centerPitch" type="button">このモードを中央に戻す</button></div><div id="activeChips" class="active-chips" aria-label="再生中の音源"></div><details class="preset-reset-details"><summary>↺ 楽器の初期化</summary><p>すべての楽器の音量や音程などを初期値に戻します。マイループは残ります。</p><button class="smallbtn" id="clearPresets" type="button">楽器だけ初期化（マイループは保持）</button></details></section><button id="openPadDrawer" class="drawer-launch" type="button" aria-expanded="false" aria-controls="padDrawer">🎹 音源パッドを開く <span id="onSoundCount">0音</span>　／　💾 マイループ</button><div id="padDrawer" class="pad-drawer" role="dialog" aria-modal="false" aria-label="音源パッド" hidden><div class="drawer-header"><div class="drawer-tabs"><button id="tabSounds" class="chosen" type="button">🎹 音源</button><button id="tabLoops" type="button">💾 マイループ</button></div><span id="drawerStatus">音源を追加・停止</span><button type="button" id="quickRegisterHead" class="quick-register-head">● ループ登録</button></div><div id="drawerSoundTab"><div class="moodfilters" id="moodFilters"></div><div class="grid" id="pads"></div><div class="vol-editor" id="volEditor"><div class="row"><strong id="volTitle">音量</strong><button class="smallbtn" id="closeVolume">閉じる</button></div><input aria-label="この音の音量" id="padVolume" max="150" min="0" step="5" type="range" value="100"/><p id="volText" style="font-size:12px">100%</p></div><p class="preset-note">タップで再生切替。「調整」で音量・速度・高さ・響き・こだまを変更できるよ。マイループ登録にも記録されるよ。</p><button id="quickRegister" class="quick-register" type="button">● 演奏をループ登録</button></div><div id="drawerLoopTab" hidden><section class="panel" id="arrPanel"><div class="sectiontitle"><h2>💾 演奏をループ登録</h2><small>ON/OFF・音量・速さ・高さ・響きの変化を保存</small></div><div class="row"><p class="arr-help">① 録り始める → ② 音と音量を調整 → ③ もう一度押して登録。4小節のループの終わりまでを保存するよ。</p><span class="top-record-hint">録音は上の「● ループ録音」からいつでも操作できます</span></div><div class="arr-state" id="arrState">まだ録音していないよ</div><div class="saved-grid" id="savedCombos"></div></section></div><button id="closePadDrawer" class="drawer-close" type="button">↓ 閉じる</button></div>
 <section class="panel mic-panel" id="microphonePanel" hidden><div class="sectiontitle"><h2>🎙 自分の音を録音</h2><small>再生しながら録音できるよ</small></div><div class="row"><div><strong id="recordState">マイクで声・手拍子・楽器を録ろう</strong><p style="font-size:12px">4小節（約10秒）で自動終了。次の小節からループに参加するよ。</p></div><button class="record" id="record">● 録音する</button></div><div class="clips" id="clips"></div><p style="font-size:11px;opacity:.74;margin-top:5px">録音した音は「調整」から音量・速度・高さ・響き・こだまを変更できるよ。録音内容そのものは変わりません。</p><div class="recordhelp">※ マイクへのアクセス許可が必要。音の二重録りを防ぐため、ヘッドホンを使ってね。録音は端末内だけで処理されるよ。</div></section>
 
-<div class="footer">LOOP GARDEN v3.14 ・楽器音は内蔵。単独の人が録音した息のサンプルは通信できる場合に読み込み、オフラインでは内蔵の音を代用します。マイク録音にはHTTPS等の安全な環境が必要です。</div>
+<div class="footer">LOOP GARDEN v3.15 ・楽器音は内蔵。単独の人が録音した息のサンプルは通信できる場合に読み込み、オフラインでは内蔵の音を代用します。マイク録音にはHTTPS等の安全な環境が必要です。</div>
 <details class="credits"><summary>音源・ライセンスについて</summary><p>カホン、コンガ、木琴、サックス、チューバ、ホルン、高空のバイオリンなど「本物の録音」の楽器は、Versilian Studios の VCSL（Versilian Community Sample Library）と VSCO 2 Community Edition を加工したものです。どちらも CC0（権利放棄）で公開されています。音の高さ・長さ・つなぎ目を整え、使うときだけ読み込みます。</p><p>ピアノ・弦楽器・琴・三味線・ハープ・合唱・鐘などの音色は TimGM6mb SoundFont（Tim Brechbill / David Bolton、GPL-2.0）を元にした加工サンプルです。元音源のライセンスと対応ソースは同梱のソース資料を参照してください。曲のフレーズと電子的な波音はこのアプリ用に新規作成したものです。原曲のメロディーは使用していません。</p><p>人声の改善には、MITライセンスの <a href="https://github.com/vocobox/human-voice-dataset" rel="noopener noreferrer" target="_blank">Human Voice Dataset</a>（Martin Pernollet）の母音録音を利用します。接続できない場合は内蔵の合唱サンプルを代用します。「声の吐息」「ん〜」は人声音色と息の合成で、個々の音をそのまま録音した素材ではありません。</p><p>短い吐息には、元録音がCC0の単独の人の呼吸（UncleSigmund、cidchili、Kuroseishin）を通信時に追加利用します。取得先のESC-50データセット全体のライセンスはCC BY-NCで、今回の音は個別の元録音がCC0です。通信不可の場合は内蔵の代用音になります。</p><a href="https://github.com/karolpiczak/ESC-50/blob/master/LICENSE" rel="noopener noreferrer" target="_blank">呼吸音の出典とライセンス</a><p><a href="loop_garden_v3_11_source.zip" download>ソース資料（ZIP）</a> · <a href="COPYING.GPL-2.0">GPL-2.0 ライセンス</a></p></details></main>
 
 <div class="project-overlay" id="projectOverlay" hidden role="presentation">
@@ -482,6 +482,7 @@ sounds.sort((a,b)=>["drum","bass","chord","lead"].indexOf(a.cat)-["drum","bass",
 const speeds=[.25,.5,.75,1,1.5,2,3,4];const delayNames=['なし','1/2拍','1拍','2拍','1小節'];let focusedId=null,activeMood='all';
 const settings={};try{Object.assign(settings,JSON.parse(localStorage.getItem('loopGardenSettingsV20')||'{}'))}catch(e){}
 function defaultSetting(id){
+ // Registered loops made before v3.15 have no flow mark and keep their old phrasing until their speed is changed.
  if(String(id).startsWith('combo:'))return {speed:1,oct:0,reverb:0,delay:0,echo:35,melody:0,rhythm:0,fine:0,bend:0,vibrato:0,vibRate:5};
  const p=sounds.find(x=>x.id===id);const k=p?.kind||'';let rv=0,dl=0,echo=35;
  if(p?.real){rv=(REAL_DRUMS[id]||REAL[k]).rv;echo=25}
@@ -494,13 +495,18 @@ function defaultSetting(id){
  else if(k.startsWith('breath')){rv=k.endsWith('Human')?23:15;echo=20}
  else if(['triangleMetal','fingerCymbal','suspendedCymbal','crashCymbal','gong'].includes(id)){rv=24;echo=25}
  if(['harpWandering','celestaSpell','synthVibrato','synthTremolo'].includes(id)){dl=1;echo=22}
- return {speed:1,oct:0,reverb:rv,delay:dl,echo,melody:0,rhythm:0,fine:0,bend:0,vibrato:0,vibRate:5};
+ return {speed:1,oct:0,reverb:rv,delay:dl,echo,melody:0,rhythm:0,fine:0,bend:0,vibrato:0,vibRate:5,flow:1};
 }
 // Upgrade untouched presets only. Keep every customized setting as the player left it.
 try{if(!localStorage.getItem('loopGardenDefaultsV3')){
  const oldRoom={choirSanctuary:19,choirShadow:14,choirPulse:12,bellCathedral:18,bellOmen:14,hornDistant:10,hornLament:10,harpVeil:8};
  for(const [id,c] of Object.entries(settings))if(c&&!String(id).startsWith('combo:')&&c.speed===1&&c.oct===0&&c.delay===0&&c.echo===35&&c.melody===0&&c.rhythm===0&&Number(c.reverb||0)===(oldRoom[id]||0))settings[id]=defaultSetting(id);
  localStorage.setItem('loopGardenDefaultsV3','1');localStorage.setItem('loopGardenSettingsV20',JSON.stringify(settings));
+}}catch(e){}
+// Pads already on the player's screen move to the new rule once; saved songs and registered loops keep the old one.
+try{if(!localStorage.getItem('loopGardenFlowV315')){
+ for(const [id,c] of Object.entries(settings))if(c&&!id.startsWith('combo:')&&!id.startsWith('clip:'))c.flow=1;
+ localStorage.setItem('loopGardenFlowV315','yes');localStorage.setItem('loopGardenSettingsV20',JSON.stringify(settings));
 }}catch(e){}
 function setting(id){return settings[id]||(settings[id]=defaultSetting(id))}
 // An instrument is untouched while its sliders, melody and rhythm all sit where it started.
@@ -565,7 +571,7 @@ function syncEffectiveControls(id){
  for(const key of ['fineRange','vibratoRange','vibRateRange'])$('#'+key).disabled=nothing||!!untuned;$('#pitchRibbon').setAttribute('aria-disabled',String(nothing||!!untuned));$('#melodyShape').disabled=nothing||!!c||!!clip;$('#rhythmShape').disabled=nothing||!!c||!!clip;syncVariationButtons();
  if(!p&&!c&&!clip)$('#editName').textContent='🎚️ 再生中の音を選んで調整';
 }
-function updateTransform(){if(!focusedId)return;const a=setting(focusedId),previousMelody=a.melody||0,previousRhythm=a.rhythm||0;a.speed=speeds[Number($('#speedRange').value)];a.oct=Number($('#octRange').value);a.reverb=Number($('#reverbRange').value);a.delay=Number($('#delayRange').value);a.echo=Number($('#echoRange').value);a.melody=Number($('#melodyShape').value);a.rhythm=Number($('#rhythmShape').value);if(ctx)updateEffectFor(focusedId,a);if(ctx&&playing&&selected.has(focusedId)&&(a.melody!==previousMelody||a.rhythm!==previousRhythm)){// Fade old sustained notes instead of allowing two different variations to overlap.
+function updateTransform(){if(!focusedId)return;const a=setting(focusedId),previousMelody=a.melody||0,previousRhythm=a.rhythm||0;{const next=speeds[Number($('#speedRange').value)];if(next!==a.speed)a.flow=1;a.speed=next}a.oct=Number($('#octRange').value);a.reverb=Number($('#reverbRange').value);a.delay=Number($('#delayRange').value);a.echo=Number($('#echoRange').value);a.melody=Number($('#melodyShape').value);a.rhythm=Number($('#rhythmShape').value);if(ctx)updateEffectFor(focusedId,a);if(ctx&&playing&&selected.has(focusedId)&&(a.melody!==previousMelody||a.rhythm!==previousRhythm)){// Fade old sustained notes instead of allowing two different variations to overlap.
 voiceEnd(focusedId);voiceBegin(focusedId);}saveSettings();focusLoop(focusedId);recordComboChange()}
 function playableIdentity(table){
  if(!table)return '';return table.flatMap((es,s)=>es.map(e=>[s,Math.round(e[1]*10)/10,Math.round(e[2]*100)/100,Math.round((e[4]||0)*100)/100])).map(e=>e.join(':')).join('|');
@@ -2211,7 +2217,7 @@ function joinCurrentPhase(id){
  const original=curatedPatterns[LEGACY_ALIASES[id]||id];if(!original)return;
  const dStep=stepSeconds();
  const current=Math.max(0,stepIndex-(nextStep-ctx.currentTime)/dStep);
- const cfg=setting(id),rate=cfg.speed||1,local=(current*rate%64+64)%64;
+ const cfg=setting(id),rate=cfg.speed||1,withChord=rate!==1&&keepsPhraseWithChord(id,cfg),homeBar=Math.floor(current/16)%4,local=withChord?homeBar*16+(current*rate)%16:(current*rate%64+64)%64;
  const table=patternVariant(id,cfg.melody||0,cfg.rhythm||0);
  if(!table)return;
  const alias=LEGACY_ALIASES[id]||id,category=sounds.find(x=>x.id===alias)?.cat;
@@ -2220,6 +2226,7 @@ function joinCurrentPhase(id){
  const catchTime=ctx.currentTime+.009;pitchShift=cfg.oct||0;durationScale=1/rate;master=outputFor(id);currentVoiceMod=cfg;currentVoiceTarget=id;
  try{
  for(let k=0;k<64;k++)for(const [step,iv,len,vel] of table[k]){
+   if(withChord&&Math.floor(step/16)!==homeBar)continue;
    const elapsed=(local-step+64)%64,remaining=len*4-elapsed;
    if(elapsed>.13 && remaining>.65 && len>.8 && remaining<len*4){
      const partBar=Math.floor(step/16);
@@ -2236,16 +2243,25 @@ function playWithVolume(id,s,t,bar,combo=null,savedVolume=null,oct=0,dscale=1,fx
  route.gain.setValueAtTime(route._lgLastGain,t);syncEffect(routeKey,fxOverride||setting(id),t);master=route}else master=base;
  const oldPitch=pitchShift,oldDuration=durationScale,oldMelody=currentMelody,oldRhythm=currentRhythm,oldHarmonic=activeHarmonyBar,oldRemaining=activeRemainingLocalBeats,oldVoiceMod=currentVoiceMod,oldVoiceTarget=currentVoiceTarget;activeHarmonyBar=harmonicBar;activeRemainingLocalBeats=remainingBeats;pitchShift=oct;durationScale=dscale*(meterInfo().beats/4);const mode=fxOverride||setting(id);currentVoiceMod=mode;currentVoiceTarget=combo?'combo:'+combo.id:id;currentMelody=mode.melody||0;currentRhythm=mode.rhythm||0;try{playSynth(id,s,t,bar)}finally{master=original;pitchShift=oldPitch;durationScale=oldDuration;currentMelody=oldMelody;currentRhythm=oldRhythm;activeHarmonyBar=oldHarmonic;activeRemainingLocalBeats=oldRemaining;currentVoiceMod=oldVoiceMod;currentVoiceTarget=oldVoiceTarget}
 }
+// Phrases with notes longer than a bar, and the 'long note' rhythms, already span chords: they keep running straight through.
+const spanCache=new Map();
+function keepsPhraseWithChord(id,cfg){
+ if(!cfg.flow||[31,32,33,34].includes(Number(cfg.rhythm)))return false;
+ const alias=LEGACY_ALIASES[id]||id;if(!curatedPatterns[alias]||categoryFor(alias)==='drum'||/^breath|surf/.test(curatedPatterns[alias].kind))return false;
+ const key=alias+':'+(cfg.melody||0)+':'+(cfg.rhythm||0);
+ if(!spanCache.has(key))spanCache.set(key,!patternVariant(id,cfg.melody||0,cfg.rhythm||0).some(es=>es.some(e=>e[2]>4.05)));
+ return spanCache.get(key);
+}
 function playLoopAt(id,t,step,combo=null,savedVolume=null,override=null,harmonyStep=step,partPath=null){
  const cfg=override||setting(combo?'combo:'+combo.id:id);const rate=cfg.speed||1,oct=cfg.oct||0;
  // Follow a loop-local clock. Each global sixteenth may contain multiple notes at 2x/4x.
- const span=16/(currentHarmony().per||1);
+ const span=16/(currentHarmony().per||1),withChord=rate!==1&&keepsPhraseWithChord(id,cfg);
  const start=Math.floor(step*rate+1e-8),end=Math.floor((step+1)*rate+1e-8);
- for(let n=start;n<end;n++){const at=t+((n/rate)-step)*stepSeconds();playWithVolume(id,n%16,at,Math.floor(n/16),combo,savedVolume,oct,1/rate,cfg,Math.floor(harmonyStep/8)/2,Math.max(0,(span-harmonyStep%span-((n/rate)-step))*rate/4),partPath)}
+ for(let n=start;n<end;n++){const at=t+((n/rate)-step)*stepSeconds();playWithVolume(id,n%16,at,withChord?Math.floor(step/16):Math.floor(n/16),combo,savedVolume,oct,1/rate,cfg,Math.floor(harmonyStep/8)/2,Math.max(0,(span-harmonyStep%span-((n/rate)-step))*rate/4),partPath)}
 }
 function scheduleCombo(c,t,step){
  const head=setting('combo:'+c.id);
- function walk(snapshot,phase,layerVol,speedMul,octAdd,fineAdd,bendAdd,vibratoAdd,depth,path,masks){
+ function walk(snapshot,flow,phase,layerVol,speedMul,octAdd,fineAdd,bendAdd,vibratoAdd,depth,path,masks){
    if(depth>7)return;
    const local=phase%(snapshot.totalSteps||64),st=getComboState(snapshot,local);
    for(const id of st.ids){
@@ -2254,7 +2270,7 @@ function scheduleCombo(c,t,step){
      const overrides={speed,oct:(st.octs?.[id]??base.oct)+octAdd, fine:(st.fines?.[id]??0)+fineAdd,bend:(st.bends?.[id]??0)+bendAdd,vibrato:Math.max(st.vibratos?.[id]??0,vibratoAdd),vibRate:st.vibRates?.[id]??head.vibRate??5,
        reverb:st.reverbs?.[id]??base.reverb,delay:st.delays?.[id]??base.delay,
        echo:st.echos?.[id]??base.echo,melody:st.melodies?.[id]??base.melody,
-       rhythm:st.rhythms?.[id]??base.rhythm};
+       rhythm:st.rhythms?.[id]??base.rhythm,flow};
      playLoopAt(id,t,phase,c,(st.vols?.[id]??volumes[id]??100)*layerVol,overrides,step,path+mixPartKey(id));
    }
    for(const l of st.layers||[]){
@@ -2262,10 +2278,10 @@ function scheduleCombo(c,t,step){
       const childPath=path+mixChildPrefix(l);
       const childMasks=[...masks,{prefix:childPath,parts:new Set(l.mutedParts||[])}];
       const trans=l.transform||{speed:1,oct:0};
-      walk(child,(local+(l.phase||0))%(child.totalSteps||64),layerVol*(child.vol??100)/100,speedMul*(trans.speed||1),octAdd+(trans.oct||0),fineAdd+(trans.fine||0),bendAdd+(trans.bend||0),Math.max(vibratoAdd,trans.vibrato||0),depth+1,childPath,childMasks);
+      walk(child,child.flow||trans.flow||0,(local+(l.phase||0))%(child.totalSteps||64),layerVol*(child.vol??100)/100,speedMul*(trans.speed||1),octAdd+(trans.oct||0),fineAdd+(trans.fine||0),bendAdd+(trans.bend||0),Math.max(vibratoAdd,trans.vibrato||0),depth+1,childPath,childMasks);
    }
  }
- walk(c,step%(c.totalSteps||64),1,head.speed||1,head.oct||0,head.fine||0,head.bend||0,head.vibrato||0,0,'',[{prefix:'',parts:mixMuteSet(c.id)}]);
+ walk(c,c.flow||head.flow||0,step%(c.totalSteps||64),1,head.speed||1,head.oct||0,head.fine||0,head.bend||0,head.vibrato||0,0,'',[{prefix:'',parts:mixMuteSet(c.id)}]);
 }
 // Independent speed / pitch for recorded audio. The 1:1 path keeps the full original recording;
 // shifted playback uses overlapping Hann-style grains to preserve the 4-bar loop clock.
@@ -2401,7 +2417,7 @@ function renderCombos(){const root=$('#savedCombos');root.innerHTML='';
  renderActiveChips();
 }
 renderCombos();updateArrState();
-$('#saveCombo').onclick=async()=>{if(!comboRecording){if(!playing)await play();if(!playing)return;let current=currentStep();comboRecording={startStep:Math.floor(current/64)*64,events:[{at:0,ids:[...selected],vols:Object.fromEntries([...selected].map(id=>[id,volumes[id]??100])),speeds:Object.fromEntries([...selected].map(id=>[id,setting(id).speed])),octs:Object.fromEntries([...selected].map(id=>[id,setting(id).oct])),reverbs:Object.fromEntries([...selected].map(id=>[id,setting(id).reverb||0])),delays:Object.fromEntries([...selected].map(id=>[id,setting(id).delay||0])),echos:Object.fromEntries([...selected].map(id=>[id,setting(id).echo??35])),melodies:Object.fromEntries([...selected].map(id=>[id,setting(id).melody||0])),rhythms:Object.fromEntries([...selected].map(id=>[id,setting(id).rhythm||0])),fines:Object.fromEntries([...selected].map(id=>[id,setting(id).fine||0])),bends:Object.fromEntries([...selected].map(id=>[id,setting(id).bend||0])),vibratos:Object.fromEntries([...selected].map(id=>[id,setting(id).vibrato||0])),vibRates:Object.fromEntries([...selected].map(id=>[id,setting(id).vibRate||5])),layers:[]}]} ; comboRecording.events[0].layers=captureMixLayers();$('#saveCombo').textContent='■ 登録';$('#saveCombo').setAttribute('aria-label','録音を終了しマイループとして登録');$('#saveCombo').classList.add('recording');status('マイループを記録中。音量の変化も記録するよ');updateArrState();return}const r=comboRecording;recordComboChange();const endStep=Math.max(r.startStep+63,Math.floor(currentStep()/64)*64+63);const bars=Math.max(1,Math.ceil((endStep-r.startStep+1)/64));comboRecording=null;$('#saveCombo').textContent='● ループ録音';$('#saveCombo').setAttribute('aria-label','マイループ録音を開始');$('#saveCombo').classList.remove('recording');updateArrState();const name='マイループ '+(combos.length+1);const c={id:Date.now()+Math.random(),name,loops:bars,totalSteps:bars*64,events:r.events.filter(e=>e.at<bars*64)};combos.push(c);saveCombos();renderCombos();status(bars+'ループ（'+(bars*4)+'小節）を登録したよ！ ボタンで繰り返し再生できるよ');updateArrState()};
+$('#saveCombo').onclick=async()=>{if(!comboRecording){if(!playing)await play();if(!playing)return;let current=currentStep();comboRecording={startStep:Math.floor(current/64)*64,events:[{at:0,ids:[...selected],vols:Object.fromEntries([...selected].map(id=>[id,volumes[id]??100])),speeds:Object.fromEntries([...selected].map(id=>[id,setting(id).speed])),octs:Object.fromEntries([...selected].map(id=>[id,setting(id).oct])),reverbs:Object.fromEntries([...selected].map(id=>[id,setting(id).reverb||0])),delays:Object.fromEntries([...selected].map(id=>[id,setting(id).delay||0])),echos:Object.fromEntries([...selected].map(id=>[id,setting(id).echo??35])),melodies:Object.fromEntries([...selected].map(id=>[id,setting(id).melody||0])),rhythms:Object.fromEntries([...selected].map(id=>[id,setting(id).rhythm||0])),fines:Object.fromEntries([...selected].map(id=>[id,setting(id).fine||0])),bends:Object.fromEntries([...selected].map(id=>[id,setting(id).bend||0])),vibratos:Object.fromEntries([...selected].map(id=>[id,setting(id).vibrato||0])),vibRates:Object.fromEntries([...selected].map(id=>[id,setting(id).vibRate||5])),layers:[]}]} ; comboRecording.events[0].layers=captureMixLayers();$('#saveCombo').textContent='■ 登録';$('#saveCombo').setAttribute('aria-label','録音を終了しマイループとして登録');$('#saveCombo').classList.add('recording');status('マイループを記録中。音量の変化も記録するよ');updateArrState();return}const r=comboRecording;recordComboChange();const endStep=Math.max(r.startStep+63,Math.floor(currentStep()/64)*64+63);const bars=Math.max(1,Math.ceil((endStep-r.startStep+1)/64));comboRecording=null;$('#saveCombo').textContent='● ループ録音';$('#saveCombo').setAttribute('aria-label','マイループ録音を開始');$('#saveCombo').classList.remove('recording');updateArrState();const name='マイループ '+(combos.length+1);const c={id:Date.now()+Math.random(),name,loops:bars,totalSteps:bars*64,events:r.events.filter(e=>e.at<bars*64)};c.flow=c.events.every(ev=>(ev.ids||[]).every(id=>(ev.speeds?.[id]??1)===1||setting(id).flow))?1:0;combos.push(c);saveCombos();renderCombos();status(bars+'ループ（'+(bars*4)+'小節）を登録したよ！ ボタンで繰り返し再生できるよ');updateArrState()};
 function changeBpm(n){if(recording||comboRecording){status('録音中はテンポを変更できないよ');return}bpm=Math.max(60,Math.min(160,bpm+n));$('#bpmVal').textContent=bpm;if(playing){/* Preserve the running position and already scheduled notes. New tempo applies to subsequent steps. */nextStep=Math.max(nextStep,ctx.currentTime+.025)}status('テンポを '+bpm+' BPM にしたよ')}$('#slower').onclick=()=>changeBpm(-5);$('#faster').onclick=()=>changeBpm(5);
 function recordUI(){const b=$('#record');b.textContent=recording?'■ 録音を終了':'● 録音する';b.classList.toggle('recording',recording);$('#recordState').textContent=recording?'🔴 録音中！ 4小節で自動終了するよ':'マイクで声・手拍子・楽器を録ろう'}
 async function capture(){try{audio();await ctx.resume();if(!navigator.mediaDevices?.getUserMedia){throw Error('マイクはHTTPSのページで使用してね（file://では動かない場合があるよ）')}if(!playing)await play();recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});recSource=ctx.createMediaStreamSource(recStream);recNode=ctx.createScriptProcessor(4096,1,1);recBuffer=[];recNode.onaudioprocess=e=>{if(!recording)return;recBuffer.push(new Float32Array(e.inputBuffer.getChannelData(0)))};recSource.connect(recNode);const silent=ctx.createGain();silent.gain.value=0;recNode.connect(silent).connect(ctx.destination);recNode._silent=silent;recording=true;recordStart=ctx.currentTime;recordEnd=recordStart+phraseSeconds();recordUI();status('録音中 🔴 好きな音を入れてね！');}catch(e){status('録音できなかったよ：'+e.message);recording=false;recordUI();if(recStream){recStream.getTracks().forEach(t=>t.stop());recStream=null}}}
@@ -2579,7 +2595,7 @@ function projectAudioBuffer(v){
 }
 function captureProject(name,previous){
  const now=new Date().toISOString();
- return {format:PROJECT_FORMAT,schema:PROJECT_SCHEMA,appVersion:'3.14',id:previous?.id||('prj-'+now.replace(/\W/g,'')+'-'+Math.random().toString(36).slice(2,9)),name,created:previous?.created||now,updated:now,state:{
+ return {format:PROJECT_FORMAT,schema:PROJECT_SCHEMA,appVersion:'3.15',id:previous?.id||('prj-'+now.replace(/\W/g,'')+'-'+Math.random().toString(36).slice(2,9)),name,created:previous?.created||now,updated:now,state:{
   bpm,meter,harmony:harmonyMode,harmonyKey,
   combos:JSON.parse(JSON.stringify(combos)),
   settings:JSON.parse(JSON.stringify(settings)),volumes:{...volumes},
@@ -2671,7 +2687,7 @@ try{const last=JSON.parse(localStorage.getItem('loopGardenCurrentProjectV39')||'
 window.__LG_V39_TEST__={capture:()=>captureProject('試験'),apply:async p=>applyProject(p),save:async n=>{const p=captureProject(n||'試験');await projectPut(p);return p},all:projectAll,get:projectGet,delete:projectDelete,addClip:()=>{const ac=audio(),buff=ac.createBuffer(1,22050,44100);const out=buff.getChannelData(0);for(let i=0;i<out.length;i++)out[i]=.11*Math.sin(2*Math.PI*220*i/44100);clips.push({id:101,enabled:true,name:'確認用録音',vol:.7,buffer:buff});renderClips()},meter:()=>meter,selected:()=>[...selected],combos:()=>combos,clips:()=>clips.length, clipInfo:()=>clips.map(c=>({id:c.id,enabled:c.enabled,vol:c.vol})), clipSetting:(id)=>setting('clip:'+id),selectClip:id=>{focusLoop('clip:'+id)}, clipAudio:(id)=>clips.find(c=>c.id===id)?.buffer};
 
 
-window.__LG_V314_TEST__={modes:()=>Object.keys(HARMONIES),groups:()=>HARMONY_GROUPS,retired:()=>RETIRED,key:()=>harmonyKey,names:(id,k)=>{const o=harmonyKey;harmonyKey=k;try{return chordNames(id)}finally{harmonyKey=o}}};
+window.__LG_V315_TEST__={modes:()=>Object.keys(HARMONIES),groups:()=>HARMONY_GROUPS,retired:()=>RETIRED,key:()=>harmonyKey,names:(id,k)=>{const o=harmonyKey;harmonyKey=k;try{return chordNames(id)}finally{harmonyKey=o}}};
 window.__LG_V311_AUDIT__={
   patterns:()=>({melody:document.querySelectorAll('#melodyShape option').length,rhythm:document.querySelectorAll('#rhythmShape option').length}),
   events:(id,mel,rhy)=>{const a=patternVariant(id,mel,rhy);return a?a.flatMap((es,i)=>es.map(e=>({step:i+(e[4]||0),degree:e[1],len:e[2],flag:e[5]}))):[]},

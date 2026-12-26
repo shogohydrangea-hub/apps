@@ -1,9 +1,14 @@
-LOOP GARDEN v3.14
+LOOP GARDEN v3.15
 ==================
 
 Files
-- index.html (loop_garden_v3_14.html in the source zip) : self-contained HTML music loop instrument
+- index.html (loop_garden_v3_15.html in the source zip) : self-contained HTML music loop instrument
 - COPYING.GPL-2.0 : existing licensed sample/soundfont license copy retained from v3.10 package
+
+Changes from v3.14
+- At speeds other than 1x a melody keeps the phrase that belongs to the sounding bar; only the place inside it moves at
+  the new speed (half speed: ab/gh, double speed: abcdabcd/efghefgh). Saved songs and loops made earlier keep the old
+  order until their speed is changed. Melodies with notes longer than a bar run straight through as before.
 
 Changes from v3.13
 - Every instrument's own melody now has a name and can be played by any pitched instrument.
