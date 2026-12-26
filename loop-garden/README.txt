@@ -1,9 +1,17 @@
-LOOP GARDEN v3.12
+LOOP GARDEN v3.13
 ==================
 
 Files
-- index.html (loop_garden_v3_12.html in the source zip) : self-contained HTML music loop instrument
+- index.html (loop_garden_v3_13.html in the source zip) : self-contained HTML music loop instrument
 - COPYING.GPL-2.0 : existing licensed sample/soundfont license copy retained from v3.10 package
+
+Changes from v3.12
+- Added 18 pitched instruments and 5 percussion sets made from real recordings, in snd/*.json (fetched on first use).
+  Sources: Versilian Community Sample Library (github.com/sgossner/VCSL) and VSCO 2 Community Edition
+  (github.com/sgossner/VSCO-2-CE), both CC0 1.0. Edits: trimmed, tuned, level-matched, sustain loops crossfaded, AAC mono.
+- Added eight melody shapes; the shape and rhythm buttons are folded into tabs.
+- Four synthesized look-alikes (sax, clarinet, vibraphone, muted trumpet) are hidden but still play in saved songs.
+- Checked by automated Chromium playback; NOT checked by listening or on a physical iPhone.
 
 Changes from v3.11
 - Added seven progressions that differ in motion (descending bass, bright-to-shade, two-bar chords, eight-bar cycle, two-chord vamp, mid-bar change), a global key selector, and folded categories.
