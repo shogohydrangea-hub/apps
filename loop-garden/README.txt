@@ -1,9 +1,15 @@
-LOOP GARDEN v3.13
+LOOP GARDEN v3.14
 ==================
 
 Files
-- index.html (loop_garden_v3_13.html in the source zip) : self-contained HTML music loop instrument
+- index.html (loop_garden_v3_14.html in the source zip) : self-contained HTML music loop instrument
 - COPYING.GPL-2.0 : existing licensed sample/soundfont license copy retained from v3.10 package
+
+Changes from v3.13
+- Every instrument's own melody now has a name and can be played by any pitched instrument.
+- Pads that shared one timbre were merged; hidden pads still play in saved songs.
+- Chords, sounds, melodies and rhythms open and close independently; several can stay open.
+- Adjusted instruments are marked, and their reset button appears only then.
 
 Changes from v3.12
 - Added 18 pitched instruments and 5 percussion sets made from real recordings, in snd/*.json (fetched on first use).
