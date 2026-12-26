@@ -1,9 +1,15 @@
-LOOP GARDEN v3.15
+LOOP GARDEN v3.16
 ==================
 
 Files
-- index.html (loop_garden_v3_15.html in the source zip) : self-contained HTML music loop instrument
+- index.html (loop_garden_v3_16.html in the source zip) : self-contained HTML music loop instrument
 - COPYING.GPL-2.0 : existing licensed sample/soundfont license copy retained from v3.10 package
+
+Changes from v3.15
+- Registered loops can be put in a row and played through as a song. A loop remembers the progression and key it was made with.
+- WAV export writes the whole song when nothing else is selected.
+- Added violin and cello sections (VSCO 2 CE, CC0), three melodies, one progression, and a complete sample song.
+- Instruments inside one loop share a reverb, which is lighter on phones.
 
 Changes from v3.14
 - At speeds other than 1x a melody keeps the phrase that belongs to the sounding bar; only the place inside it moves at
