@@ -95,7 +95,7 @@ button small{display:block;font-weight:500;font-size:12px;line-height:1.2;color:
 .hm #top,.hm #dock,.hm #toast,.hm #mini,.hm #cv{visibility:hidden}
 #home{position:fixed;inset:0;z-index:4;background:#24221d url(m/cover.jpg) 62% 0/cover no-repeat;display:grid;grid-template-rows:1fr auto;overflow:auto}
 #home h1{margin:0;justify-self:end;align-self:start;writing-mode:vertical-rl;font:800 clamp(46px,min(14.5vw,8.6vh),92px)/1.15 var(--min);letter-spacing:.1em;color:#fbf4e3;padding:calc(34px + env(safe-area-inset-top,0px)) clamp(18px,5vw,60px) 0 0;text-shadow:0 1px 14px #0f2a3f8c}
-#hsnd{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));width:48px;height:48px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#24221dd9;color:#fbf4e3}#hsnd .x,#hsnd.off .w{display:none}#hsnd.off .x{display:inline}
+#home nav{position:relative}#hsnd{position:absolute;right:14px;bottom:calc(9px + env(safe-area-inset-bottom,0px));width:48px;height:48px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:none;border:1px solid var(--line);color:#fbf4e3}#hsnd .x,#hsnd.off .w{display:none}#hsnd.off .x{display:inline}
 #home nav{background:var(--sumi);padding:6px 20px calc(10px + env(safe-area-inset-bottom,0px));width:100%;max-width:560px;margin:0 auto}
 #menu button{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;min-height:58px;padding:14px 2px;background:none;border-radius:0;border-bottom:1px solid var(--line);text-align:left}
 #menu b{font:600 21px/1.35 var(--min);white-space:nowrap}#menu span{color:var(--sub);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -108,7 +108,7 @@ button small{display:block;font-weight:500;font-size:12px;line-height:1.2;color:
 <div id="toast" role="status"></div><canvas id="mini" hidden aria-label="全体の地図"></canvas><button id="hl" aria-pressed="false">高低</button>
 <button id="mode" hidden></button><button id="keep" hidden>向き固定</button><button id="aim" hidden>この敵を狙う</button><div id="pick" hidden></div>
 <div id="dock"><div id="ctx"></div><div class="row" id="bar"></div></div>
-<main id="home"><button id="hsnd" data-a="hsnd" aria-label="音楽を流す"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><h1>戦場の指揮官</h1><nav><div id="menu"></div><a href="https://shogohydrangea-hub.github.io/apps/">アプリの入口へ</a></nav></main>
+<main id="home"><h1>戦場の指揮官</h1><nav><div id="menu"></div><a href="https://shogohydrangea-hub.github.io/apps/">アプリの入口へ</a><button id="hsnd" data-a="hsnd" aria-label="音楽を流す"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></nav></main>
 <div id="tip" role="status" hidden></div>
 <div id="sheet" hidden><section></section></div>
 
