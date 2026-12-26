@@ -1131,7 +1131,7 @@ let padM=null,padFor=null;
 function padList(){const u=sel,o=[],p=(i,a,n,d,k,on)=>o.push({i,a,n,d,k,on});
  if(padM==='bow'&&u?.ty==='arc'){const f=fireOf(u);[[6,0],[7,1],[0,2],[1,3]].forEach(([s,i])=>p(s,'fi'+i,FQN[i],RT[FQ[i]]?`1分に${RT[FQ[i]]}本ずつ射つ`:'射つのをやめ、矢を残す','fi'+i,f===FQ[i]));const g=u.sg;p(3,g&&!g.home?'sb':'sp',g&&!g.home?(g.back?'戻る':'残る'):'補充へ',g&&!g.home?'補充のあと、元の場所へ戻るか残るか':'近い荷駄か、落ちた矢へ取りに行く','ct',!!(g&&!g.home));p(5,'as','自動補充','矢が減ると、隊の1割が取りに走る','re',u.asup!==false);p(8,'x','戻る','ひとつ前へ','bk');return o}
  if(padM==='form'){const W=!u||u.ty==='sub',F=a=>W?'w'+a:a,R=W?null:u;[[6,0],[7,1],[0,2]].forEach(([s,i])=>p(s,F('rk'+i),RN[i],['薄く長く並び、敵を包む','ふつうの厚み','厚く並び、押し負けにくい'][i],'rk'+i,R&&R.form==='line'&&R.rk===RK[R.ty][i]));p(1,F('focol'),'縦隊','細長い列。道や狭い所を速く抜ける','focol',R?.form==='col');if(R?.ty==='inf')p(2,'fosq','方陣','四方を向いて固まる。騎兵に強く、矢に弱い','fosq',R.form==='sq');if(R?.ty==='cav')p(2,'fowdg','楔形','三角の先頭で突き破る','fowdg',R.form==='wdg');p(8,'x','戻る','ひとつ前へ','bk');return o}
- if(!u&&multi){const n=grp.length;p(0,'all','全部','動かせる隊をすべて選ぶ','mu');if(n>1){p(2,'hd','守れ','その場を動かず守る','sh');p(4,'bk','下がれ','130mほど下がって向き直る','dn');p(5,'ab','回れ右','その場で後ろを向く','ab');p(8,'st','止まれ','命令を消して、その場に止まる','st')}p(6,'un','やめる','選ぶのをやめる','no');return o}
+ if(!u&&multi){const n=grp.length;p(0,'all','全部','動かせる隊をすべて選ぶ','mu');if(n>1){p(2,'hd','守れ','その場を動かず守る','sh');p(4,'bk','下がれ','130mほど下がって向き直る','dn');p(5,'ab','回れ右','その場で後ろを向く','ab');p(6,'st','止まれ','命令を消して、その場に止まる','st')}p(8,'un','やめる','選ぶのをやめる','bk');return o}
  if(u?.ty==='gen'){p(6,'fl','ついて行く','軍の後ろを自分でついて行く','fl',u.follow);p(8,'gs','止まれ','その場に残る','st',!u.follow&&!u.order);return o}
  if(u?.ty==='trn'){p(6,'tf','ついて行く','軍の後ろを自分でついて行く','fl',u.follow);p(8,'ts','留まれ','ここに置いておく','st',!u.follow&&!u.order);return o}
  if(!u||u.ty==='sub'){const w=u?u.w:tgtW,l=curCmd(w),d=w==='A'?null:dep(w);p(0,'c-adv','進め','前へ歩き、敵に当たれば戦う','up',l==='adv');p(1,'c-chg','突撃','いちばん近い敵へ走って当たる','hit',l==='chg');p(3,'form','隊形','並び方を選ぶ','fo');p(4,'c-back','退け','170mほど下がって向き直る','dn',l==='back');p(7,'c-fast','急げ','速足で進む。疲れて列が乱れやすい','up2',l==='fast');p(8,'c-stop','止まれ','命令を捨てて、その場に止まる','st',l==='stop');if(d)p(6,'au','任せる','副将が、近くの敵に自分の判断で当たる','au',d.auto);if(u)p(2,'so','旗だけ','部隊を残し、副将だけを動かす','fl',u.solo);if(!u)p(5,'mu','複数','好きな隊を選んで、まとめて動かす','mu');return o}
@@ -1144,12 +1144,14 @@ function padTip(h,keep){const q=$('ptip');q.innerHTML=h;q.hidden=!h;clearTimeout
 function padMark(i){cur=i;for(const b of PD.children)b.classList.toggle('hot',+b.dataset.i===i);const q=PL_.find(q=>q.i===i);padTip(q?`<b>${q.n}</b>${q.d}`:'ここで離すと、取り消し',true)}
 function padRun(i){const q=PL_.find(q=>q.i===i);arm=-1;for(const b of PD.children)b.classList.remove('hot');if(!q)return padTip('取り消した');
  if(q.a==='x'){padM=null;padTip('');return ui()}if(q.a==='form'||q.a==='bow'){padM=q.a;padTip(q.a==='form'?'<b>隊形</b>並び方を選ぶ':'<b>弓矢</b>射つ量と補充を選ぶ');return ui()}
+ if(q.a==='un'){doAct('un');return padTip('')}
  const w=whoN(),wing=!sel||sel.ty==='sub',f=q.a.startsWith('c-')&&forecast(sel?.ty==='sub'?sel.w:tgtW),n0=NS.length&&NS[0];padM=null;doAct(q.a);
  const far=f?f.far:!wing&&sel?.pend?1:0;padTip(`<b>${w}へ「${q.n}」</b>${NS[0]!==n0&&NS[0]?NS[0].s:f&&far?`${far}隊には伝令が走る（${secs(f.t)}）`:far?'伝令が走る':!run&&phase==='battle'?'時を進めると動きだす':''}`);ui()}
 const padAt=e=>{const r=PD.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;let m=17,k=-1;for(const q of PL_){const d=hypot(SLOT[q.i][0]-x,SLOT[q.i][1]-y);if(d<m)m=d,k=q.i}return k};
 PD.addEventListener('pointerdown',e=>{e.preventDefault();if(pdn)return;pdn=e.pointerId+1;pmv=false;pt0=performance.now();try{PD.setPointerCapture(e.pointerId)}catch{}padMark(padAt(e))});
 PD.addEventListener('pointermove',e=>{if(pdn!==e.pointerId+1)return;const k=padAt(e);if(k!==cur){pmv=true;padMark(k)}});
-PD.addEventListener('pointerup',e=>{if(pdn!==e.pointerId+1)return;pdn=false;const n=performance.now();if(cur<0){padRun(-1);return}if(pmv||n-pt0>450||arm===cur&&n-armT<5000)padRun(cur);else{arm=cur;armT=n;const q=PL_.find(q=>q.i===cur);padTip(`<b>${q.n}</b>${q.d}<i>もう一度で実行</i>`,true);tipK=setTimeout(()=>{if(arm>=0&&!pdn){arm=-1;for(const b of PD.children)b.classList.remove('hot');$('ptip').hidden=true}},5000)}});
+PD.addEventListener('pointerup',e=>{if(pdn!==e.pointerId+1)return;pdn=false;const n=performance.now();if(cur<0){padRun(-1);return}const back=['x','un'].includes(PL_.find(q=>q.i===cur)?.a); // 戻る、やめるは1回で効く
+ if(back||pmv||n-pt0>450||arm===cur&&n-armT<5000)padRun(cur);else{arm=cur;armT=n;const q=PL_.find(q=>q.i===cur);padTip(`<b>${q.n}</b>${q.d}<i>もう一度で実行</i>`,true);tipK=setTimeout(()=>{if(arm>=0&&!pdn){arm=-1;for(const b of PD.children)b.classList.remove('hot');$('ptip').hidden=true}},5000)}});
 PD.addEventListener('pointercancel',()=>{pdn=false;padRun(-1)});
 PD.addEventListener('click',e=>{if(e.detail===0){const b=e.target.closest('[data-i]');if(b)padRun(+b.dataset.i)}});
 // ── 組と声、または選んだ隊の様子
