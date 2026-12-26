@@ -61,6 +61,7 @@ h1{font-weight:900;line-height:1.3}
 // しょうごがLOOP GARDENで作った曲。16秒でひと回りし、切れ目なくくり返す
 // 自動で鳴らせないブラウザでは、最初に画面をさわった時（リンク以外）か、ボタンで鳴り始める
 {
+try{localStorage.setItem('apps.top','main')}catch{} // ゲームの「アプリの入口へ」が、この入口へ戻るための印
 const b=document.getElementById('snd');let ac,g,ready,on=false,off=false;
 try{off=localStorage.getItem('apps.song')==='off'}catch{}
 const show=()=>{const p=on&&ac.state==='running';b.classList.toggle('on',p);b.setAttribute('aria-label',p?'曲を止める':'曲を流す')};

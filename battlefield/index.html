@@ -108,7 +108,7 @@ button small{display:block;font-weight:500;font-size:12px;line-height:1.2;color:
 <div id="toast" role="status"></div><canvas id="mini" hidden aria-label="全体の地図"></canvas><button id="hl" aria-pressed="false">高低</button>
 <button id="mode" hidden></button><button id="keep" hidden>向き固定</button><button id="aim" hidden>この敵を狙う</button><div id="pick" hidden></div>
 <div id="dock"><div id="ctx"></div><div class="row" id="bar"></div></div>
-<main id="home"><h1>戦場の指揮官</h1><nav><div id="menu"></div><a href="https://shogohydrangea-hub.github.io/apps/">アプリの入口へ</a><button id="hsnd" data-a="hsnd" aria-label="音楽を流す"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></nav></main>
+<main id="home"><h1>戦場の指揮官</h1><nav><div id="menu"></div><a id="back" href="https://shogohydrangea-hub.github.io/apps/">アプリの入口へ</a><button id="hsnd" data-a="hsnd" aria-label="音楽を流す"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></nav></main>
 <div id="tip" role="status" hidden></div>
 <div id="sheet" hidden><section></section></div>
 
@@ -1136,6 +1136,8 @@ async function dropSave(){hasSave=null;try{await tx('readwrite',o=>o.delete('bat
 async function resume(){if(ready&&phase==='battle'&&!over){leaveHome();return}let s=null;try{s=await tx('readonly',o=>o.get('battle'))}catch{}const m=s&&s.v===SV&&MAPS.find(m=>m.id===s.map);if(!m){hasSave=null;home();return}leaveHome();await open_(m);if(!ready)return;
  U=s.U;msgs=s.msgs;evs=s.evs;dead=s.dead;T=s.T;tick=s.tick;env=s.env;seenOnce=s.seenOnce;quiet=s.quiet;lineT=s.lineT||0;spd=s.spd;preset=s.preset;tgtW=s.tgtW;wnd=s.wnd;TRN=s.TRN;FAL=s.FAL;NEWS=s.NEWS;BD=s.BD;bdw=ceil(W/BC)+1;WL=s.WL;BACK=s.BACK;RLOST=s.RLOST;QW=s.QW;LOSTM=s.LOSTM;CR=s.CR;LOGS=s.LOGS;WSD=s.WSD;EST=s.EST;paintW();FALQ=[];HF=[null,null];spC=null;s.fp.forEach((h,i)=>{if(FP[i])FP[i].hp=h});s.ch.forEach((c,i)=>{if(CH[i])Object.assign(CH[i],c)});if(KNG&&s.KNG?.length===KNG.length)KNG=s.KNG;Object.assign(cam,s.cam);RC.clear();phase='battle';over=false;run=false;sel=null;last='';light();viewAll(1);look(1);ui()}
 const homeOn=()=>!$('home').hidden;
+// 「アプリの入口へ」は、最後に開いた入口へ戻す（入口のページが印を残す）
+try{if(localStorage.getItem('apps.top')==='kaori'||document.referrer.includes('/apps/kaori/'))$('back').href='https://shogohydrangea-hub.github.io/apps/kaori/'}catch{}
 function home(){const s=ready&&phase==='battle'&&!over?{map:MP.id,T}:hasSave,m=s&&MAPS.find(m=>m.id===s.map);$('menu').innerHTML=(m?`<button data-a="resume" class="go"><b>続きから</b><span>${m.n}、${mm(s.T)}経過</span></button>`:'')+`<button data-a="maps" class="${m?'':'go'}"><b>戦場を選ぶ</b><span>${MAPS.length}の戦場</span></button><button data-a="help"><b>采配のしかた</b></button>`}
 function goHome(){run=false;save();$('home').hidden=false;document.body.classList.add('hm');home();sndBtn()}
 function leaveHome(){$('home').hidden=true;$('sheet').hidden=true;document.body.classList.remove('hm')}
