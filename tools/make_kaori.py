@@ -6,6 +6,7 @@ def r(a,b):
     global s
     assert s.count(a)==1,(s.count(a),a)
     s=s.replace(a,b)
+r('<title>しょうごのアトリエ</title>','<title>しょうごのゲストルーム</title>')
 r('<head>','<head><base href="../">')
 r("'apps.top','main'","'apps.top','kaori'")
 r('/days-index-preview/" target="_blank" rel="noopener"><h1>DAYS</h1><p>小説と資料の目次</p>','/days-index-preview/kaori/" target="_blank" rel="noopener"><h1>DAYS</h1><p>第一部 名もなき月</p>')
