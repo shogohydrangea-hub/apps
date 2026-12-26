@@ -1,9 +1,15 @@
-LOOP GARDEN v3.11
+LOOP GARDEN v3.12
 ==================
 
 Files
-- loop_garden_v3_11.html : self-contained HTML music loop instrument
+- index.html (loop_garden_v3_12.html in the source zip) : self-contained HTML music loop instrument
 - COPYING.GPL-2.0 : existing licensed sample/soundfont license copy retained from v3.10 package
+
+Changes from v3.11
+- Added seven progressions that differ in motion (descending bass, bright-to-shade, two-bar chords, eight-bar cycle, two-chord vamp, mid-bar change), a global key selector, and folded categories.
+- Four near-duplicate progressions are no longer listed but still play in songs saved with them.
+- Sound pads are grouped by tabs so that one group fits an iPhone-sized screen.
+- Checked by automated Chromium playback; NOT checked by listening or on a physical iPhone.
 
 Changes from v3.10
 - Added standard-inspired melodic sequence (up/down) and suspension/resolution choices.
