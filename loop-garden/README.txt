@@ -40,7 +40,9 @@ Additions after v3.16 (2026-12-27, still shown as v3.16 so saved songs stay comp
   rhythm names say what they are (ハバネラ（タンゴ風）, レゲエ, サルサのベース). Similar choices sit next to each other.
 - More synthesized sounds hidden (still playing in saved songs): 潮のうねり, 銅鑼, どおん！, 地響き, 雷撃, 戦の大太鼓, バラライカ風, 深いチェロ,
   揺れる光, 脈動する星, 霞む波紋, ぼおおおん, 深層の波, んっ, ん〜, 二胡の嘆き.
-- 二胡風: the recorded solo violin played an octave higher with deep vibrato and slides (no erhu recording is available).
+- 二胡風: the recorded solo violin, filtered toward an erhu's balance (upper harmonics cut, a small lift near 1.5 kHz), an octave
+  higher, with vibrato around 5 Hz / 45 and slides of whole intervals. The curve and vibrato were measured from short erhu
+  clips the owner supplied; none of that audio is included.
 - Recorded one-shots and surroundings follow 高さ (and the fine pitch pad) by changing playback speed.
 - Percussive surroundings (anvil, metal, sleigh bells, hand bells, chimes, bell tree, slapstick, ratchet) moved to リズム.
 - 譜面: a four-bar piano-roll of what the focused sound plays (melody bars in mint, onsets in pink, a moving line while playing);

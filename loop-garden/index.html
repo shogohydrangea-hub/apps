@@ -466,7 +466,9 @@ const REAL={
  pipeorgan:{role:'chord',reg:0,hold:true,atk:.08,rel:.4,rv:50},
  recorder:{role:'wind',reg:12,hold:true,atk:.04,rel:.15,rv:30,slide:.05},ocarina:{role:'wind',reg:12,hold:true,atk:.05,rel:.18,rv:34,slide:.05},harmonica:{role:'wind',reg:12,hold:true,atk:.04,rel:.15,rv:24,slide:.04},
  trumpet:{role:'wind',reg:0,hold:true,atk:.04,rel:.2,rv:36,slide:.05},trombone:{role:'wind',reg:-12,hold:true,atk:.06,rel:.25,rv:36,slide:.08},
- oboe:{role:'wind',reg:0,hold:true,atk:.05,rel:.2,rv:32,slide:.05},bassoon:{role:'wind',reg:-12,hold:true,atk:.06,rel:.22,rv:30,slide:.06}
+ oboe:{role:'wind',reg:0,hold:true,atk:.05,rel:.2,rv:32,slide:.05},bassoon:{role:'wind',reg:-12,hold:true,atk:.06,rel:.22,rv:30,slide:.06},
+ // erhu-style: the solo violin filtered toward an erhu's darker, nasal balance, sliding whole intervals
+ erhuvln:{role:'bow',reg:12,hold:true,atk:.07,rel:.3,rv:42,slide:.14,slideRange:7}
 };
 // hits: [sixteenth, voice, strength]; every = plays only once per N bars; rate < 1 lowers the instrument.
 const REAL_DRUMS={
@@ -562,7 +564,7 @@ const MORE_PADS=[
  ['realRecorder','lead','🪈','リコーダー','本物の録音','folk','recorder',''],['realOcarina','lead','🏺','オカリナ','本物の録音','dream','ocarina',''],['realHarmonica','lead','🎶','ハーモニカ','本物の録音','folk','harmonica',''],
  ['realTrumpet','lead','🎺','トランペット','本物の録音','hero','trumpet',''],['realTrombone','lead','📯','トロンボーン','本物の録音','hero','trombone',''],
  ['realOboe','lead','🦆','オーボエ','本物の録音','sad','oboe',''],['realBassoon','lead','🪵','ファゴット','本物の録音','dark','bassoon',''],
- ['erhuViolin','lead','🎻','二胡風','バイオリンの録音で二胡の弾き方','sad','solovln','']
+ ['erhuViolin','lead','🎻','二胡風','バイオリンの録音を二胡の響きに','sad','erhuvln','']
 ];
 sounds.unshift(...MORE_PADS.map(([id,cat,emoji,name,sub,mood,kind,fold])=>({id,cat,emoji,name,sub,mood,harmony:'minor',kind:kind||'drum',real:true,fold:fold||undefined})));
 sounds.unshift(...REAL_PADS.map(([id,cat,emoji,name,sub,mood,kind])=>({id,cat,emoji,name,sub:sub||'本物の録音',mood,harmony:'minor',kind:kind||'drum',real:true})));
@@ -611,7 +613,7 @@ function defaultSetting(id){
  else if(k.startsWith('breath')){rv=k.endsWith('Human')?23:15;echo=20}
  else if(['triangleMetal','fingerCymbal','suspendedCymbal','crashCymbal','gong'].includes(id)){rv=24;echo=25}
  if(['harpWandering','celestaSpell','synthVibrato','synthTremolo'].includes(id)){dl=1;echo=22}
- return {speed:1,oct:0,reverb:rv,delay:dl,echo,melody:0,rhythm:0,fine:0,bend:0,vibrato:id==='erhuViolin'?42:0,vibRate:id==='erhuViolin'?5.8:5,flow:1};
+ return {speed:1,oct:0,reverb:rv,delay:dl,echo,melody:0,rhythm:0,fine:0,bend:0,vibrato:id==='erhuViolin'?45:0,vibRate:id==='erhuViolin'?5:5,flow:1};
 }
 // Upgrade untouched presets only. Keep every customized setting as the player left it.
 try{if(!localStorage.getItem('loopGardenDefaultsV3')){
@@ -1251,7 +1253,7 @@ const MOTIONS={
 const BORROWED={realGrand:['darkPiano','grandpiano'],realUprightPiano:['feltPulse','uprightpiano'],realHarpsichord:['clockPiano','harpsichord'],realOrgan:['fifthDrone','pipeorgan'],
  realConcertHarp:['harpWandering','concertharp'],realStrum:['realDanTranh','strumstick'],realPsaltery:['realFolkHarp','psaltery'],realTubular:['bellCathedral','tubular'],
  realRecorder:['realFlute','recorder'],realOcarina:['realFlute','ocarina'],realHarmonica:['realHarmon','harmonica'],realTrumpet:['realHorn','trumpet'],realTrombone:['realHorn','trombone'],
- realOboe:['realClar','oboe'],realBassoon:['realClar','bassoon'],erhuViolin:['erhuLament','solovln']};
+ realOboe:['realClar','oboe'],realBassoon:['realClar','bassoon'],erhuViolin:['erhuLament','erhuvln']};
 for(const [id,[src,kind]] of Object.entries(BORROWED)){const from=curatedPatterns[src];if(!from)continue;const shift=(REAL[kind]?.reg||0)-(REAL[from.kind]?.reg||0);curatedPatterns[id]={kind,events:from.events.map(e=>[e[0],e[1]+shift+(id==='erhuViolin'?12:0),...e.slice(2)])}}
 curatedPatterns.balalaikaColor={kind:'balalaika',events:curatedPatterns.guitarLament.events.map(e=>[...e])};
 curatedPatterns.clarinetColor={kind:'clarinet',events:curatedPatterns.desert.events.map(e=>[...e])};
@@ -2070,7 +2072,7 @@ function realNote(kind,t,f,d,velocity){
  const end=spec.hold?t+dur+spec.rel:Math.min(t+dur+spec.ring,t+buffer.duration/rate);
  // Bowed and blown lines lean into a nearby next note instead of restarting cold.
  const last=lastReal.get(kind),near=spec.slide&&last&&last.ctx===ctx&&t>=last.at&&t-last.end<.12&&t-last.end>-.3&&Math.abs(mid-last.mid)>.5&&Math.abs(mid-last.mid)<8;
- src.playbackRate.setValueAtTime(near?rate*Math.pow(2,Math.max(-2,Math.min(2,last.mid-mid))/12):rate,t);
+ src.playbackRate.setValueAtTime(near?rate*Math.pow(2,Math.max(-(spec.slideRange||2),Math.min(spec.slideRange||2,last.mid-mid))/12):rate,t);
  if(near)src.playbackRate.linearRampToValueAtTime(rate,t+Math.min(spec.slide,dur*.4));
  if(spec.slide)lastReal.set(kind,{ctx,at:t,end:t+dur,mid});
  registerPitchVoice(src,t,end);env.gain.setValueAtTime(.0001,t);
