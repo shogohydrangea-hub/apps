@@ -1254,7 +1254,7 @@ const BORROWED={realGrand:['darkPiano','grandpiano'],realUprightPiano:['feltPuls
  realConcertHarp:['harpWandering','concertharp'],realStrum:['realDanTranh','strumstick'],realPsaltery:['realFolkHarp','psaltery'],realTubular:['bellCathedral','tubular'],
  realRecorder:['realFlute','recorder'],realOcarina:['realFlute','ocarina'],realHarmonica:['realHarmon','harmonica'],realTrumpet:['realHorn','trumpet'],realTrombone:['realHorn','trombone'],
  realOboe:['realClar','oboe'],realBassoon:['realClar','bassoon'],erhuViolin:['erhuLament','erhuvln']};
-for(const [id,[src,kind]] of Object.entries(BORROWED)){const from=curatedPatterns[src];if(!from)continue;const shift=(REAL[kind]?.reg||0)-(REAL[from.kind]?.reg||0);curatedPatterns[id]={kind,events:from.events.map(e=>[e[0],e[1]+shift+(id==='erhuViolin'?12:0),...e.slice(2)])}}
+for(const [id,[src,kind]] of Object.entries(BORROWED)){const from=curatedPatterns[src];if(!from)continue;const shift=(REAL[kind]?.reg||0)-(REAL[from.kind]?.reg||0);curatedPatterns[id]={kind,events:from.events.map(e=>[e[0],e[1]+shift,...e.slice(2)])}}
 curatedPatterns.balalaikaColor={kind:'balalaika',events:curatedPatterns.guitarLament.events.map(e=>[...e])};
 curatedPatterns.clarinetColor={kind:'clarinet',events:curatedPatterns.desert.events.map(e=>[...e])};
 curatedPatterns.vibesColor={kind:'vibraphone',events:curatedPatterns.bellOmen.events.map(e=>[...e])};
