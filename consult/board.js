@@ -9,6 +9,7 @@ function save(key,val){try{if(val===null)localStorage.removeItem(key);else local
 let folded=read(FOLDS);if(!folded||typeof folded!=="object"||Array.isArray(folded))folded={};
 let secret=null,write=false,epoch=0,routeId=0,controller=new AbortController(),inactive,hiddenAt=0,toastTimer,authPending=false,posts=[];
 let listState="all",project="",order="old",lastThread=0;
+let autoTimer=null,passWatch=null,passRevision=0,seenPass="",composing=false;
 const stale=()=>new Error("処理を中断しました");
 function toast(msg){$("toast").textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").textContent="",5500)}
 function session(){return epoch}
@@ -30,8 +31,14 @@ const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),unb64=s=>Uint8Array
 async function key(pass,salt,it){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:it,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
 async function seal(pass,tok,w,g){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),it=600000;const payload=new TextEncoder().encode(JSON.stringify({token:tok,write:w}));const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await key(pass,salt,it),payload);if(g!==epoch)throw stale();if(!save(VAULT,{v:1,it,salt:b64(salt),iv:b64(iv),ct:b64(ct)}))throw Error("この端末への鍵の保存に失敗しました。")}
 async function unseal(pass){const v=read(VAULT);if(v?.v!==1||v.it!==600000)throw Error("保存した鍵を読み込めません。");const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(v.iv)},await key(pass,unb64(v.salt),v.it),unb64(v.ct));return JSON.parse(new TextDecoder().decode(pt));}
-function gate(message=""){const saved=!!read(VAULT);$("gate").hidden=false;$("setup").hidden=saved;$("unlock").hidden=!saved;$("view").hidden=true;$("tools").hidden=true;$("latest").hidden=true;$("gateMsg").textContent=message;}
-function lock(message=""){epoch++;routeId++;controller.abort();controller=new AbortController();secret=null;write=false;posts=[];lastThread=0;authPending=false;clearTimeout(inactive);$("view").replaceChildren();$("token").value=$("pass").value=$("newpass").value="";$("toast").textContent="";for(const f of [$("setup"),$("unlock")])f.querySelector("button[type=submit]").disabled=false;gate(message);}
+function gate(message=""){
+ const saved=!!read(VAULT);stopPassWatch();$("gate").hidden=false;$("setup").hidden=saved;$("unlock").hidden=!saved;$("view").hidden=true;$("tools").hidden=true;$("latest").hidden=true;
+ const management=$("keymgmt");if(management){management.hidden=!saved;management.open=false}
+ const help=$("keyhelp");if(help){help.hidden=saved;help.open=false}
+ const note=$("gate-note");if(note)note.textContent=saved?"合言葉を入れて開く":"非公開の相談を開くには、制作相談専用の鍵が必要です。";
+ $("gateMsg").textContent=message;(saved?$("pass"):$("token")).focus({preventScroll:true});if(saved)startPassWatch();
+}
+function lock(message=""){epoch++;routeId++;controller.abort();controller=new AbortController();secret=null;write=false;posts=[];lastThread=0;authPending=false;clearTimeout(inactive);stopPassWatch();passRevision++;composing=false;$("view").replaceChildren();$("token").value=$("pass").value=$("newpass").value="";$("toast").textContent="";for(const f of [$("setup"),$("unlock")])f.querySelector("button[type=submit]").disabled=false;gate(message);}
 function arm(){if(!secret||$("view").hidden)return;clearTimeout(inactive);inactive=setTimeout(()=>lock("一定時間操作がなかったため施錠しました。"),15*60*1000)}
 async function validate(tok,w,g){
  if(!/^github_pat_[A-Za-z0-9_]+$/.test(tok))throw Error("制作相談専用の fine-grained token を入力してください。");
@@ -39,10 +46,33 @@ async function validate(tok,w,g){
  try{const r=await gh();if(r.full_name!==REPO||r.private!==true)throw Error("相談リポジトリの非公開状態を確認できません。");await gh("/issues?state=all&per_page=1");if(g!==epoch)throw stale();}
  catch(e){if(g===epoch){secret=null;write=false;}throw e;}
 }
-function opened(){authPending=false;$("gate").hidden=true;$("view").hidden=false;$("tools").hidden=false;$("token").value=$("pass").value=$("newpass").value="";arm();route();}
+function opened(){authPending=false;stopPassWatch();$("gate").hidden=true;$("view").hidden=false;$("tools").hidden=false;$("token").value=$("pass").value=$("newpass").value="";arm();route();}
 $("remember").onchange=()=>{$("passrow").hidden=!$("remember").checked;$("newpass").required=$("remember").checked};
 $("setup").onsubmit=async e=>{e.preventDefault();if(authPending)return;authPending=true;const b=e.submitter||$("setup").querySelector("button[type=submit]"),g=epoch,tok=$("token").value.trim(),pass=$("newpass").value,w=$("write").checked,remember=$("remember").checked;b.disabled=true;$("gateMsg").textContent="鍵を確認中…";try{if(remember&&(pass.length<12||/^\d+$/.test(pass)))throw Error("合言葉は12文字以上で、数字だけにしないでください。");await validate(tok,w,g);if(remember)await seal(pass,tok,w,g);if(g===epoch)opened()}catch(e){if(g===epoch){secret=null;write=false;$("gateMsg").textContent=e.message}}finally{if(g===epoch){authPending=false;b.disabled=false}}};
-$("unlock").onsubmit=async e=>{e.preventDefault();if(authPending)return;authPending=true;const b=e.submitter||$("unlock").querySelector("button[type=submit]"),g=epoch;b.disabled=true;$("gateMsg").textContent="鍵を確認中…";try{let v;try{v=await unseal($("pass").value)}catch{throw Error("合言葉が違うか、保存した鍵が壊れています。")}await validate(v.token,v.write,g);if(g===epoch)opened()}catch(e){if(g===epoch)$("gateMsg").textContent=e.message}finally{if(g===epoch){authPending=false;b.disabled=false}}};
+// DAYSと同様に、入力停止・Enter・開くボタンで照合し、古い入力による解錠を防ぐ。
+function canAutoUnlock(){return !$("gate").hidden&&!$("unlock").hidden&&!composing&&$("pass").value.length>0}
+function stopPassWatch(){clearTimeout(autoTimer);clearInterval(passWatch);autoTimer=passWatch=null;seenPass=""}
+function scheduleUnlock(){clearTimeout(autoTimer);if(!canAutoUnlock()||authPending)return;autoTimer=setTimeout(()=>{if(canAutoUnlock())attemptUnlock(true)},900)}
+function passChanged(){seenPass=$("pass").value;passRevision++;if(!$("unlock").hidden)$("gateMsg").textContent="";scheduleUnlock()}
+function startPassWatch(){stopPassWatch();if($("pass").value)passChanged();passWatch=setInterval(()=>{if(canAutoUnlock()||!$("unlock").hidden){if(!composing&&$("pass").value!==seenPass)passChanged()}},250)}
+async function attemptUnlock(auto){
+ clearTimeout(autoTimer);if(authPending||!canAutoUnlock())return;
+ const g=epoch,revision=passRevision,entered=$("pass").value,b=$("unlock").querySelector("button[type=submit]");
+ const current=()=>g===epoch&&revision===passRevision&&canAutoUnlock()&&$("pass").value===entered;
+ authPending=true;b.disabled=true;$("gateMsg").textContent="開いています…";
+ try{
+  let v;try{v=await unseal(entered)}catch{if(current()){$("gateMsg").textContent=auto?"合言葉が違うか、入力の途中です。":"合言葉が違うか、保存した鍵が壊れています。";if(!auto)$("pass").select()}return}
+  if(!current())return;
+  await validate(v.token,v.write,g);
+  if(current())opened();else if(g===epoch){secret=null;write=false;$("gateMsg").textContent=""}
+ }catch(e){if(current())$("gateMsg").textContent=e.message}
+ finally{if(g===epoch){authPending=false;b.disabled=false;if(!$("gate").hidden&&!$("unlock").hidden){if($("pass").value!==seenPass)passChanged();else if(revision!==passRevision)scheduleUnlock()}}}
+}
+$("pass").addEventListener("input",passChanged);
+$("pass").addEventListener("change",()=>{if($("pass").value!==seenPass)passChanged()});
+$("pass").addEventListener("compositionstart",()=>{composing=true;passRevision++;clearTimeout(autoTimer)});
+$("pass").addEventListener("compositionend",()=>{composing=false;passChanged()});
+$("unlock").onsubmit=e=>{e.preventDefault();attemptUnlock(false)};
 $("forget").onclick=()=>{if(confirm("この端末に保存した制作相談専用の鍵を消しますか？")){save(VAULT,null);lock("保存した鍵を削除しました。")}};
 $("lock").onclick=()=>lock("施錠しました。");$("refresh").onclick=()=>route(true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(secret){if(Date.now()-hiddenAt>15*60*1000)lock("しばらく離れていたため施錠しました。");else if(Date.now()-hiddenAt>5000&&!$("view").querySelector("textarea:focus")&&!Array.from($("view").querySelectorAll("textarea")).some(x=>x.value))route(true);}});
