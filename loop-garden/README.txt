@@ -10,7 +10,9 @@ Additions after v3.16 (2026-12-27, still shown as v3.16 so saved songs stay comp
   The rolling waves (ocean drum, VCSL), crow and heavy door (Sonic Pi samples from freesound.org, via
   github.com/adafruit/Adafruit-Sound-Samples) and breaking glass (VSCO 2 CE) are real recordings, all CC0.
   Long sounds (rain, wind, leaves, sand, waves) restart every bar with an overlap so the joins are not heard.
-- Hand claps (VCSL, CC0) and two male shout pads (short cuts of Human Voice Dataset vowels, MIT, raised in pitch).
+- Rain now has three pads: 雨（さあさあ） (steady noise rain), しずく（ピチョン） (single drips in a room) and the earlier sparkling one, renamed きらめく雨.
+- Hand claps (VCSL, CC0) and three male shout pads (アッ, オッ, ヘッ; the earlier combined オッ・ヘッ pad is hidden but still plays in saved songs)
+- (was:) two male shout pads (short cuts of Human Voice Dataset vowels, MIT, raised in pitch).
 - Two eight-bar progressions in "ノれる": 下り坂 (a long minor descent) and 石畳 (a minor round of fifths).
 - Four melody shapes: 弾む8分 (driving bass), 刻む弦 (sixteenth string ostinato), 揺りかご (broken-chord lullaby),
   坂のアルペジオ (ringing arpeggio). Written for this app; no existing melody is copied.

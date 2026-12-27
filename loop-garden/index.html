@@ -471,6 +471,10 @@ const REAL_DRUMS={
  realClap:{kind:'claps',rv:16,hits:[[4,0,.9],[12,1,.95]]},
  voiceShout:{kind:'voiceshout',rv:20,every:2,hits:[[12,0,1]]},
  voiceShout2:{kind:'voiceshout',rv:22,every:4,hits:[[0,1,.85],[10,2,.75]]},
+ voiceOh:{kind:'voiceshout',rv:22,every:4,hits:[[0,1,.9]]},
+ voiceHe:{kind:'voiceshout',rv:22,every:4,hits:[[10,2,.85]]},
+ envRain2:{kind:'envrain2',rv:6,bed:true,hits:[[0,0,1]]},
+ envDrips:{kind:'envdrips',rv:8,bed:true,hits:[[0,0,1]]},
  envRain:{kind:'envrain',rv:6,bed:true,hits:[[0,0,1]]},
  envWind:{kind:'envwind',rv:6,bed:true,hits:[[0,0,1]]},
  envLeaves:{kind:'envleaves',rv:6,bed:true,hits:[[0,0,1]]},
@@ -496,8 +500,8 @@ const REAL_PADS=[
 ];
 const MORE_PADS=[
  ['realClap','drum','👏','手拍子','本物の録音','folk','',''],
- ['voiceShout','drum','🗣️','掛け声「アッ」','2小節に一度・男声','hero','','voice'],['voiceShout2','drum','📣','掛け声「オッ・ヘッ」','4小節に一度・男声','folk','','voice'],
- ['envRain','drum','🌧️','雨','合成の音','dream','','env'],['envWind','drum','🌬️','風','合成の音','dark','','env'],['envLeaves','drum','🍃','葉擦れ','合成の音','dream','','env'],
+ ['voiceShout','drum','🗣️','掛け声「アッ」','2小節に一度・男声','hero','','voice'],['voiceOh','drum','📣','掛け声「オッ」','4小節に一度・男声','folk','','voice'],['voiceHe','drum','🙌','掛け声「ヘッ」','4小節に一度・男声','folk','','voice'],['voiceShout2','drum','📣','掛け声「オッ・ヘッ」','4小節に一度・男声','folk','','voice'],
+ ['envRain2','drum','🌧️','雨（さあさあ）','合成の音','dream','','env'],['envDrips','drum','💧','しずく（ピチョン）','合成の音','dream','','env'],['envRain','drum','✨','きらめく雨','合成の音・小鳥のような粒','dream','','env'],['envWind','drum','🌬️','風','合成の音','dark','','env'],['envLeaves','drum','🍃','葉擦れ','合成の音','dream','','env'],
  ['envSand','drum','🏜️','砂','合成の音','folk','','env'],['envOcean','drum','🌊','寄せる波','本物の録音・オーシャンドラム','dream','','env'],
  ['envSteps','drum','👣','足音','合成の音','folk','','env'],['envCrow','drum','🐦‍⬛','カラス','本物の録音','dark','','env'],['envCreak','drum','🚪','扉の軋み','合成の音','dark','','env'],
  ['envDoor','drum','🚪','重い扉','本物の録音','dark','','env'],['envGlass','drum','💥','割れるガラス','本物の録音','dark','','env']
@@ -505,7 +509,7 @@ const MORE_PADS=[
 sounds.unshift(...MORE_PADS.map(([id,cat,emoji,name,sub,mood,kind,fold])=>({id,cat,emoji,name,sub,mood,harmony:'minor',kind:kind||'drum',real:true,fold:fold||undefined})));
 sounds.unshift(...REAL_PADS.map(([id,cat,emoji,name,sub,mood,kind])=>({id,cat,emoji,name,sub:sub||'本物の録音',mood,harmony:'minor',kind:kind||'drum',real:true})));
 // Synthetic look-alikes now covered by a real recording: hidden from the pads, still playable in saved songs.
-const REPLACED_PADS=new Set(['tenorSaxColor','clarinetColor','vibesColor','muteTrumpetColor',
+const REPLACED_PADS=new Set(['voiceShout2','tenorSaxColor','clarinetColor','vibesColor','muteTrumpetColor',
  // v3.14: pads that shared one timbre and differed only in melody. Their melodies are now named choices for every instrument.
  'violinArc','violinFarewell','stringOstinato','erhuPrayer','guitarElegy','guitarOstinato','harpWandering','harpVeil',
  'desert','fluteEchoes','ritualFlute','hornLament','bellOmen','clockPiano','minBass']);
