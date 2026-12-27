@@ -2599,7 +2599,7 @@ function renderPads(){renderFilters();const root=$('#pads');root.innerHTML='';ro
  reset.hidden=true;cell.dataset.sound=p.id;cell.append(b,reset);root.append(cell)}refreshVolumeBars();refreshTouched();if(focusedId&&selected.has(focusedId))focusLoop(focusedId);renderActiveChips()}
 const PAD_FOLDS=[['drum','リズム'],['bass','ベース'],['chord','伴奏'],['string','弦'],['wind','管'],['key','鍵・鐘'],['voice','声'],['env','環境音']];
 const LEAD_KINDS={wind:/flute|shaku|brass|clarinet|Trumpet|Sax|horn|reed|sax|realflute|realclar|harmon/,voice:/^vowel|voice|choir|hum|^breath|throat/i,string:/koto|shami|harp|guitar|violin|cello|erhu|bow|balalaika|sorrow|solovln|dantranh/i};
-function padKind(p){if(p.fold)return p.fold;if(p.cat!=='lead')return p.cat;const k=(curatedPatterns[p.id]?.kind||p.kind||'')+'';if(REAL[k])return /solovln|folkharp|dantranh|strumstick|psaltery|concertharp/.test(k)?'string':REAL[k].role==='wind'?'wind':'key';for(const [name,re] of Object.entries(LEAD_KINDS))if(re.test(k))return name;return 'key'}
+function padKind(p){if(p.fold)return p.fold;if(p.cat!=='lead')return p.cat;const k=(curatedPatterns[p.id]?.kind||p.kind||'')+'';if(REAL[k])return /solovln|erhuvln|folkharp|dantranh|strumstick|psaltery|concertharp/.test(k)?'string':REAL[k].role==='wind'?'wind':'key';for(const [name,re] of Object.entries(LEAD_KINDS))if(re.test(k))return name;return 'key'}
 let openPads=new Set(['drum']);try{const v=JSON.parse(localStorage.getItem('loopGardenOpenPadsV314'));if(Array.isArray(v))openPads=new Set(v.filter(k=>PAD_FOLDS.some(x=>x[0]===k)))}catch(e){}
 function setOpenPads(){try{localStorage.setItem('loopGardenOpenPadsV314',JSON.stringify([...openPads]))}catch(e){}renderPads()}
 function renderFilters(){const el=$('#moodFilters');el.innerHTML='';
