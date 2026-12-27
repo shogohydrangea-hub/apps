@@ -49,6 +49,9 @@ Additions after v3.16 (2026-12-27, still shown as v3.16 so saved songs stay comp
   melody buttons show a small contour and rhythm buttons a sixteen-step dot pattern.
 - Checked by automated Chromium playback and offline rendering; NOT checked by listening or on a physical iPhone.
 
+- 二胡 (BISA recording): new loop points per note, placed where pitch, vibrato direction and loudness match, with a
+  crossfade and the slow fade inside the loop evened out, so long notes no longer jump each time the loop restarts.
+
 Changes from v3.15
 - Registered loops can be put in a row and played through as a song. A loop remembers the progression and key it was made with.
 - WAV export writes the whole song when nothing else is selected.

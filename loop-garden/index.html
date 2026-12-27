@@ -468,7 +468,7 @@ const REAL={
  trumpet:{role:'wind',reg:0,hold:true,atk:.04,rel:.2,rv:36,slide:.05},trombone:{role:'wind',reg:-12,hold:true,atk:.06,rel:.25,rv:36,slide:.08},
  oboe:{role:'wind',reg:0,hold:true,atk:.05,rel:.2,rv:32,slide:.05},bassoon:{role:'wind',reg:-12,hold:true,atk:.06,rel:.22,rv:30,slide:.06},
  // BISA: recorded erhu, natural vibrato, with a prepared seamless sustain region.
- erhuvln:{role:'bow',reg:12,hold:true,atk:.07,rel:.24,rv:32,slide:.10,slideRange:4,loopStart:.60,loopEnd:1.60}
+ erhuvln:{role:'bow',reg:12,hold:true,atk:.07,rel:.24,rv:32,slide:.10,slideRange:4,loopStart:.60,loopEnd:1.60,loops:{69:[.47,1.355],76:[.505,1.3]}}
 };
 // hits: [sixteenth, voice, strength]; every = plays only once per N bars; rate < 1 lowers the instrument.
 const REAL_DRUMS={
@@ -2085,7 +2085,7 @@ function realNote(kind,t,f,d,velocity){
  if(spec.slide)lastReal.set(kind,{ctx,at:t,end:t+dur,mid});
  registerPitchVoice(src,t,end);env.gain.setValueAtTime(.0001,t);
  if(spec.hold){const a=Math.min(spec.atk,dur*.4);env.gain.linearRampToValueAtTime(level,t+a);env.gain.setValueAtTime(level,t+Math.max(a,dur-.03));env.gain.setTargetAtTime(.0001,t+Math.max(a,dur-.03),spec.rel/3.5);
-  src.loop=true;src.loopStart=spec.loopStart??1;src.loopEnd=Math.min(spec.loopEnd??3.2,buffer.duration-.01)}
+  src.loop=true;const lp=spec.loops?.[key];src.loopStart=lp?lp[0]:spec.loopStart??1;src.loopEnd=Math.min(lp?lp[1]:spec.loopEnd??3.2,buffer.duration-.01)}
  else{env.gain.linearRampToValueAtTime(level,t+.002);env.gain.setValueAtTime(level,t+Math.max(.01,dur*.9));env.gain.exponentialRampToValueAtTime(.0008,Math.max(end,t+dur*.9+.05))}
  src.connect(env).connect(master);src.start(t);src.stop(end+.12);
 }
