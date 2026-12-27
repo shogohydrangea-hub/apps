@@ -52,7 +52,7 @@ $("setup").onsubmit=async e=>{e.preventDefault();if(authPending)return;authPendi
 // DAYSと同様に、入力停止・Enter・開くボタンで照合し、古い入力による解錠を防ぐ。
 function canAutoUnlock(){return !$("gate").hidden&&!$("unlock").hidden&&!composing&&$("pass").value.length>0}
 function stopPassWatch(){clearTimeout(autoTimer);clearInterval(passWatch);autoTimer=passWatch=null;seenPass=""}
-function scheduleUnlock(){clearTimeout(autoTimer);if(!canAutoUnlock()||authPending)return;autoTimer=setTimeout(()=>{if(canAutoUnlock())attemptUnlock(true)},900)}
+function scheduleUnlock(){clearTimeout(autoTimer);if(!canAutoUnlock()||authPending)return;autoTimer=setTimeout(()=>{if(canAutoUnlock())attemptUnlock(true)},300)}
 function passChanged(){seenPass=$("pass").value;passRevision++;if(!$("unlock").hidden)$("gateMsg").textContent="";scheduleUnlock()}
 function startPassWatch(){stopPassWatch();if($("pass").value)passChanged();passWatch=setInterval(()=>{if(canAutoUnlock()||!$("unlock").hidden){if(!composing&&$("pass").value!==seenPass)passChanged()}},250)}
 async function attemptUnlock(auto){
