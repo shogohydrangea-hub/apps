@@ -26,6 +26,15 @@ Additions after v3.16 (2026-12-27, still shown as v3.16 so saved songs stay comp
   the synthesized hand clap, 彼方の呼声, the short 風音 and the long 声の breaths. The long 風音 moved to 環境音.
 - 旋律 (which pitches) and リズム (when) are shown in two coloured boxes.
 - 軍隊の小太鼓: a rope-tension snare (VCSL, CC0) playing a march with drags.
+- Recorded instruments (VCSL / VSCO 2 CE, CC0): grand piano, upright piano, harpsichord, pipe organ (Ivy Audio, via VCSL),
+  concert harp, strumstick, psaltery, tubular bells, recorder, ocarina, harmonica, trumpet, trombone, oboe, bassoon;
+  darbuka, shaker, tambourine, triangle, cymbal, slit drum, flexatone, timpani. Several libraries label notes an octave
+  low; each set was checked by pitch detection and shifted where needed.
+- Hidden (still playing in saved songs) because a recording now covers them: 黒曜のピアノ, 機械のピアノ, 遠い地平, 深海の鼓動,
+  黄昏の鐘, 遠き角笛 (山のホルン already covers it), the synthesized ダラブッカ and シェイカー.
+- The classic kit pads (王道ビート, 疾走ビート, ハイハット, 民族太鼓, 三拍の影, 行進リズム, single kick/snare/rim, 儀式の鼓動) now
+  play recorded drums (Sonic Pi samples, CC0; rim from VCSL) once loaded. Saved songs using them sound different.
+- 調整 now comes before マイループ in the tab row; the mood picker is wider.
 - Checked by automated Chromium playback and offline rendering; NOT checked by listening or on a physical iPhone.
 
 Changes from v3.15
