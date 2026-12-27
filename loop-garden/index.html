@@ -468,7 +468,7 @@ const REAL={
  trumpet:{role:'wind',reg:0,hold:true,atk:.04,rel:.2,rv:36,slide:.05},trombone:{role:'wind',reg:-12,hold:true,atk:.06,rel:.25,rv:36,slide:.08},
  oboe:{role:'wind',reg:0,hold:true,atk:.05,rel:.2,rv:32,slide:.05},bassoon:{role:'wind',reg:-12,hold:true,atk:.06,rel:.22,rv:30,slide:.06},
  // BISA: recorded erhu, natural vibrato, with a prepared seamless sustain region.
- erhuvln:{role:'bow',reg:12,hold:true,atk:.045,rel:.24,rv:32,slide:.10,slideRange:4,loopStart:.60,loopEnd:1.60}
+ erhuvln:{role:'bow',reg:12,hold:true,atk:.07,rel:.24,rv:32,slide:.10,slideRange:4,loopStart:.60,loopEnd:1.60}
 };
 // hits: [sixteenth, voice, strength]; every = plays only once per N bars; rate < 1 lowers the instrument.
 const REAL_DRUMS={
@@ -625,6 +625,12 @@ try{if(!localStorage.getItem('loopGardenDefaultsV3')){
 try{if(!localStorage.getItem('loopGardenFlowV315')){
  for(const [id,c] of Object.entries(settings))if(c&&!id.startsWith('combo:')&&!id.startsWith('clip:'))c.flow=1;
  localStorage.setItem('loopGardenFlowV315','yes');localStorage.setItem('loopGardenSettingsV20',JSON.stringify(settings));
+}}catch(e){}
+// The recorded vibrato replaces the former artificial default, not a user's custom expression.
+try{if(!localStorage.getItem('loopGardenErhuBisaV318')){
+ const old=settings.erhuViolin;
+ if(old&&old.vibrato===45&&old.vibRate===5&&old.speed===1&&old.oct===0&&old.reverb===42&&old.delay===0&&old.echo===25&&old.melody===0&&old.rhythm===0&&(old.fine||0)===0&&(old.bend||0)===0){old.vibrato=0;old.reverb=32;}
+ localStorage.setItem('loopGardenErhuBisaV318','yes');localStorage.setItem('loopGardenSettingsV20',JSON.stringify(settings));
 }}catch(e){}
 function setting(id){return settings[id]||(settings[id]=defaultSetting(id))}
 // An instrument is untouched while its sliders, melody and rhythm all sit where it started.
