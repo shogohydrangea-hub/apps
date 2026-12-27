@@ -1,0 +1,5 @@
+この場所の録音は、0 A.D. の効果音（Copyright (C) 2009 Wildfire Games）。
+https://github.com/0ad/0ad の binaries/data/mods/public/audio から取った。
+作者：Wildfire Games  http://www.wildfiregames.com/
+条件：Creative Commons Attribution-Share Alike 3.0  http://creativecommons.org/licenses/by-sa/3.0/
+これを重ねて作った音（sounds.js の shout、charge、melee、swish0〜4）も、同じ条件（CC BY-SA 3.0）で公開する。
