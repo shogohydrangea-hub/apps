@@ -17,6 +17,14 @@ Additions after v3.16 (2026-12-27, still shown as v3.16 so saved songs stay comp
 - Four melody shapes: 弾む8分 (driving bass), 刻む弦 (sixteenth string ostinato), 揺りかご (broken-chord lullaby),
   坂のアルペジオ (ringing arpeggio). Written for this app; no existing melody is copied.
 - A second sample song, 「海峡の酒場」.
+- More surroundings, all real CC0 recordings: anvil, metal hits, chain, sleigh bells, church bell, hand bells, wind chimes,
+  bell tree, scraped gong, bowed cymbal, haunted hum, glass hum, dark wind, swoosh, boom, slapstick, ratchet, toy whistle,
+  hand siren, bubbles (VCSL, VSCO 2 CE, Sonic Pi samples).
+- 男声（歌）: a sung male voice playable at any pitch (Human Voice Dataset notes D2-A4, MIT; sustain loops added).
+  遠い合唱: a short choir chord (Sonic Pi, CC0) played every four bars at a fixed pitch.
+- The four vowel pads are now plain synthesized voices, labelled 合成の声. Hidden but still playing in saved songs:
+  the synthesized hand clap, 彼方の呼声, the short 風音 and the long 声の breaths. The long 風音 moved to 環境音.
+- 旋律 (which pitches) and リズム (when) are shown in two coloured boxes.
 - Checked by automated Chromium playback and offline rendering; NOT checked by listening or on a physical iPhone.
 
 Changes from v3.15
