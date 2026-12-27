@@ -35,6 +35,16 @@ Additions after v3.16 (2026-12-27, still shown as v3.16 so saved songs stay comp
 - The classic kit pads (王道ビート, 疾走ビート, ハイハット, 民族太鼓, 三拍の影, 行進リズム, single kick/snare/rim, 儀式の鼓動) now
   play recorded drums (Sonic Pi samples, CC0; rim from VCSL) once loaded. Saved songs using them sound different.
 - 調整 now comes before マイループ in the tab row; the mood picker is wider.
+- Plain names: pads are named after the instrument (e.g. 王道ビート -> ドラム（8ビート）, 竹林の雨 -> 尺八); the subtitle says
+  本物の録音, 音色集 (TimGM6mb) or 合成. Borrowed melodies are named after their instrument, movement shapes describe the movement,
+  rhythm names say what they are (ハバネラ（タンゴ風）, レゲエ, サルサのベース). Similar choices sit next to each other.
+- More synthesized sounds hidden (still playing in saved songs): 潮のうねり, 銅鑼, どおん！, 地響き, 雷撃, 戦の大太鼓, バラライカ風, 深いチェロ,
+  揺れる光, 脈動する星, 霞む波紋, ぼおおおん, 深層の波, んっ, ん〜, 二胡の嘆き.
+- 二胡風: the recorded solo violin played an octave higher with deep vibrato and slides (no erhu recording is available).
+- Recorded one-shots and surroundings follow 高さ (and the fine pitch pad) by changing playback speed.
+- Percussive surroundings (anvil, metal, sleigh bells, hand bells, chimes, bell tree, slapstick, ratchet) moved to リズム.
+- 譜面: a four-bar piano-roll of what the focused sound plays (melody bars in mint, onsets in pink, a moving line while playing);
+  melody buttons show a small contour and rhythm buttons a sixteen-step dot pattern.
 - Checked by automated Chromium playback and offline rendering; NOT checked by listening or on a physical iPhone.
 
 Changes from v3.15
