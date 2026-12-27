@@ -25,6 +25,7 @@ Additions after v3.16 (2026-12-27, still shown as v3.16 so saved songs stay comp
 - The four vowel pads are now plain synthesized voices, labelled 合成の声. Hidden but still playing in saved songs:
   the synthesized hand clap, 彼方の呼声, the short 風音 and the long 声の breaths. The long 風音 moved to 環境音.
 - 旋律 (which pitches) and リズム (when) are shown in two coloured boxes.
+- 軍隊の小太鼓: a rope-tension snare (VCSL, CC0) playing a march with drags.
 - Checked by automated Chromium playback and offline rendering; NOT checked by listening or on a physical iPhone.
 
 Changes from v3.15
