@@ -19,3 +19,9 @@ The transparent images use cropped orthographic renders of the CC0 models (not t
 - [License](https://polyhaven.com/license).
 
 Parasol pieces, building geometry, fountain, gazebo and game overlay are original Canvas artwork. Hedge and flower beds are composed from the photo-derived plant assets.
+
+## Terrace
+Unsplash photographs, cropped and graded for this game, under https://unsplash.com/license
+- https://unsplash.com/photos/NcG1QDFJHP8 (tea.webp)
+- https://unsplash.com/photos/vH10cNqrhJg (roses.webp)
+- garden.mp3 — original generated bird and breeze ambience, Sound.
