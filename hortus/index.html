@@ -157,7 +157,7 @@ function arrive(p){
  clearTimeout(cpuTimer);setTimeout(()=>{if(arrival===event&&event.g.winner===null)sound(2)},delay+380);
  setTimeout(()=>{if(arrival!==event||game!==event.g)return;arrival=null;update();if(game.winner!==null)showResult();else scheduleCPU()},event.quiet?1500:delay+(game.winner!==null?920:2730))
 }
-function teaTable(c,p,k,time,festive){
+function teaTable(c,p,k,time,festive,layers){
  const d=game.board.allCells[p.pos],size=festive?1.08:.82;
  const {sc,nx,ny}=sideGeometry(game.board,p.goal);
  const offset=(sc.x-d.x)*nx+(sc.y-d.y)*ny+(game.board.shape==='square'?.55:.66);
@@ -167,17 +167,24 @@ function teaTable(c,p,k,time,festive){
   const light=c.createRadialGradient(0,0,0,0,0,size*.78);light.addColorStop(0,'#fff3bbea');light.addColorStop(1,'#ffe19c00');ellipse(c,0,0,size,size,light)
  }
  c.scale(k,k);ellipse(c,size*.05,size*.07,size*.46,size*.39,'#26190c48');
+ c.restore();
+ const queue=(depth,paint)=>layers.push({y:depth,paint:()=>{
+  c.save();c.translate(x,y);c.scale(k,k);paint();c.restore()
+ }});
  if(festive){
   for(const sign of [-1,1])for(let j=-2;j<=2;j++){
    const v=sign*(.66-.033*j*j),u=j*.174;
    const bx=-ny*v+nx*u,by=nx*v+ny*u;
+   queue(y+by*k+.11,()=>{
    bloom(c,p.id,bx,by,.43,j*1.7+sign,true);
    for(let m=0;m<3;m++){
     const a=j*2.4+m*2.09;
     bloom(c,m===0?3:p.id,bx+.105*Math.cos(a),by+.098*Math.sin(a),.142+.04*rnd(j+7*m),a)
    }
+   })
   }
  }
+ queue(y+.10,()=>{
  sprite(c,'teatime',0,0,size,size*.925);
  if(festive)for(let j=0;j<20;j++){
   const a=2.4*j+time*.28,r=size*(.49+.15*rnd(j)),w=size*(.065+.044*rnd(j+6));
@@ -187,13 +194,15 @@ function teaTable(c,p,k,time,festive){
   const f=(time*.65+i/9)%1;c.globalAlpha=.35*(1-f);
   ellipse(c,size*((i%2?.20:-.20)+Math.sin(f*4+i)*.018),size*(-.045-f*.22),size*.014,size*.032,'#fff')
  }
- c.restore()
+ })
 }
 function teaSeats(p){
  const {sc,nx,ny}=sideGeometry(game.board,p.goal),d=game.board.allCells[p.pos];
  const offset=(sc.x-d.x)*nx+(sc.y-d.y)*ny+(game.board.shape==='square'?.55:.66);
  const center={x:d.x+nx*offset,y:d.y+ny*offset},seats=[],{w,h}=layout.bounds;
- const room=(x,y)=>Math.abs(x)<w/2-.45&&Math.abs(y)<h/2-.46;
+ const half=game.board.N*(game.board.shape==='square'?.5:1);
+ const edgeY=game.board.shape==='square'?half:half*Math.sqrt(3)/2;
+ const room=(x,y)=>Math.abs(x)<half+.91&&Math.abs(y)<edgeY+.90;
  for(const [a,b] of [[0,.86],[-.91,.15],[.91,.15],[-1.72,.04],[1.72,.04],[-.76,.84],[.76,.84],[-.87,-.46],[.87,-.46],[-1.68,-.58],[1.68,-.58],[-2.49,.14],[2.49,.14],[-3.26,.14],[3.26,.14],[-4,.14],[4,.14]]){
   if(seats.length===5)break;
   const x=center.x+nx*b-ny*a,y=center.y+ny*b+nx*a;
@@ -203,41 +212,36 @@ function teaSeats(p){
  }
  return {center,seats,nx,ny}
 }
-function visitors(c,p,elapsed){
+function visitors(c,p,elapsed,layers){
+ if(elapsed<0)return;
  const {center,seats,nx,ny}=teaSeats(p);
  const colors=['#618668','#39beb7','#62334a','#747989'];
  const speed=(game.board.shape==='hex'?Math.sqrt(3)/3:1)/1.215;
- if(!game.entrance)game.entrance=seats.map(v=>v.length/speed);
- seats.forEach(({x,y,length},i)=>{
-  const time=Math.max(0,elapsed-i*.42),duration=game.entrance[i]||length/speed;
-  const left=length*Math.max(0,1-time/duration),t=time-duration;
-  if(left>0)requestDraw();
-  c.save();c.translate(x+nx*left,y+ny*left);
+ if(!game.entrance)game.entrance=seats;
+ game.entrance.forEach(({x,y,length},i)=>{
   if(i===0){
-   const bow=t>0&&t<.9?Math.sin(t*Math.PI/.9):0;
-   const pour=Math.min(1,Math.max(0,(t-.9)*3),Math.max(0,(3.7-t)*3));
-   const back=Math.min(1,Math.max(0,(t-3.7)*2));
-   if(t<4.3)requestDraw();
-   if(t>=.9&&!game.served){game.served=true;if((game.quiet||t<2)&&$('setup').hidden)sound(2)}
-   const dx=center.x-x,dy=center.y-y,n=Math.hypot(dx,dy);
-   const lean=.17*pour+.08*bow-.09*back;
-   c.translate(dx/n*lean,dy/n*lean);
-   ellipse(c,.055,.27,.3,.115,'#25170755');
-   const step=left>0?Math.sin(time*Math.PI/.405):0;
-   c.translate(0,.35-.023*Math.abs(step));c.scale(dx<0?-1:1,1-.14*bow-.06*pour);
-   c.rotate(.036*step+.075*pour);
-   sprite(c,'butler',.095,-.36,.77,.77)
-  }else{
-   c.rotate(left>0?.045*Math.sin(time*Math.PI/.405):0);
-   drawPawn(c,{id:9+i,color:colors[i-1],symbol:'',gait:left>0?Math.sin(time*Math.PI/.405):0},false,{x:0,y:0})
+   const alpha=Math.min(1,elapsed/.78);
+   if(alpha<1)requestDraw();
+   if(elapsed>=1.15&&!game.served){
+    game.served=true;if((game.quiet||elapsed<2.5)&&$('setup').hidden)sound(2)
+   }
+   layers.push({y,paint:()=>{
+    c.save();c.globalAlpha=alpha;c.translate(x,y);
+    ellipse(c,.055,.27,.3,.115,'#25170755');
+    c.scale(center.x<x?-1:1,1);
+    sprite(c,'butler',.095,-.01,.77,.77);c.restore()
+   }});
+   return
   }
-  c.restore()
+  const time=Math.max(0,elapsed-i*.42),left=Math.max(0,length-time*speed);
+  if(left>0)requestDraw();
+  drawPawn(c,{id:9+i,color:colors[i-1],symbol:'',gait:left>0?Math.sin(time*Math.PI/.405):0},false,{x:x+nx*left,y:y+ny*left},layers)
  })
 }
-function reveal(c){
+function reveal(c,layers){
  const p=game.players[arrival.id],u=arrival.quiet?2.1:(performance.now()-arrival.time)/1000;
  if(u<arrival.delay/1000)requestDraw();
- else{const k=Math.min(1,(u-arrival.delay/1000)/.79);teaTable(c,p,1-(1-k)**3,u,true)}
+ else{const k=Math.min(1,(u-arrival.delay/1000)/.79);teaTable(c,p,1-(1-k)**3,u,true,layers)}
  if(!arrival.quiet)requestDraw()
 }
 const music=new Audio();music.loop=true;music.preload='none';
@@ -670,7 +674,7 @@ function hedge(c,e,owner,g,preview=false){
  }
  const mx=e.x,my=e.y;ellipse(c,mx+.015,my+.052,.061,.029,'#352c2470');ellipse(c,mx,my+.03,.053,.040,'#fff1d2');ellipse(c,mx,my+.027,.040,.032,base);
 }
-function drawGoal(c,p){
+function drawGoal(c,p,layers){
  const g=game,{sc,nx,ny,tx,ty,outer}=sideGeometry(g.board,p.goal);
  const active=!p.finished&&g.winner===null&&p.id===(walking()?stroll.id:g.turn);
  const age=arrival?.id===p.id&&!arrival.quiet?(performance.now()-arrival.time-arrival.delay)/1000:3;
@@ -702,7 +706,7 @@ function drawGoal(c,p){
  }
  if(p.finished){
   if(arrival?.id===p.id)return;
-  teaTable(c,p,1,2,game.winner!==null);
+  teaTable(c,p,1,2,game.winner!==null,layers);
   return;
  }
  ellipse(c,outer.x,outer.y,.33,.27,'#9ea68470');ellipse(c,outer.x,outer.y,.275,.217,'#e8e0c4');ellipse(c,outer.x,outer.y,.208,.168,p.color);ellipse(c,outer.x,outer.y,.165,.13,'#faf1db');c.fillStyle=p.id===3?'#725834':p.color;c.font='bold .20px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(p.symbol,outer.x,outer.y+.005)
@@ -811,10 +815,10 @@ function requestDraw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw()
 function draw(){
  if(!game||!calcLayout())return;if(baseDirty||baseCanvas.width!==layout.w||baseCanvas.height!==layout.h)drawBase();
  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(baseCanvas,0,0);world(ctx,game.board);const p=actor();
- for(const q of game.players)drawGoal(ctx,q);
+ const layers=[];
+ for(const q of game.players)drawGoal(ctx,q,layers);
  if(!stroll&&showPath&&!p.finished){const ids=shortest(game,p,-1,-1,p.pos,true);for(let j=1;j<ids.length;j++){const a=game.board.allCells[ids[j-1]],b=game.board.allCells[ids[j]];line(ctx,a,b,'#f9f8dcb9',.083);line(ctx,a,b,p.color,.033)}}
  if(!stroll&&!arrival&&p.type==='human'&&game.winner===null&&mode!=='hedge'&&!p.finished){for(const id of walkOptions(game,p)){const t=game.board.allCells[id];poly(ctx,shrink(t,.88),'#e3f3acc7','#54814f',.035);ellipse(ctx,t.x,t.y,.073,.073,'#527e40');ellipse(ctx,t.x-.014,t.y-.014,.024,.024,'#f7ffe5b5')}}
- const layers=[];
  for(const [id,owner] of game.hedges){
   const wall=game.board.walls[id];
   if(Math.abs(wall.a.y-wall.b.y)<.001)layers.push({y:wall.y,paint:()=>hedge(ctx,wall,owner,game)});
@@ -833,12 +837,12 @@ function draw(){
   if(q.finished&&game.players.some(v=>v!==q&&v.pos===q.pos)){const d=game.board.allCells[q.pos],{nx,ny}=sideGeometry(game.board,q.goal);seat={x:d.x+nx*.57,y:d.y+ny*.57}}
   drawPawn(ctx,q,!stroll&&!q.finished&&q.id===p.id&&game.winner===null,seat,layers)
  }
- layers.sort((a,b)=>a.y-b.y).forEach(layer=>layer.paint());
- if(arrival)reveal(ctx);
+ if(arrival)reveal(ctx,layers);
  if(game.winner!==null&&game.winner!==-1&&game.last){
   const winner=game.players[game.last.player];
-  visitors(ctx,winner,game.quiet?100:(performance.now()-game.partyAt)/1000)
+  visitors(ctx,winner,game.quiet?100:(performance.now()-game.partyAt)/1000,layers)
  }
+ layers.sort((a,b)=>a.y-b.y).forEach(layer=>layer.paint());
  if(gesture?.moved&&gesture.kind==='pawn'&&dragTo){ctx.save();ctx.globalAlpha=.7;line(ctx,game.board.allCells[p.pos],dragTo,p.color,.034);ellipse(ctx,dragTo.x,dragTo.y,.11,.11,p.color);ctx.restore();if(gesture.target!==undefined&&gesture.target!==null){const t=game.board.allCells[gesture.target];poly(ctx,shrink(t,.93),null,'#f7ffdc',.045)}}
 }
 new ResizeObserver(()=>{baseDirty=true;requestDraw()}).observe($('boardWrap'));
