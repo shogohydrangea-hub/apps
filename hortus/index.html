@@ -82,6 +82,10 @@ body.victory .winner button{min-height:38px}
 .bottom .status{gap:2px}.bottom .status small{max-width:45%}
 .confirmation button{padding:3px;font-size:12px}
 @media(min-width:760px) and (min-aspect-ratio:1/1){.bottom{grid-template-columns:1fr}#pad{grid-area:4/1;justify-self:end}}
+.players .player b,.seat span{font-family:Georgia,serif}
+.players small:empty{display:none}
+#pad{font:22px Georgia,serif;color:#946d2c}
+@media(max-width:440px){.players.dense .sprig{display:none}.players.dense .player b{font-size:9px}.seat{display:grid;grid-template-columns:18px 1fr}.seat select{grid-column:1/-1;width:100%;max-width:none}.seat span{font-size:11px}}
 </style></head>
 <body>
 <div class="app">
@@ -99,7 +103,7 @@ body.victory .winner button{min-height:38px}
 <div class="section"><span class="section-label">プレイヤー</span><div id="seatSetup" class="seats"></div><p class="setup-note">人間1人から遊べます。CPUの強さは弱・中・強。</p></div>
 <label style="display:block;margin-top:10px;font-size:13px"><input id="pruning" type="checkbox"> 生垣の剪定を許可する（各自2回）</label></div><div class="footer"><button class="primary launch" id="start">庭園を開く</button><button class="rule-btn" id="setupHelp">遊び方</button></div></div></div>
 <div id="rules" class="veil" hidden><div class="dialog rules"><h2>庭園の小径</h2><p>一手につき、歩くか、生垣を植えるかを選びます。すべての人のゴールへの道を残しながら、目的の庭園を目指しましょう。</p><ul><li>日傘を移動先へドラッグ、または明るい石畳をタップ。右下の方位磁針でも移動できます。駒は辺を共有する石畳へ移動。隣の駒とは生垣を越えずにすれ違えます。四角盤は真後ろへ。盤端・生垣・障害物・別の駒で進めないときだけ相手の左右へ。三角マスは相手の残り2辺から出られる空きマスへ。連続では越せません。</li><li>下の苗を境目へドラッグすれば一手で配置。境目を直接タップしてプレビューし、同じ場所をもう一度タップしても配置できます。生垣は一直線に2辺分です。中央にしたい交点から少し植える方向にずらして選びます。折り曲げ・重なり・交差はできません。すべての未到達の駒にゴールまでの道が残る場所のみ有効です。</li><li>剪定を有効にした場合のみ、自分の生垣は1対局につき2回まで剪定できます。1手使いますが、植えられる生垣を1つ回収します。</li><li>自分の日傘と同じ色・紋様の目的地を目指します。到達したマスでお茶会が始まります。個人戦は最初に到達した人が勝ち、チーム戦は全員の到達で勝ちです。</li><li>チーム戦で到達した人も、残った生垣で仲間を助けられます。</li></ul><button id="closeRules" class="primary rule-btn">閉じる</button></div></div>
-<div id="garland" hidden aria-hidden="true"></div><div id="result" class="veil" hidden><div class="dialog winner"><div class="flower">✿</div><h2 id="winnerText"></h2><p id="winnerDetail"></p><button id="viewGarden" class="primary">お茶会を眺める</button><button id="again">もう一度遊ぶ</button><button id="newGame">別の庭園を作る</button></div></div><div class="toast" id="toast"></div>
+<div id="garland" hidden aria-hidden="true"></div><div id="result" class="veil" hidden><div class="dialog winner"><div class="flower">✿</div><h2 id="winnerText"></h2><p id="winnerDetail"></p><button id="viewGarden" class="primary">お茶会を眺める</button><button id="again">もう一度遊ぶ</button><button id="newGame">別の庭園を訪れる</button></div></div><div class="toast" id="toast"></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -161,7 +165,7 @@ function teaTable(c,p,k,time,festive,layers){
  const d=game.board.allCells[p.pos],size=festive?1.08:.82;
  const {sc,nx,ny}=sideGeometry(game.board,p.goal);
  const offset=(sc.x-d.x)*nx+(sc.y-d.y)*ny+(game.board.shape==='square'?.55:.66);
- const x=d.x+nx*offset,y=d.y+ny*offset;
+ const {x,y}=festive&&partySide(p.goal)?teaCenter(p):{x:d.x+nx*offset,y:d.y+ny*offset};
  c.save();c.translate(x,y);
  if(festive){
   const light=c.createRadialGradient(0,0,0,0,0,size*.78);light.addColorStop(0,'#fff3bbea');light.addColorStop(1,'#ffe19c00');ellipse(c,0,0,size,size,light)
@@ -196,17 +200,17 @@ function teaTable(c,p,k,time,festive,layers){
  }
  })
 }
+function teaCenter(p){
+ const {sc,nx,ny,tx,ty}=sideGeometry(game.board,p.goal),d=game.board.allCells[p.pos];
+ const limit=Math.max(0,game.board.sideEdges[p.goal].length/2-1.25);
+ const t=Math.max(-limit,Math.min(limit,d.x*tx+d.y*ty));
+ return {x:sc.x+nx*1.06+tx*t,y:sc.y+ny*1.06+ty*t}
+}
 function teaSeats(p){
- const {sc,nx,ny}=sideGeometry(game.board,p.goal),d=game.board.allCells[p.pos];
- const offset=(sc.x-d.x)*nx+(sc.y-d.y)*ny+(game.board.shape==='square'?.55:.66);
- const center={x:d.x+nx*offset,y:d.y+ny*offset},seats=[],{w,h}=layout.bounds;
- const half=game.board.N*(game.board.shape==='square'?.5:1);
- const edgeY=game.board.shape==='square'?half:half*Math.sqrt(3)/2;
- const room=(x,y)=>Math.abs(x)<half+.91&&Math.abs(y)<edgeY+.90;
- for(const [a,b] of [[0,.86],[-.91,.15],[.91,.15],[-1.72,.04],[1.72,.04],[-.76,.84],[.76,.84],[-.87,-.46],[.87,-.46],[-1.68,-.58],[1.68,-.58],[-2.49,.14],[2.49,.14],[-3.26,.14],[3.26,.14],[-4,.14],[4,.14]]){
-  if(seats.length===5)break;
+ const {nx,ny}=sideGeometry(game.board,p.goal);
+ const center=teaCenter(p),seats=[],{w,h}=layout.bounds;
+ for(const [a,b] of [[-.38,.96],[-1.32,-.11],[-1.14,.65],[.53,.89],[1.26,.09]]){
   const x=center.x+nx*b-ny*a,y=center.y+ny*b+nx*a;
-  if(!room(x,y)||seats.some(v=>Math.hypot(x-v.x,y-v.y)<.67))continue;
   const length=Math.min(Math.abs(nx)>.001?(w/2+.53-Math.sign(nx)*x)/Math.abs(nx):Infinity,Math.abs(ny)>.001?(h/2+.53-Math.sign(ny)*y)/Math.abs(ny):Infinity);
   seats.push({x,y,length})
  }
@@ -265,6 +269,7 @@ function playGarden(){if(ac){if(!audible||document.hidden)ac.suspend();else ac.r
 for(const b of document.querySelectorAll('.sound'))b.onclick=()=>{audible=!audible;if(audible)prime();try{localStorage.hortusSound=audible?'on':'off'}catch{}audioUI();playGarden()};
 document.addEventListener('click',e=>{if(!started&&!e.target.closest('.sound'))playGarden()});
 document.addEventListener('visibilitychange',()=>{if(started)playGarden()});audioUI();
+const names=['Rose','Alice','Charlotte','Blanche','Violet','Amber'],kana=['ローズ','アリス','シャーロット','ブランシュ','ヴァイオレット','アンバー'];
 const COLORS=['#c95758','#3b83b6','#c49b25','#fff6df','#8c64b3','#d28542'],TEAMCOLORS=['#c95758','#3b83a8','#c49b25'],SYMBOLS=['●','◆','✚','▲','✿','■'];
 const config={n:2,shape:'square',preferred:'square',pruning:false,map:'open',size:'normal',walls:'normal',teams:'solo',seats:['human','normal','normal','normal','normal','normal']};
 const descriptions={open:'余白のある、自由な庭園。',pond:'中央の池を回り込む庭園。',beds:'点在する花壇の間を抜ける庭園。',terrace:'角を庭木で覆った、変形庭園。'};
@@ -576,11 +581,13 @@ function drawPondSurface(c,b){
  c.restore();
 }
 function world(ctx,b){const {scale,ox,oy}=layout;ctx.setTransform(scale,0,0,scale,ox,oy)}
+function partyOpen(){return game.winner!==null&&game.winner>=0&&(!arrival||arrival.quiet||performance.now()>=arrival.time+arrival.delay)}
+function partySide(i){return partyOpen()&&game.players[game.last.player].goal===i}
 function calcLayout(){
  const rect=$('boardWrap').getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;baseDirty=true}
  if(!game||w<5||h<5)return false;
- const pts=game.board.allCells.flatMap(c=>c.vs),minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y)),margin=1.37;
- const scale=Math.min(w/(maxX-minX+margin*2),h/(maxY-minY+margin*2));layout={scale,ox:w/2,oy:h/2,w,h,dpr,bounds:{x:-w/(2*scale),y:-h/(2*scale),w:w/scale,h:h/scale}};
+ const pts=game.board.allCells.flatMap(c=>c.vs),minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y)),margin=partyOpen()?2.65:1.37;
+ const scale=Math.min(w/(maxX-minX+margin*2),h/(maxY-minY+margin*2));if(layout?.scale!==scale)baseDirty=true;layout={scale,ox:w/2,oy:h/2,w,h,dpr,bounds:{x:-w/(2*scale),y:-h/(2*scale),w:w/scale,h:h/scale}};
  return true;
 }
 function sideGeometry(board,i){let sc=board.sideCenters[i],norm=Math.hypot(sc.x,sc.y);const nx=sc.x/norm,ny=sc.y/norm;return {sc,nx,ny,tx:-ny,ty:nx,outer:{x:sc.x+nx*.75,y:sc.y+ny*.75}}}
@@ -591,6 +598,7 @@ function drawBase(){
  
  // Broad pale paths and tiny beds tie side gardens together.
  for(let i=0;i<b.sideCenters.length;i++){const {sc,nx,ny,tx,ty,outer}=sideGeometry(b,i),goal=game.players.find(p=>p.goal===i),start=game.players.find(p=>p.side===i);
+  if(partySide(i))continue;
   if(goal||start){line(c,{x:sc.x+nx*.02,y:sc.y+ny*.02},{x:outer.x,y:outer.y},'#a8ad82',.78);line(c,{x:sc.x+nx*.02,y:sc.y+ny*.02},{x:outer.x,y:outer.y},'#c6bda2',.67);
    ellipse(c,outer.x+.05,outer.y+.06,.60,.50,'#30512f37');ellipse(c,outer.x,outer.y,.56,.49,'#c0b798');ellipse(c,outer.x,outer.y,.51,.43,'#e9dec0');if(ready('paving')){c.save();c.beginPath();c.ellipse(outer.x,outer.y,.53,.45,0,0,6.284);c.clip();c.drawImage(textures.paving,outer.x-.61,outer.y-.6,1.22,1.22);c.restore()}for(let j=0;j<12;j++){let a=j*Math.PI/6;line(c,{x:outer.x+Math.cos(a)*.45,y:outer.y+Math.sin(a)*.38},{x:outer.x+Math.cos(a)*.55,y:outer.y+Math.sin(a)*.48},'#9f9b7a72',.016)}
    if(!sprite(c,'planter',outer.x+tx*.58,outer.y+ty*.58,.51,.55,i*1.4))flowerbed(c,outer.x+tx*.58,outer.y+ty*.58,.29,31+i*2);flowerbed(c,outer.x-tx*.58,outer.y-ty*.58,.29,42+i*2);
@@ -616,7 +624,7 @@ function drawBase(){
   tree(c,x,y,1.28,80+i*7);tree(c,x+nx*.55+tx*.49,y+ny*.55+ty*.49,1.05,19+i*7);flowerbed(c,x*.94+tx*.27,y*.94+ty*.27,.25,90+i*7);
  }
  // Small flower borders between entrances; a blend of ground-cover and leafy plants.
- for(let i=0;i<b.sideCenters.length;i++){const {sc,nx,ny,tx,ty}=sideGeometry(b,i);const edgeLength=b.sideEdges[i].length;
+ for(let i=0;i<b.sideCenters.length;i++){const {sc,nx,ny,tx,ty}=sideGeometry(b,i);if(partySide(i))continue;const edgeLength=b.sideEdges[i].length;
   for(const k of [-1,1])for(let j=0;j<Math.max(1,Math.floor(edgeLength/2)-1);j++){const t=k*(1.12+j*.53),px=sc.x+nx*.38+tx*t,py=sc.y+ny*.38+ty*t;flowerbed(c,px,py,.21,42+i*31+j*5+k)}
  }
  baseDirty=false;
@@ -689,7 +697,12 @@ function drawGoal(c,p,layers){
   }
   for(let j=0;j<7;j++){
    const z=e.id*29+j,u=(j-3)*.144,v=(rnd(z)-.5)*.104;
-   const bx=x+tx*u+nx*v,by=y+ty*u+ny*v;
+   let bx=x+tx*u+nx*v,by=y+ty*u+ny*v;
+   if(full&&partySide(p.goal)){
+    const d=g.board.allCells[p.pos],t=(bx-d.x)*tx+(by-d.y)*ty;
+    const shift=Math.sign(t||1)*full*.61*Math.max(0,1-Math.abs(t)/1.6);
+    bx+=tx*shift;by+=ty*shift
+   }
    if(j%2===0)bloom(c,p.id,bx,by,.32+.06*rnd(z+1),z,true);
    bloom(c,p.id,bx,by,(.115+.056*rnd(z+5))*(1+full*.62+(active?.21:0)),z);
    if(full)bloom(c,p.id,bx+nx*.12,by+ny*.12,.15*full,-z)
@@ -949,7 +962,7 @@ function renderPad(){
   dirs.set(a,id)
  }
  if(!dirs.size)for(const a of [0,90,180,270])dirs.set(a,null);
- pad.textContent='移動';
+ pad.textContent='⚜︎';
  for(const [a,id] of dirs){
   const b=document.createElement('button'),rad=a*Math.PI/180;
   b.textContent='';b.disabled=id===null;
@@ -977,15 +990,15 @@ function update(){
  if(!game)return;const p=walking()?game.players[stroll.id]:actor(),human=!walking()&&p.type==='human'&&game.winner===null,canPrune=p.prunes>0&&[...game.hedges.values()].includes(p.id),team=game.cfg.teams!=='solo';
  $('players').style.setProperty('--cols',game.players.length===2?'2':game.players.length===3?'3':game.players.length===4?'2':'3');
  $('players').classList.toggle('dense',game.players.length>=4);
- $('players').innerHTML=game.players.map(q=>`<div class="player ${team?'team':''} ${q.id===p.id&&game.winner===null?'active':''} ${q.finished?'finished':''}" style="--pc:${q.id===3?'#ae8849':q.color};--team:${TEAMCOLORS[q.team]||q.color}"><canvas class="parasol" id="silk${q.id}" width="100" height="100"></canvas><div><b>${q.type==='human'?'P':'CPU'}${q.id+1}</b><small>${q.finished?'到着済み':team?'組 '+(q.team+1):q.type==='human'?'人間':{easy:'弱',normal:'中',strong:'強'}[q.type]}</small></div><span class="count" aria-label="残り${q.wall}苗"><canvas class="sprig" id="bud${q.id}" width="80" height="80"></canvas>${q.wall}</span></div>`).join('');
+ $('players').innerHTML=game.players.map(q=>`<div class="player ${team?'team':''} ${q.id===p.id&&game.winner===null?'active':''} ${q.finished?'finished':''}" style="--pc:${q.id===3?'#ae8849':q.color};--team:${TEAMCOLORS[q.team]||q.color}"><canvas class="parasol" id="silk${q.id}" width="100" height="100"></canvas><div><b>${names[q.id]}</b><small>${q.finished?'到着済み':team?'組 '+(q.team+1):q.type==='human'?'':'CPU '+{easy:'弱',normal:'中',strong:'強'}[q.type]}</small></div><span class="count" aria-label="残り${q.wall}苗"><canvas class="sprig" id="bud${q.id}" width="80" height="80"></canvas>${q.wall}</span></div>`).join('');
  paintTools();
- $('turnLabel').textContent=game.winner===-1?'引き分け':game.winner!==null?'庭園が完成':(p.type==='human'?'P':'CPU')+(p.id+1)+' の手番';
- $('turnLabel').style.color=game.winner===null?(p.id===3?'#795d30':p.color):'#32664a';$('turnInfo').textContent=game.winner!==null?game.steps+' 手':p.type!=='human'?'庭園を考えています…':p.finished?'仲間を援護しよう':game.round+' 巡目'+(game.cfg.pruning?' · 剪定 '+p.prunes:'');
+ $('turnLabel').textContent=game.winner===-1?'引き分け':game.winner!==null?'庭園が完成':kana[p.id]+'の番';
+ $('turnLabel').style.color=game.winner===null?(p.id===3?'#795d30':p.color):'#32664a';$('turnInfo').textContent=game.winner!==null?game.steps+' 手':p.type!=='human'?'思案中…':p.finished?'仲間を援護しよう':'第'+game.round+'巡'+(game.cfg.pruning?' · 剪定 '+p.prunes:'');
  renderPad();$('hedgeMode').disabled=!human||(!p.wall&&!canPrune);$('hedgeMode').classList.toggle('here',mode==='hedge');
  $('actions').hidden=selected!==null;$('confirm').hidden=selected===null;$('commit').textContent=selected!==null&&game.hedges.has(selected)?'生垣を剪定する':'ここに植える';$('commit').disabled=!human||selected===null;$('undo').disabled=!history.length||game.winner!==null||game.players.every(x=>x.type!=='human');
- $('pass').hidden=!human||(!p.finished&&walkOptions(game,p).length>0);$('pathToggle').textContent=showPath?'道筋を隠す':'道筋を表示';$('hint').textContent=game.winner!==null?'完成した庭園':!human?'CPUの手番':selected!==null?'同じ境目をもう一度タップで確定':mode==='move'?'石畳か方位磁針で移動':'交点の少し横か上下をタップして2辺を選択';if(walking()){$('turnInfo').textContent='散策中';$('hint').textContent=stroll.via?'すれ違っています':'散策中'}if(arrival){$('hint').textContent='庭園に到着！';$('turnLabel').textContent='お茶会が始まります';$('turnInfo').textContent='';}for(const id of ['menu','help','pass','undo','hedgeMode']){if(arrival)$(id).disabled=true;else if(['menu','help','pass'].includes(id))$(id).disabled=false}requestDraw()
+ $('pass').hidden=!human||(!p.finished&&walkOptions(game,p).length>0);$('pathToggle').textContent=showPath?'道筋を隠す':'道筋を表示';$('hint').textContent=game.winner!==null?'完成した庭園':!human?kana[p.id]+'が思案中…':selected!==null?'同じ境目をもう一度タップで確定':mode==='move'?'石畳か方位磁針で移動':'交点の少し横か上下をタップして2辺を選択';if(walking()){$('turnInfo').textContent='散策中';$('hint').textContent=stroll.via?'すれ違っています':'散策中'}if(arrival){$('hint').textContent='庭園に到着！';$('turnLabel').textContent='お茶会が始まります';$('turnInfo').textContent='';}for(const id of ['menu','help','pass','undo','hedgeMode']){if(arrival)$(id).disabled=true;else if(['menu','help','pass'].includes(id))$(id).disabled=false}requestDraw()
 }
-function showResult(){$('result').style.alignItems=game.winner>=0&&game.board.allCells[game.players[game.last.player].pos].y>0?'flex-start':'';const w=game.winner;if(w===-1){$('winnerText').textContent='引き分け';$('winnerDetail').textContent='庭園の手入れを600手で終了しました。'}else{const t=game.players.filter(p=>p.team===w),solo=game.cfg.teams==='solo';$('winnerText').textContent=solo?(t[0].type==='human'?'P':'CPU')+(t[0].id+1)+' の勝ち！':'チーム '+(w+1)+' の勝ち！';$('winnerDetail').textContent=game.steps+' 手で '+t.length+' 人の庭園が完成しました。'}$('result').hidden=false}
+function showResult(){$('result').style.alignItems=game.winner>=0&&game.board.allCells[game.players[game.last.player].pos].y>0?'flex-start':'';const w=game.winner;if(w===-1){$('winnerText').textContent='引き分け';$('winnerDetail').textContent='庭園の手入れを600手で終了しました。'}else{const t=game.players.filter(p=>p.team===w),solo=game.cfg.teams==='solo';$('winnerText').textContent=solo?names[t[0].id]+"’s Tea Party":'第'+(w+1)+'組の勝利';$('winnerDetail').textContent=t.map(q=>kana[q.id]).join('と')+'がお茶会を開きました。'}$('result').hidden=false}
 function syncSetup(){
  for(const [id,key] of [['nSeg','n'],['shapeSeg','shape'],['mapSeg','map'],['sizeSeg','size'],['wallSeg','walls']])for(const btn of $(id).querySelectorAll('button'))btn.classList.toggle('here',String(config[key])===btn.dataset.v);
  $('shapeSeg').querySelector('[data-v=square]').disabled=[3,6].includes(config.n);$('mapDesc').textContent=descriptions[config.map];
@@ -993,7 +1006,7 @@ function syncSetup(){
  if(!choices.some(x=>x[0]===config.teams))config.teams='solo';
  $('teamSeg').innerHTML=choices.map(([v,t])=>'<button data-v="'+v+'" class="'+(v===config.teams?'here':'')+'">'+t+'</button>').join('');
  const tm=teamsOf(config);
- $('seatSetup').innerHTML=Array.from({length:config.n},(_,i)=>'<label class="seat"><i style="background:'+(COLORS[i])+'"></i><span>'+SYMBOLS[i]+' '+(i+1)+(config.teams==='solo'?'':' / T'+(tm[i]+1))+'</span><select data-seat="'+i+'" aria-label="プレイヤー '+(i+1)+'"><option value="human">人間</option><option value="easy">CPU 弱</option><option value="normal">CPU 中</option><option value="strong">CPU 強</option></select></label>').join('');
+ $('seatSetup').innerHTML=Array.from({length:config.n},(_,i)=>'<label class="seat"><i style="background:'+(COLORS[i])+'"></i><span>'+names[i]+(config.teams==='solo'?'':' / T'+(tm[i]+1))+'</span><select data-seat="'+i+'" aria-label="プレイヤー '+(i+1)+'"><option value="human">人間</option><option value="easy">CPU 弱</option><option value="normal">CPU 中</option><option value="strong">CPU 強</option></select></label>').join('');
  for(const s of $('seatSetup').querySelectorAll('select')){s.value=config.seats[Number(s.dataset.seat)];s.onchange=()=>config.seats[Number(s.dataset.seat)]=s.value}
 }
 for(const [id,key] of [['nSeg','n'],['shapeSeg','shape'],['mapSeg','map'],['sizeSeg','size'],['wallSeg','walls'],['teamSeg','teams']])$(id).onclick=e=>{const btn=e.target.closest('button[data-v]');if(!btn||btn.disabled)return;config[key]=key==='n'?Number(btn.dataset.v):btn.dataset.v;if(key==='shape')config.preferred=config.shape;config.shape=[3,6].includes(config.n)?'hex':config.preferred;syncSetup()};
