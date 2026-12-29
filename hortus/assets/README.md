@@ -10,7 +10,7 @@ All included third-party assets below are Creative Commons CC0. They are stored 
 ## Poly Haven
 The transparent images use cropped orthographic renders of the CC0 models (not the full 3D models). Material pictures use the material-map previews.
 - [Shrub 01](https://polyhaven.com/a/shrub_01), Rico Cilliers — leaves.webp, white-bloom.webp. Ageratina foliage and white blossom clusters; these are not rose photographs.
-- [Periwinkle Plant](https://polyhaven.com/a/periwinkle_plant), Amal Kumar — periwinkle.webp.
+- [Periwinkle Plant](https://polyhaven.com/a/periwinkle_plant), Amal Kumar — periwinkle.webp, cream-bloom.webp (cream-white recolor of pink petals, not roses).
 - [Potted Plant 01](https://polyhaven.com/a/potted_plant_01), Rico Cilliers — planter.webp.
 - [Tree Small 02](https://polyhaven.com/a/tree_small_02), Rico Cilliers — tree.webp.
 - [Stone Floor](https://polyhaven.com/a/stone_floor), Dimitrios Savva — paving.webp.

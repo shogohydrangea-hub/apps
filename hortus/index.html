@@ -12,7 +12,7 @@
 <header class="top"><div class="brand"><span class="leaf">✿</span><div><h1>HORTUS</h1><small>庭園の小径</small></div></div><button id="menu">設定・新しい庭園</button></header>
 <div id="players" class="players"></div>
 <div class="board-wrap" id="boardWrap"><canvas id="board" aria-label="庭園の対戦盤" tabindex="0"></canvas><div id="hint" class="hint">日傘をドラッグ・石畳をタップ</div><button class="gallery-exit" id="galleryExit">対局結果に戻る</button></div>
-<div class="bottom"><div class="status"><b id="turnLabel">庭園を準備中</b><small id="turnInfo"></small></div><div id="actions" class="actions"><button id="moveMode" class="here"><span class="ico">◉</span> 歩く</button><button id="hedgeMode"><span class="ico">▰</span> 生垣を植える</button></div><div id="confirm" class="confirmation" hidden><button id="cancel">戻る</button><button id="commit" class="primary">生垣を植える</button></div><div class="options"><button id="pathToggle">道筋を表示</button><button id="undo">一手戻す</button><button id="pass" hidden>手番を譲る</button><button id="help">遊び方</button></div></div>
+<div class="bottom"><div class="status"><b id="turnLabel">庭園を準備中</b><small id="turnInfo"></small></div><div id="actions" class="actions"><button id="moveMode" class="here"><span class="ico">◉</span> 歩く</button><button id="hedgeMode" title="ドラッグで植える・タップで境目を選ぶ"><span class="ico">▰</span> 生垣を植える</button></div><div id="confirm" class="confirmation" hidden><button id="cancel">戻る</button><button id="commit" class="primary">生垣を植える</button></div><div class="options"><button id="pathToggle">道筋を表示</button><button id="undo">一手戻す</button><button id="pass" hidden>手番を譲る</button><button id="help">遊び方</button></div></div>
 </div>
 <div id="setup" class="veil"><div class="dialog"><div class="titleline"><div><h1>HORTUS</h1><p class="header-tag">庭園の小径 · 対局準備</p></div><button id="closeSetup" class="close" hidden aria-label="設定を閉じる">×</button></div>
 <div class="section"><span class="section-label">対戦人数（人間・CPUの合計）</span><div class="seg" id="nSeg"><button data-v="2" class="here">2人</button><button data-v="3">3人</button><button data-v="4">4人</button><button data-v="6">6人</button></div></div>
@@ -147,7 +147,7 @@ function chooseCPU(g){
 function scheduleCPU(){clearTimeout(cpuTimer);if(!game||game.winner!==null||!$('setup').hidden||!$('rules').hidden||!$('result').hidden)return;const p=actor();if(p.type==='human'){if(!p.finished&&walkOptions(game,p).length===0&&!p.wall&&!(p.prunes>0&&[...game.hedges.values()].includes(p.id))){cpuTimer=setTimeout(()=>applyAction({kind:'pass'},true),700)}return}cpuTimer=setTimeout(()=>{if(game?.winner===null&&actor().type!=='human'){let a=chooseCPU(game);if(!applyAction(a,true)){const p=actor(),m=walkOptions(game,p);if(m.length)applyAction({kind:'move',to:m[0]},true);else applyAction({kind:'pass'},true)}}},p.type==='strong'?460:360)}
 function showToast(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',1900)}
 const cv=$('board'),ctx=cv.getContext('2d',{alpha:false});
-const textures=Object.fromEntries(['grass','stone','tree','paving','roof','water','leaves','white-bloom','periwinkle','planter'].map(k=>[k,new Image()]));
+const textures=Object.fromEntries(['grass','stone','tree','paving','roof','water','leaves','white-bloom','periwinkle','cream-bloom','planter'].map(k=>[k,new Image()]));
 for(const [name,img] of Object.entries(textures)){img.onload=()=>{baseDirty=true;foliageCache.clear();requestDraw()};img.src='assets/'+name+'.webp'}
 function ready(k){return textures[k]?.complete&&textures[k].naturalWidth>0}
 function sprite(c,k,x,y,w,h,angle=0){if(!ready(k))return false;c.save();c.translate(x,y);c.rotate(angle);c.drawImage(textures[k],-w/2,-h/2,w,h);c.restore();return true}
@@ -191,16 +191,16 @@ function tree(c,x,y,scale=1,seed=1){
  const a=seed*2.399,sz=1.10*scale;
  ellipse(c,x+.22*scale,y+.22*scale,.47*scale,.29*scale,'#25432232');
  if(ready('tree')){
-  c.save();c.translate(x,y);c.rotate(a);c.shadowColor='#233e236b';c.shadowBlur=5;c.shadowOffsetX=4;c.shadowOffsetY=5;
+  c.save();c.translate(x,y);c.rotate(a);c.shadowColor='#233e236b';c.shadowBlur=3;c.shadowOffsetX=3;c.shadowOffsetY=3;
   c.drawImage(textures.tree,-sz*.39,-sz*.50,sz*.78,sz);c.restore();
  }else bush(c,x,y,.40*scale,.36*scale,seed,1);
 }
 function flowerbed(c,x,y,r=.34,seed=1){
  ellipse(c,x+.065,y+.09,r*1.1,r*.90,'#26472150');ellipse(c,x,y,r,r*.89,'#b2a182');
  ellipse(c,x,y,r*.94,r*.82,'#514a36');ellipse(c,x,y,r*.88,r*.77,'#486231');
- const n=9;
+ const n=10;
  for(let j=0;j<n;j++){const a=j*2.399+seed,r0=Math.sqrt((j+.4)/n)*.67*r,px=x+Math.cos(a)*r0,py=y+Math.sin(a)*r0,sz=r*(.79+rnd(seed+j)*.20);
-  if(!sprite(c,(seed+j)%4===0?'periwinkle':'white-bloom',px,py,sz,sz,a)){bush(c,px,py,sz*.35,sz*.32,seed+j);rose(c,px,py,.041,seed+j)}
+  if(!sprite(c,(seed+j)%4===0?'periwinkle':(seed+j)%3===0?'white-bloom':'cream-bloom',px,py,sz,sz,a)){bush(c,px,py,sz*.35,sz*.32,seed+j);rose(c,px,py,.041,seed+j)}
  }
 }
 function fountain(c,x,y,s=1,seed=0){
@@ -240,13 +240,13 @@ function drawStone(c,t){
  const color=rgb(208+rnd(t.id+3)*21,203+rnd(t.id+7)*19,180+rnd(t.id+11)*20),verts=shrink(t,.963);
  poly(c,verts,color,'#89826e',.010);
  if(ready('paving')){
-  c.save();outline(c,verts);c.clip();c.globalAlpha=.88;
+  c.save();outline(c,verts);c.clip();c.globalAlpha=.68;
   // Continuous stone photograph: its small physical joints are distinct from the game lattice.
   const span=2.75,xx=Math.floor(t.x/span)*span,yy=Math.floor(t.y/span)*span;
   for(let x=xx-span;x<xx+span*2;x+=span)for(let y=yy-span;y<yy+span*2;y+=span)c.drawImage(textures.paving,x,y,span+.002,span+.002);
-  c.globalAlpha=.30;c.fillStyle=color;c.fillRect(t.x-1,t.y-1,2,2);c.restore()
+  c.globalAlpha=.38;c.fillStyle=color;c.fillRect(t.x-1,t.y-1,2,2);c.restore()
  }else if(ready('stone')){c.save();outline(c,verts);c.clip();c.drawImage(textures.stone,t.x-.65,t.y-.65,1.3,1.3);c.restore()}
- for(let i=0;i<verts.length;i++){const a=verts[i],b=verts[(i+1)%verts.length];line(c,a,b,(a.x+b.x)/2+(a.y+b.y)/2<t.x+t.y?'#f3e8cba0':'#544e3e9c',.019)}
+ for(let i=0;i<verts.length;i++){const a=verts[i],b=verts[(i+1)%verts.length];line(c,a,b,(a.x+b.x)/2+(a.y+b.y)/2<t.x+t.y?'#fff6dbda':'#625c4ae5',.022)}
 }
 function drawPond(c,t){const verts=shrink(t,1.002);poly(c,verts,'#70b4ac')}
 function drawPondSurface(c,b){
@@ -270,7 +270,7 @@ function drawBase(){
  const b=game.board;baseCanvas.width=layout.w;baseCanvas.height=layout.h;const c=baseCanvas.getContext('2d');world(c,b);grass(c,layout.bounds);
  // Broad pale paths and tiny beds tie side gardens together.
  for(let i=0;i<b.sideCenters.length;i++){const {sc,nx,ny,tx,ty,outer}=sideGeometry(b,i),goal=game.players.find(p=>p.goal===i),start=game.players.find(p=>p.side===i);
-  if(goal||start){line(c,{x:sc.x+nx*.02,y:sc.y+ny*.02},{x:outer.x,y:outer.y},'#a8ad82',.78);line(c,{x:sc.x+nx*.02,y:sc.y+ny*.02},{x:outer.x,y:outer.y},'#eee3c8',.67);
+  if(goal||start){line(c,{x:sc.x+nx*.02,y:sc.y+ny*.02},{x:outer.x,y:outer.y},'#a8ad82',.78);line(c,{x:sc.x+nx*.02,y:sc.y+ny*.02},{x:outer.x,y:outer.y},'#c6bda2',.67);
    ellipse(c,outer.x+.05,outer.y+.06,.60,.50,'#30512f37');ellipse(c,outer.x,outer.y,.56,.49,'#c0b798');ellipse(c,outer.x,outer.y,.51,.43,'#e9dec0');if(ready('paving')){c.save();c.beginPath();c.ellipse(outer.x,outer.y,.53,.45,0,0,6.284);c.clip();c.drawImage(textures.paving,outer.x-.61,outer.y-.6,1.22,1.22);c.restore()}for(let j=0;j<12;j++){let a=j*Math.PI/6;line(c,{x:outer.x+Math.cos(a)*.45,y:outer.y+Math.sin(a)*.38},{x:outer.x+Math.cos(a)*.55,y:outer.y+Math.sin(a)*.48},'#9f9b7a72',.016)}
    if(!sprite(c,'planter',outer.x+tx*.58,outer.y+ty*.58,.51,.55,i*1.4))flowerbed(c,outer.x+tx*.58,outer.y+ty*.58,.29,31+i*2);flowerbed(c,outer.x-tx*.58,outer.y-ty*.58,.29,42+i*2);
    if(start&&!goal)ellipse(c,outer.x,outer.y,.17,.13,start.color);
@@ -309,12 +309,12 @@ function hedge(c,e,owner,g,preview=false){
  for(let j=0;j<=count;j++){const f=j/count,x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f,seed=e.id*31+j;const wav=(rnd(seed+4)-.5)*.018;
   c.save();c.translate(x+nx*wav,y+ny*wav);c.rotate(angle+(rnd(seed+8)-.5)*.16);
   bush(c,0,0,.136,.131,seed,j%3===1?1:0,false);c.restore();
-  if(j%3===0){if(!sprite(c,'white-bloom',x+(rnd(seed+5)-.5)*.058,y-.032,.19,.19,seed))rose(c,x,y-.043,.044,e.id+j)}
-  if(j%4===1)sprite(c,'white-bloom',x+nx*.055,y+ny*.06-.02,.105,.105,seed+2);
+  if(j%2===0){if(!sprite(c,'cream-bloom',x+(rnd(seed+5)-.5)*.058,y-.032,.23,.23,seed))rose(c,x,y-.043,.044,e.id+j)}
+  if(j%4===1)sprite(c,'white-bloom',x+nx*.055,y+ny*.06-.02,.125,.125,seed+2);
  }
  for(const endpoint of [a,b]){
   let connections=0;for(const id of g.hedges.keys()){if(id===e.id)continue;const other=g.board.edges[id];if(dist(other.a,endpoint)<.001||dist(other.b,endpoint)<.001)connections++}
-  if(connections){bush(c,endpoint.x,endpoint.y,.124,.106,e.id+3,1,false);for(let j=0;j<Math.min(5,connections+2);j++){const ang=(j*2.4+e.id)*1.2;sprite(c,'white-bloom',endpoint.x+Math.cos(ang)*.068,endpoint.y+Math.sin(ang)*.06-.03,.135,.135,j)}}
+  if(connections){bush(c,endpoint.x,endpoint.y,.124,.106,e.id+3,1,false);for(let j=0;j<Math.min(5,connections+2);j++){const ang=(j*2.4+e.id)*1.2;sprite(c,'cream-bloom',endpoint.x+Math.cos(ang)*.068,endpoint.y+Math.sin(ang)*.06-.03,.18,.18,j)}}
  }
  const mx=e.x,my=e.y;ellipse(c,mx+.015,my+.052,.061,.029,'#352c2470');ellipse(c,mx,my+.03,.053,.040,'#fff1d2');ellipse(c,mx,my+.027,.040,.032,base);
 }
@@ -360,7 +360,7 @@ function draw(){
  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(baseCanvas,0,0);world(ctx,game.board);const p=actor();
  for(const q of game.players)drawGoal(ctx,q);
  if(showPath&&!p.finished){const ids=shortest(game,p,-1,-1,p.pos,true);for(let j=1;j<ids.length;j++){const a=game.board.allCells[ids[j-1]],b=game.board.allCells[ids[j]];line(ctx,a,b,'#f9f8dcb9',.083);line(ctx,a,b,p.color,.033)}}
- if(p.type==='human'&&game.winner===null&&mode!=='hedge'&&!p.finished){for(const id of walkOptions(game,p)){const t=game.board.allCells[id];poly(ctx,shrink(t,.88),'#e3f0b858','#a5c46b',.026);ellipse(ctx,t.x,t.y,.055,.055,'#678d4dbe')}}
+ if(p.type==='human'&&game.winner===null&&mode!=='hedge'&&!p.finished){for(const id of walkOptions(game,p)){const t=game.board.allCells[id];poly(ctx,shrink(t,.88),'#e3f3acc7','#54814f',.035);ellipse(ctx,t.x,t.y,.073,.073,'#527e40');ellipse(ctx,t.x-.014,t.y-.014,.024,.024,'#f7ffe5b5')}}
  for(const [id,owner] of game.hedges)hedge(ctx,game.board.edges[id],owner,game);
  if(mode==='hedge'&&p.type==='human'&&game.winner===null&&selected===null){for(const e of game.board.passages){if(!game.hedges.has(e.id)&&p.wall>0){ellipse(ctx,e.x,e.y,.027,.027,'#f5f8c5c0')}else if(p.prunes>0&&game.hedges.get(e.id)===p.id){ellipse(ctx,e.x,e.y,.049,.049,'#cab668') }}}
  if(selected!==null){const e=game.board.edges[selected];if(game.hedges.has(selected)){line(ctx,e.a,e.b,'#fff3bf',.28);hedge(ctx,e,game.hedges.get(selected),game)}else hedge(ctx,e,-1,game,true)}
@@ -391,9 +391,9 @@ function tapBoard(p){
  if(!humanTurn())return;
  const q=actor(),m=moveTarget(p),onPawn=pawnHit(p);
  if(onPawn){mode='move';selected=null;update();return}
- const near=nearestEdge(p,mode==='hedge'?.32:.115);
+ const near=nearestEdge(p,mode==='hedge'?.34:m!==null?.19:.23);
  // Near the centre of a highlighted tile, always walk. At a boundary, plant.
- const centerHit=m!==null&&dist(p,game.board.allCells[m])<(game.board.shape==='hex'?.16:.28);
+ const centerHit=m!==null&&dist(p,game.board.allCells[m])<(game.board.shape==='hex'?.19:.31);
  if(m!==null&&(centerHit||!near)&&mode!=='hedge'){selected=null;applyAction({kind:'move',to:m});return}
  if(near){
   if(!validPreview(near.id)){showToast('全員のゴールへの道を残してね');return}
@@ -405,7 +405,7 @@ function tapBoard(p){
 }
 function beginGesture(ev,kind,el){
  if(gesture||!humanTurn()||ev.button!==0&&ev.pointerType==='mouse')return;
- const p=pointFor(ev),edge=kind==='tray'?null:nearestEdge(p,.15);
+ const p=pointFor(ev),edge=kind==='tray'?null:nearestEdge(p,.22);
  if(kind!=='tray')kind=pawnHit(p)?'pawn':edge?'edge':'tap';
  gesture={pointer:ev.pointerId,kind,startClient:{x:ev.clientX,y:ev.clientY},start:p,moved:false,initial:selected,initialMode:mode,target:null,checked:null,owner:actor().id,game,el};
  try{el.setPointerCapture(ev.pointerId)}catch{}
