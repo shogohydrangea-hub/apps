@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ecede0"><title>HORTUS — 庭園の小径</title>
+<style>
+:root{color-scheme:light;--paper:#f5f3e8;--ink:#273d31;--muted:#68786b;--line:#d4d8c6;--green:#32664a;--light:#e7eadb;--shadow:0 8px 32px #243c2915}*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:#e8ebdb;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}body{overscroll-behavior:none}button,select{font:inherit;touch-action:manipulation}button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:12px;background:#fffdf4;color:var(--ink);font-weight:650;transition:background .15s,transform .1s}button:active:not(:disabled){transform:scale(.98)}button:disabled{opacity:.45;cursor:default}button.primary{background:var(--green);border-color:var(--green);color:white}button.here{background:#dce8d7;border-color:#7ea784;color:#244934}button:focus-visible,select:focus-visible{outline:3px solid #d2a550;outline-offset:2px}h1,h2,p{margin:0}h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(27px,5vw,39px);font-weight:400;letter-spacing:.11em;line-height:1.05}h2{font-size:18px}small{font-size:12px;color:var(--muted)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}[hidden]{display:none!important}.app{width:100%;max-width:1100px;height:100vh;height:100dvh;min-height:530px;margin:auto;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}.top{display:flex;align-items:center;justify-content:space-between;padding:3px 3px 5px}.brand{display:flex;align-items:center;gap:11px}.brand .leaf{font-family:Georgia,serif;font-size:27px;line-height:1;color:#3d7453}.top small{display:block;font-size:11px;letter-spacing:.14em}.top button{padding:0 14px;font-size:13px}.players{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:5px;flex:none}.player{min-width:0;display:flex;align-items:center;gap:7px;background:#f8f6eb;border:1px solid #d8dccd;border-radius:11px;padding:6px 7px;position:relative;overflow:hidden;min-height:45px}.player.active{border-color:var(--pc);box-shadow:inset 0 0 0 1px var(--pc)}.player.finished{opacity:.72}.chip{min-width:21px;width:21px;height:25px;display:grid;place-items:center;background:var(--pc);color:white;border-radius:55% 55% 43% 43%;font-size:11px;font-weight:800;border:1px solid #ffffff88;box-shadow:0 2px 2px #1f322533}.player b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.25}.player small{display:block;white-space:nowrap;font-size:10px;line-height:1.2}.player .count{margin-left:auto;font-size:17px;line-height:1;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.count sub{font-size:9px;color:var(--muted);font-weight:400}.board-wrap{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden;border-radius:20px;background:#dce4ca;box-shadow:inset 0 0 0 1px #9caa8b55;isolation:isolate}canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}.hint{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);background:#f7f6e9e8;border:1px solid #b8c8a7;border-radius:100px;padding:3px 9px;font-size:10px;max-width:96%;white-space:nowrap;pointer-events:none;box-shadow:0 2px 5px #38512f16}.bottom{flex:none;display:grid;gap:5px}.status{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px;min-height:24px;font-size:13px}.status b{font-weight:750}.status small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:57%;font-size:11px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.actions button{display:flex;align-items:center;justify-content:center;gap:6px}.actions .ico{font-size:19px;line-height:1}.confirmation{display:grid;grid-template-columns:1fr 2fr;gap:7px}.options{display:flex;gap:7px;justify-content:center}.options button{font-size:11px;min-height:29px;padding:3px 10px;border-color:transparent;background:transparent;color:#536c57}.options button:hover{background:#f6f4e9}.veil{position:fixed;inset:0;z-index:9;background:#2e4b3a75;backdrop-filter:blur(7px);display:flex;justify-content:center;align-items:center;padding:12px;overflow:auto}.dialog{width:min(100%,480px);max-height:calc(100dvh - 24px);overflow:auto;background:var(--paper);border:1px solid #fff9;border-radius:22px;padding:20px;box-shadow:0 24px 70px #172b2777}.titleline{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}.titleline h1{color:#2b6248}.close{width:40px;min-height:40px;padding:0}.section{margin-top:14px}.section-label{display:block;font-size:12px;font-weight:750;color:#60735f;margin-bottom:6px;letter-spacing:.025em}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}.seg button{min-height:42px;font-size:13px;padding:3px 5px}.seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.seat{display:flex;align-items:center;gap:7px;background:#e7eadc;border-radius:9px;padding:7px}.seat i{width:18px;height:18px;border-radius:50%;border:2px solid #fff;flex:none}.seat span{font-size:11px;font-weight:750;flex:1;white-space:nowrap}.seat select{min-height:35px;border:1px solid #c5d2bd;border-radius:7px;background:#fffdf4;font-size:12px;color:var(--ink);max-width:80px;padding:4px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:11px}.duo .section{min-width:0}.launch{width:100%;height:49px;margin-top:16px;font-size:16px}.setup-note{font-size:11px;color:var(--muted);margin-top:6px}.rules p{font-size:13px;margin:8px 0;color:#3c5343}.rules ul{padding-left:19px;font-size:13px;margin:10px 0}.rules li{margin:6px 0}.winner{text-align:center;padding:29px 23px}.winner .flower{font-size:50px;line-height:1;color:#c7a36f;margin:0 auto 12px}.winner h2{font-size:23px}.winner p{margin:10px 0 18px;color:#647460}.winner button{width:100%;margin-top:7px}.gallery .top,.gallery .players,.gallery .bottom{display:none}.gallery .board-wrap{border-radius:0}.gallery .hint{display:none}.gallery .app{padding:0;gap:0}.gallery-exit{position:absolute;bottom:14px;right:14px;z-index:3;padding:6px 14px;display:none;box-shadow:var(--shadow)}.gallery .gallery-exit{display:block}.toast{position:fixed;left:50%;bottom:max(25px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:9px 13px;max-width:90vw;background:#304d3df2;color:white;font-size:12px;z-index:20;border-radius:12px;box-shadow:var(--shadow);pointer-events:none}.toast:empty{display:none}.rule-btn{width:100%;margin-top:15px}.mode-desc{font-size:11px;color:var(--muted);margin-top:5px}.header-tag{margin:6px 0 0;font-size:12px;letter-spacing:.06em;color:var(--muted)}@media(min-width:760px) and (min-aspect-ratio:1/1){.app{display:grid;grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:auto auto 1fr auto;gap:10px;padding:13px}.top{grid-area:1/1/2/3}.players{grid-area:2/2/3/3;grid-template-columns:repeat(2,minmax(0,1fr));align-self:start}.board-wrap{grid-area:2/1/5/2}.bottom{grid-area:4/2/5/3}.gallery .app{display:flex}.gallery .board-wrap{flex:1}}@media(max-width:370px){.app{padding-left:6px;padding-right:6px}.player{gap:4px;padding:5px 4px}.player b{font-size:11px}.player small{font-size:9px}.player .count{font-size:15px}.chip{width:18px;min-width:18px}.dialog{padding:15px}.seat select{max-width:65px}}
+</style></head>
+<body>
+<div class="app">
+<header class="top"><div class="brand"><span class="leaf">✿</span><div><h1>HORTUS</h1><small>庭園の小径</small></div></div><button id="menu">設定・新しい庭園</button></header>
+<div id="players" class="players"></div>
+<div class="board-wrap" id="boardWrap"><canvas id="board" aria-label="庭園の対戦盤" tabindex="0"></canvas><div id="hint" class="hint">駒か石畳をタップ</div><button class="gallery-exit" id="galleryExit">対局結果に戻る</button></div>
+<div class="bottom"><div class="status"><b id="turnLabel">庭園を準備中</b><small id="turnInfo"></small></div><div id="actions" class="actions"><button id="moveMode" class="here"><span class="ico">♟</span> 歩く</button><button id="hedgeMode"><span class="ico">♧</span> 生垣を植える</button></div><div id="confirm" class="confirmation" hidden><button id="cancel">戻る</button><button id="commit" class="primary">生垣を植える</button></div><div class="options"><button id="pathToggle">道筋を表示</button><button id="undo">一手戻す</button><button id="pass" hidden>手番を譲る</button><button id="help">遊び方</button></div></div>
+</div>
+<div id="setup" class="veil"><div class="dialog"><div class="titleline"><div><h1>HORTUS</h1><p class="header-tag">庭園の小径 · 対局準備</p></div><button id="closeSetup" class="close" hidden aria-label="設定を閉じる">×</button></div>
+<div class="section"><span class="section-label">対戦人数（人間・CPUの合計）</span><div class="seg" id="nSeg"><button data-v="2" class="here">2人</button><button data-v="3">3人</button><button data-v="4">4人</button><button data-v="6">6人</button></div></div>
+<div class="section"><span class="section-label">庭園の形</span><div class="seg" id="shapeSeg"><button data-v="square">四角形</button><button data-v="hex" class="here">六角形</button></div></div>
+<div class="section"><span class="section-label">庭園の種類</span><div class="seg" id="mapSeg"><button data-v="open" class="here">広場</button><button data-v="pond">池の庭</button><button data-v="beds">花壇</button><button data-v="terrace">段庭</button></div><p class="mode-desc" id="mapDesc">余白のある、自由な庭園。</p></div>
+<div class="duo"><div class="section"><span class="section-label">広さ</span><div class="seg" id="sizeSeg"><button data-v="small">小</button><button data-v="normal" class="here">中</button><button data-v="large">大</button></div></div><div class="section"><span class="section-label">生垣の数</span><div class="seg" id="wallSeg"><button data-v="low">少</button><button data-v="normal" class="here">中</button><button data-v="high">多</button></div></div></div>
+<div class="section"><span class="section-label">対戦形式</span><div class="seg" id="teamSeg"></div></div>
+<div class="section"><span class="section-label">プレイヤー</span><div id="seatSetup" class="seats"></div><p class="setup-note">人間1人から遊べます。CPUの強さは弱・中・強。</p></div>
+<button class="primary launch" id="start">庭園を開く</button><button class="rule-btn" id="setupHelp">遊び方</button></div></div>
+<div id="rules" class="veil" hidden><div class="dialog rules"><h2>庭園の小径</h2><p>一手につき、歩くか、生垣を植えるか、自分の生垣を剪定するかを選びます。すべての人のゴールへの道を残しながら、目的の庭園を目指しましょう。</p><ul><li>駒は辺を共有する石畳へ移動。ほかの駒が隣接している場合、その先の空いた隣接マスへすれ違うことができます。</li><li>生垣は石畳を区切る辺1本に植えます。すべての未到達の駒にゴールまでの道が残る場所のみ有効です。</li><li>自分の生垣は1対局につき2回まで剪定できます。1手使いますが、植えられる生垣を1つ回収します。</li><li>自分の色の目的地に到達すると庭園が完成します。個人戦は最初に到達した人が勝ち、チーム戦は全員の到達で勝ちです。</li><li>チーム戦で到達した人も、残った生垣で仲間を助けられます。</li></ul><button id="closeRules" class="primary rule-btn">閉じる</button></div></div>
+<div id="result" class="veil" hidden><div class="dialog winner"><div class="flower">✿</div><h2 id="winnerText"></h2><p id="winnerDetail"></p><button id="viewGarden" class="primary">完成した庭園を眺める</button><button id="again">もう一度遊ぶ</button><button id="newGame">別の庭園を作る</button></div></div><div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const COLORS=['#be655a','#487eaa','#bc9937','#4f936c','#9473b3','#c58746'],TEAMCOLORS=['#bc6659','#4e8498','#bc9b43'],SYMBOLS=['●','◆','✚','▲','✿','■'];
+const config={n:2,shape:'hex',map:'open',size:'normal',walls:'normal',teams:'solo',seats:['human','normal','normal','normal','normal','normal']};
+const descriptions={open:'余白のある、自由な庭園。',pond:'中央の池を回り込む庭園。',beds:'点在する花壇の間を抜ける庭園。',terrace:'角を庭木で覆った、変形庭園。'};
+const SQ=[8,9,11],HX=[3,4,5],SZ={small:0,normal:1,large:2};
+const RT3=Math.sqrt(3),HASH=(q,r)=>q+','+r,ek=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+const sq=(x)=>x*x,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+function buildBoard(shape,size,map,n){
+ const cells=[],edges=[],edgeMap=new Map(),sideCells=Array.from({length:shape==='hex'?6:4},()=>[]),sideEdges=sideCells.map(()=>[]),allCells=[];
+ const N=(shape==='hex'?HX:SQ)[SZ[size]],centers=[];
+ function register(vs,keys,id){
+  const c={id,vs,keys,x:vs.reduce((s,v)=>s+v.x,0)/vs.length,y:vs.reduce((s,v)=>s+v.y,0)/vs.length,neighbors:[],outer:[],blocked:false,kind:null};
+  allCells.push(c);return c;
+ }
+ if(shape==='square'){
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const a=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]];register(a.map(([q,r])=>({x:q-N/2,y:r-N/2})),a.map(([q,r])=>HASH(q,r)),allCells.length)}
+ }else{
+  const inside=(q,r)=>Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))<=N;
+  for(let q=-N;q<N;q++)for(let r=-N;r<N;r++)for(const v of [[[q,r],[q+1,r],[q,r+1]],[[q+1,r+1],[q,r+1],[q+1,r]]]){
+   if(v.every(([a,b])=>inside(a,b)))register(v.map(([a,b])=>({x:a+b*.5,y:b*RT3/2})),v.map(([a,b])=>HASH(a,b)),allCells.length);
+  }
+ }
+ function sideOf(ka,kb){const a=ka.split(',').map(Number),b=kb.split(',').map(Number);const same=(f,t)=>f(a)===t&&f(b)===t;
+  if(shape==='square'){return same(x=>x[1],0)?0:same(x=>x[0],N)?1:same(x=>x[1],N)?2:same(x=>x[0],0)?3:-1}
+  return same(x=>x[0],N)?0:same(x=>x[0]+x[1],N)?1:same(x=>x[1],N)?2:same(x=>x[0],-N)?3:same(x=>x[0]+x[1],-N)?4:same(x=>x[1],-N)?5:-1;
+ }
+ const isBoundary=c=>c.keys.some((k,i)=>sideOf(k,c.keys[(i+1)%c.keys.length])>=0);
+ for(const c of allCells){
+  const rad=Math.hypot(c.x,c.y),corner=shape==='square'?Math.abs(c.x)>N/2-1.1&&Math.abs(c.y)>N/2-1.1:rad>N-.48;
+  if(map==='pond'&&rad<(shape==='hex'?.93:1.16)){c.blocked=true;c.kind='pond'}
+  if(map==='beds'){
+   const angles=shape==='hex'?6:4,ring=shape==='hex'?N*.55:N*.30;
+   for(let j=0;j<angles;j++){const a=(j+.5)*2*Math.PI/angles,dx=c.x-Math.cos(a)*ring,dy=c.y-Math.sin(a)*ring;if(Math.hypot(dx,dy)<(shape==='hex'?.49:.65)&&!isBoundary(c)){c.blocked=true;c.kind='bed'}}
+  }
+  if(map==='terrace'&&corner){c.blocked=true;c.kind='bed'}
+  if(!c.blocked)cells.push(c);
+ }
+ for(const c of allCells){for(let i=0;i<c.vs.length;i++){
+   const j=(i+1)%c.vs.length,key=ek(c.keys[i],c.keys[j]),a=c.vs[i],b=c.vs[j];
+   let e=edgeMap.get(key);
+   if(!e){e={id:edges.length,a,b,x:(a.x+b.x)/2,y:(a.y+b.y)/2,cs:[],side:sideOf(c.keys[i],c.keys[j]),key};edgeMap.set(key,e);edges.push(e)}
+   e.cs.push(c);
+ }}
+ const passages=[];
+ for(const e of edges){
+   if(e.cs.length===2&&!e.cs[0].blocked&&!e.cs[1].blocked){const [a,b]=e.cs;e.passable=true;a.neighbors.push({id:b.id,e:e.id});b.neighbors.push({id:a.id,e:e.id});passages.push(e)}
+   if(e.side>=0){sideEdges[e.side].push(e);if(!e.cs[0].blocked){sideCells[e.side].push(e.cs[0].id);e.cs[0].outer.push(e.side)}}
+ }
+ const sideCenters=sideEdges.map(es=>({x:es.reduce((s,e)=>s+e.x,0)/es.length,y:es.reduce((s,e)=>s+e.y,0)/es.length}));
+ return {shape,N,cells,allCells,edges,passages,sideCells,sideEdges,sideCenters};
+}
+function placements(shape,n){if(shape==='square')return n===2?[0,2]:[0,1,2,3];return n===2?[0,3]:n===3?[0,2,4]:n===4?[0,1,3,4]:[0,1,2,3,4,5]}
+function teamsOf(c){return Array.from({length:c.n},(_,i)=>c.teams==='solo'?i:i%(c.teams==='three'?3:2))}
+function wallCount(c){const base=c.shape==='hex'?8:9,adjust=c.n===2?0:c.n===3?-2:c.n===4?-3:-4;return Math.max(3,base+adjust+(c.size==='small'?-1:c.size==='large'?2:0)+(c.walls==='low'?-2:c.walls==='high'?3:0))}
+let game=null,mode='move',selected=null,showPath=false,history=[],cpuTimer=null,toastTimer=null,frameTimer=null,layout=null,baseCanvas=document.createElement('canvas'),baseDirty=true,raf=0;
+function createGame(c){
+ const board=buildBoard(c.shape,c.size,c.map,c.n),side=placements(c.shape,c.n),tm=teamsOf(c),used=new Set();
+ const players=side.map((s,i)=>{
+   const goal=(s+(c.shape==='hex'?3:2))%(c.shape==='hex'?6:4),sc=board.sideCenters[s],valid=board.sideCells[s].filter(id=>!used.has(id));
+   valid.sort((a,b)=>dist(board.allCells[a],sc)-dist(board.allCells[b],sc)||a-b);const pos=valid[0];used.add(pos);
+   return {id:i,side:s,goal,goals:[...new Set(board.sideCells[goal])],pos,wall:wallCount(c),team:tm[i],color:c.teams==='solo'?COLORS[i]:TEAMCOLORS[tm[i]],symbol:SYMBOLS[i],type:c.seats[i],finished:false,prunes:2,prevPos:-1};
+ });
+ return {cfg:structuredClone(c),board,players,hedges:new Map(),turn:0,round:1,steps:0,winner:null,log:[],last:null};
+}
+function shortest(g,p,extra=-1,ignore=-1,start=p.pos,trace=false){
+ if(p.finished)return trace?[]:0;
+ const b=g.board,seen=new Int16Array(b.allCells.length);seen.fill(-1);const prev=trace?new Int16Array(b.allCells.length):null,queue=[start];seen[start]=0;
+ const goalset=new Set(p.goals);
+ for(let h=0;h<queue.length;h++){const id=queue[h];if(goalset.has(id)){if(!trace)return seen[id];const path=[id];while(path[0]!==start)path.unshift(prev[path[0]]);return path}
+  for(const v of b.allCells[id].neighbors){if(seen[v.id]>=0||v.e===extra||(v.e!==ignore&&g.hedges.has(v.e)))continue;seen[v.id]=seen[id]+1;if(prev)prev[v.id]=id;queue.push(v.id)}
+ }return trace?[]:Infinity;
+}
+function validPlant(g,e){return !!g.board.edges[e]?.passable&&!g.hedges.has(e)&&g.players.every(p=>p.finished||Number.isFinite(shortest(g,p,e)))}
+function walkOptions(g,p){
+ if(p.finished)return [];
+ const occupied=new Set(g.players.filter(x=>!x.finished&&x.id!==p.id).map(x=>x.pos)),out=new Set();
+ for(const n of g.board.allCells[p.pos].neighbors){if(g.hedges.has(n.e))continue;if(!occupied.has(n.id)){out.add(n.id);continue}
+  for(const v of g.board.allCells[n.id].neighbors){if(v.id!==p.pos&&!occupied.has(v.id)&&!g.hedges.has(v.e))out.add(v.id);}
+ }return [...out];
+}
+function getTeamWin(g,p){if(!p.finished)return null;if(g.cfg.teams==='solo')return p.team;return g.players.filter(x=>x.team===p.team).every(x=>x.finished)?p.team:null}
+function snapshot(){return {players:game.players.map(p=>({...p,goals:p.goals.slice()})),hedges:[...game.hedges],turn:game.turn,round:game.round,steps:game.steps,winner:game.winner,last:game.last}}
+function restore(s){game.players=s.players;game.hedges=new Map(s.hedges);game.turn=s.turn;game.round=s.round;game.steps=s.steps;game.winner=s.winner;game.last=s.last}
+function actor(g=game){return g.players[g.turn]}
+function hasActions(g,p){return !p.finished||p.wall>0||(p.prunes>0&&[...g.hedges.values()].includes(p.id))}
+function nextTurn(g){let i=g.turn;for(let k=0;k<g.players.length;k++){i=(i+1)%g.players.length;if(i===0)g.round++;if(hasActions(g,g.players[i])){g.turn=i;return}}g.turn=i}
+function applyAction(a,byCPU=false){
+ if(!game||game.winner!==null)return false;const p=actor();if(!byCPU&&p.type!=='human')return false;
+ if(a.kind==='move'&&!walkOptions(game,p).includes(a.to))return false;
+ if(a.kind==='plant'&&(p.wall<=0||!validPlant(game,a.edge)))return false;
+ if(a.kind==='prune'&&(p.prunes<=0||game.hedges.get(a.edge)!==p.id))return false;
+ if(a.kind==='pass'&&!p.finished&&walkOptions(game,p).length)return false;
+ if(!['move','plant','prune','pass'].includes(a.kind))return false;
+ history.push(snapshot());if(history.length>300)history.shift();
+ if(a.kind==='move'){p.prevPos=p.pos;p.pos=a.to;if(p.goals.includes(p.pos)){p.finished=true;game.winner=getTeamWin(game,p);showToast('庭園が完成！')}}
+ if(a.kind==='plant'){game.hedges.set(a.edge,p.id);p.wall--}
+ if(a.kind==='prune'){game.hedges.delete(a.edge);p.wall++;p.prunes--}
+ game.last={...a,player:p.id};game.steps++;if(game.winner===null&&game.steps>=600){game.winner=-1;}
+ if(game.winner===null)nextTurn(game);
+ selected=null;mode=actor().finished?'hedge':'move';update();if(game.winner!==null){const ended=game;setTimeout(()=>{if(game===ended&&game.winner!==null)showResult()},430)}else scheduleCPU();return true
+}
+function chooseCPU(g){
+ const p=actor(g),level=p.type,base=g.players.map(x=>shortest(g,x)),allies=g.players.map(x=>x.team===p.team),moves=walkOptions(g,p),choices=[];
+ for(const to of moves){const d=shortest(g,p,-1,-1,to);let v=(base[p.id]-d)*4.2+(to===p.prevPos?-1.6:0);if(p.goals.includes(to))v+=1000;choices.push({kind:'move',to,value:v})}
+ if(p.finished)choices.push({kind:'pass',value:0.1});
+ const limit=level==='strong'?Infinity:level==='normal'?48:18;
+ if(p.wall>0){let edges=g.board.passages.filter(e=>!g.hedges.has(e.id));const routeSet=new Set();for(const x of g.players)if(!x.finished&&x.team!==p.team){const path=shortest(g,x,-1,-1,x.pos,true);for(let k=1;k<path.length;k++){const edge=g.board.allCells[path[k-1]].neighbors.find(z=>z.id===path[k]);if(edge)routeSet.add(edge.e)}}
+  edges.sort((a,b)=>Number(routeSet.has(b.id))-Number(routeSet.has(a.id))||a.id-b.id);
+  const focused=edges.filter(e=>routeSet.has(e.id)),other=edges.filter(e=>!routeSet.has(e.id));if(limit!==Infinity){for(let i=other.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[other[i],other[j]]=[other[j],other[i]]}edges=[...focused,...other].slice(0,limit)}
+  for(const e of edges){let value=-1.25,possible=true,enemyImpact=0;for(const x of g.players){if(x.finished)continue;const d=shortest(g,x,e.id);if(!Number.isFinite(d)){possible=false;break}const increase=d-base[x.id];if(allies[x.id])value-=increase*(x.id===p.id?3.0:1.8);else{const priority=1+Math.max(0,6-base[x.id])*.31;enemyImpact=Math.max(enemyImpact,increase*priority);value+=increase*.45}}
+   if(possible){const behind=p.finished?0:Math.max(0,base[p.id]-Math.min(...g.players.filter(x=>!x.finished&&x.team!==p.team).map(x=>base[x.id])));value+=enemyImpact*2.05;if(routeSet.has(e.id)&&!p.finished)value+=Math.min(3.35,behind*0.9)+(enemyImpact>0?0.75:0);if(level==='easy')value*=.65;choices.push({kind:'plant',edge:e.id,value})}
+  }
+ }
+ if(p.prunes>0)for(const [edge,owner] of g.hedges){if(owner!==p.id)continue;let v=-1.1;for(const x of g.players){if(x.finished)continue;const improvement=base[x.id]-shortest(g,x,-1,edge);v+=improvement*(allies[x.id]?1.8:-1.3)}choices.push({kind:'prune',edge,value:v})}
+ if(!choices.length)return{kind:'pass'};
+ for(const x of choices)x.value+=(Math.random()-.5)*(level==='easy'?4:level==='normal'?1.5:.35);
+ choices.sort((a,b)=>b.value-a.value);return choices[0];
+}
+function scheduleCPU(){clearTimeout(cpuTimer);if(!game||game.winner!==null||!$('setup').hidden||!$('rules').hidden||!$('result').hidden)return;const p=actor();if(p.type==='human'){if(!p.finished&&walkOptions(game,p).length===0&&!p.wall&&!(p.prunes>0&&[...game.hedges.values()].includes(p.id))){cpuTimer=setTimeout(()=>applyAction({kind:'pass'},true),700)}return}cpuTimer=setTimeout(()=>{if(game?.winner===null&&actor().type!=='human'){let a=chooseCPU(game);if(!applyAction(a,true)){const p=actor(),m=walkOptions(game,p);if(m.length)applyAction({kind:'move',to:m[0]},true);else applyAction({kind:'pass'},true)}}},p.type==='strong'?460:360)}
+function showToast(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',1900)}
+const cv=$('board'),ctx=cv.getContext('2d',{alpha:false});
+function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453123;return x-Math.floor(x)}
+function ellipse(c,x,y,rx,ry,color,rot=0){c.beginPath();c.ellipse(x,y,rx,ry,rot,0,Math.PI*2);c.fillStyle=color;c.fill()}
+function line(c,a,b,color,w,cap='round'){c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.strokeStyle=color;c.lineWidth=w;c.lineCap=cap;c.stroke()}
+function poly(c,vs,fill,stroke=null,w=.01){c.beginPath();c.moveTo(vs[0].x,vs[0].y);for(let i=1;i<vs.length;i++)c.lineTo(vs[i].x,vs[i].y);c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}}
+function shrink(c,t){return c.vs.map(v=>({x:c.x+(v.x-c.x)*t,y:c.y+(v.y-c.y)*t}))}
+function rgb(r,g,b){return 'rgb('+[r,g,b].map(x=>Math.max(0,Math.min(255,Math.round(x)))).join(',')+')'}
+function rose(c,x,y,s,seed=0){ellipse(c,x+.012,y+.015,s*1.06,s*.79,'#183d2870');for(let j=0;j<5;j++){const a=j*2*Math.PI/5+seed;ellipse(c,x+Math.cos(a)*s*.43,y+Math.sin(a)*s*.43,s*.5,s*.39,j%2?'#fffdf0':'#e5e6d5',a)}ellipse(c,x,y,s*.29,s*.26,'#f6edd8');ellipse(c,x-.01,y-.01,s*.13,s*.1,'#d2b876')}
+function tree(c,x,y,scale=1,seed=1){ellipse(c,x+.15*scale,y+.2*scale,.37*scale,.22*scale,'#435b3740');const greens=['#577956','#426c46','#73945b','#85a566','#345d43'];for(let i=0;i<15;i++){const a=i*2.4,rad=Math.sqrt(rnd(seed+i*2))*.21*scale;ellipse(c,x+Math.cos(a)*rad,y+Math.sin(a)*rad,.15*scale,.13*scale,greens[i%greens.length],a)}for(let i=0;i<9;i++){const a=rnd(seed+i+20)*6.28,rad=rnd(seed+i+91)*.2*scale;ellipse(c,x+Math.cos(a)*rad,y+Math.sin(a)*rad,.036*scale,.018*scale,'#a8b785aa',a)}}
+function flowerbed(c,x,y,r=.34,seed=1){ellipse(c,x+.055,y+.06,r*1.03,r*.80,'#6079574c');ellipse(c,x,y,r,r*.78,'#776a4e');ellipse(c,x,y,r*.89,r*.67,'#486d47');for(let i=0;i<12;i++){const a=i*2.4,rad=Math.sqrt(rnd(seed+i))*.8*r;ellipse(c,x+Math.cos(a)*rad,y+Math.sin(a)*rad,r*.22,r*.13,i%2?'#799d59':'#5d874f',a);if(i%2===0)rose(c,x+Math.cos(a)*rad,y+Math.sin(a)*rad,.044+r*.05,seed+i)}}
+function fountain(c,x,y,s=1,seed=0){
+ ellipse(c,x+.1*s,y+.13*s,.57*s,.43*s,'#46674350');ellipse(c,x,y,.57*s,.46*s,'#e5d5b4');ellipse(c,x,y,.5*s,.40*s,'#8b9b85');ellipse(c,x,y,.44*s,.34*s,'#699d9c');ellipse(c,x-.035*s,y-.03*s,.38*s,.28*s,'#88b5b2');
+ for(let i=0;i<3;i++){c.beginPath();c.ellipse(x,y,(.11+i*.1)*s,(.075+i*.067)*s,0,.05,5.8);c.strokeStyle='#d3f0e5b0';c.lineWidth=.024*s;c.stroke()}
+ ellipse(c,x,y,.17*s,.125*s,'#d4c6a7');ellipse(c,x,y-.10*s,.10*s,.082*s,'#a5ac96');ellipse(c,x,y-.15*s,.145*s,.1*s,'#e8d9ba');for(let i=0;i<7;i++){const a=i*6.28/7;line(c,{x,y:y-.15*s},{x:x+Math.cos(a)*.19*s,y:y+Math.sin(a)*.14*s-.04*s},'#e7f8edc9',.017*s)}ellipse(c,x,y-.16*s,.035*s,.03*s,'white');
+}
+function pavilion(c,x,y,s=1,seed=0){
+ ellipse(c,x+.07*s,y+.14*s,.57*s,.35*s,'#38503b45');ellipse(c,x,y+.03*s,.5*s,.36*s,'#d1c4a3');ellipse(c,x,y,.43*s,.30*s,'#eadbc0');for(let i=0;i<6;i++){const a=i*Math.PI/3;const bx=x+Math.cos(a)*.34*s,by=y+Math.sin(a)*.23*s;line(c,{x:bx,y:by+.03*s},{x:bx,y:by-.34*s},'#d8c9ab',.064*s);line(c,{x:bx-.02*s,y:by},{x:bx-.02*s,y:by-.30*s},'#f3e8cc',.025*s)}
+ const roof=Array.from({length:6},(_,i)=>({x:x+Math.cos(i*Math.PI/3)*.47*s,y:y-.34*s+Math.sin(i*Math.PI/3)*.29*s}));for(let i=0;i<6;i++){poly(c,[{x,y:y-.58*s},roof[i],roof[(i+1)%6]],['#72907c','#537969','#3e675b','#4a7360','#849c83','#9bae91'][i],'#456b59',.016*s)}ellipse(c,x,y-.58*s,.047*s,.04*s,'#e9d8a7');
+}
+function building(c,x,y,s=1,flip=false){
+ ellipse(c,x+.12*s,y+.23*s,.79*s,.38*s,'#40583b3d');
+ const w=.78*s,h=.45*s,off=.32*s;
+ poly(c,[{x:x-w/2,y:y-h/2},{x:x+w/2,y:y-h/2},{x:x+w/2,y:y+h/2},{x:x-w/2,y:y+h/2}],'#ddc9a9','#a49170',.013*s);
+ poly(c,[{x:x-w/2,y:y+h/2},{x:x+w/2,y:y+h/2},{x:x+w/2,y:y+h/2+off},{x:x-w/2,y:y+h/2+off}],'#eee0bd','#b5a383',.015*s);poly(c,[{x:x+w/2,y:y-h/2},{x:x+w/2+.10*s,y:y-h/2-.05*s},{x:x+w/2+.10*s,y:y+h/2+off-.05*s},{x:x+w/2,y:y+h/2+off}],'#c4b291');
+ const roof=[{x:x-w/2-.06*s,y:y-h/2},{x:x+w/2+.06*s,y:y-h/2},{x:x+w/2+.06*s,y:y+h/2},{x:x-w/2-.06*s,y:y+h/2}],ridgeA={x:x-w/2+.12*s,y:y-.20*s},ridgeB={x:x+w/2-.12*s,y:y-.20*s};
+ poly(c,[roof[0],roof[1],ridgeB,ridgeA],'#8b6550');poly(c,[roof[2],roof[3],ridgeA,ridgeB],'#ae8265');poly(c,[roof[0],roof[3],ridgeA],'#745947');poly(c,[roof[1],roof[2],ridgeB],'#956f57');
+ for(let i=0;i<8;i++){const xx=x-w*.43+i*w*.12;line(c,{x:xx,y:y-.15*s},{x:xx+.03*s,y:y+.18*s},'#6b514333',.014*s)}
+ for(let j=0;j<3;j++){const xx=x-w*.29+j*w*.29;c.fillStyle='#668279';c.fillRect(xx-.055*s,y+h/2+.085*s,.11*s,.15*s);c.fillStyle='#e7d8b6';c.fillRect(xx-.008*s,y+h/2+.085*s,.016*s,.15*s)}tree(c,x-w*.69,y+.2*s,.65*s,7);tree(c,x+w*.68,y+.18*s,.65*s,11);
+}
+function grass(c,bounds){
+ const gr=c.createRadialGradient(0,0,.1,0,0,Math.max(bounds.w,bounds.h)*.64);gr.addColorStop(0,'#c8d5a7');gr.addColorStop(.72,'#aebf8c');gr.addColorStop(1,'#8ea777');c.fillStyle=gr;c.fillRect(bounds.x,bounds.y,bounds.w,bounds.h);
+ for(let i=0;i<420;i++){let x=bounds.x+rnd(i*3+1)*bounds.w,y=bounds.y+rnd(i*3+2)*bounds.h;ellipse(c,x,y,.022+rnd(i*3+4)*.037,.014+rnd(i)*.032,i%3===0?'#e5e5be52':'#5d81523a',rnd(i)*6.28)}
+}
+function drawStone(c,t){const color=rgb(207+rnd(t.id+3)*15,199+rnd(t.id+7)*17,174+rnd(t.id+11)*17);const verts=shrink(t,.96);
+ const gr=c.createLinearGradient(t.x-.4,t.y-.4,t.x+.4,t.y+.4);gr.addColorStop(0,'#ede2c8');gr.addColorStop(.56,color);gr.addColorStop(1,'#bdb39a');
+ poly(c,verts,gr,'#9e9982',.013);line(c,verts[0],verts[1],'#fff4d990',.017);
+ for(let j=0;j<5;j++){let a=rnd(t.id*31+j*2)*6.28,r=Math.sqrt(rnd(t.id*41+j*3))*(t.vs.length===3?.14:.33);ellipse(c,t.x+Math.cos(a)*r,t.y+Math.sin(a)*r,.022+rnd(j+t.id)*.026,.012,j%2?'#f8ebd02e':'#776b5831',a)}
+}
+function drawPond(c,t){
+ const verts=shrink(t,.99);poly(c,verts,'#8ab6af','#759e93',.02);for(let j=0;j<3;j++)line(c,{x:t.x-.16,y:t.y-.12+j*.12},{x:t.x+.16,y:t.y-.12+j*.12},'#c9e0d0a5',.016)
+}
+function world(ctx,b){const {scale,ox,oy}=layout;ctx.setTransform(scale,0,0,scale,ox,oy)}
+function calcLayout(){
+ const rect=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;baseDirty=true}
+ if(!game||w<5||h<5)return false;
+ const pts=game.board.allCells.flatMap(c=>c.vs),minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y)),margin=1.28;
+ const scale=Math.min(w/(maxX-minX+margin*2),h/(maxY-minY+margin*2));layout={scale,ox:w/2,oy:h/2,w,h,dpr,bounds:{x:-w/(2*scale),y:-h/(2*scale),w:w/scale,h:h/scale}};
+ return true;
+}
+function sideGeometry(board,i){let sc=board.sideCenters[i],norm=Math.hypot(sc.x,sc.y);const nx=sc.x/norm,ny=sc.y/norm;return {sc,nx,ny,tx:-ny,ty:nx,outer:{x:sc.x+nx*.75,y:sc.y+ny*.75}}}
+function drawBase(){
+ const b=game.board;baseCanvas.width=layout.w;baseCanvas.height=layout.h;const c=baseCanvas.getContext('2d');world(c,b);grass(c,layout.bounds);
+ // Broad pale paths and tiny beds tie side gardens together.
+ for(let i=0;i<b.sideCenters.length;i++){const {sc,nx,ny,tx,ty,outer}=sideGeometry(b,i),goal=game.players.find(p=>p.goal===i),start=game.players.find(p=>p.side===i);
+  if(goal||start){line(c,{x:sc.x+nx*.02,y:sc.y+ny*.02},{x:outer.x,y:outer.y},'#aaab88',.78);line(c,{x:sc.x+nx*.02,y:sc.y+ny*.02},{x:outer.x,y:outer.y},'#d8d4b5',.67);
+   ellipse(c,outer.x,outer.y,.56,.49,'#c3c29b');ellipse(c,outer.x,outer.y,.48,.41,'#d9d6b5');
+   flowerbed(c,outer.x+tx*.55,outer.y+ty*.55,.22,31+i*2);flowerbed(c,outer.x-tx*.55,outer.y-ty*.55,.22,42+i*2);
+   if(start&&!goal)ellipse(c,outer.x,outer.y,.17,.13,start.color);
+  }else{
+   building(c,outer.x-nx*.03,outer.y-ny*.03,.84,i%2);flowerbed(c,sc.x+nx*.37+tx*.62,sc.y+ny*.37+ty*.62,.24,i*4+4);flowerbed(c,sc.x+nx*.37-tx*.62,sc.y+ny*.37-ty*.62,.24,i*5+8);
+  }
+ }
+ // The grout is a single warm base, with stone facets individually lit.
+ for(const t of b.allCells)if(!t.blocked)poly(c,t.vs,'#aaa58b','#a4a189',.015);
+ for(const t of b.allCells)if(!t.blocked)drawStone(c,t);
+ for(const t of b.allCells)if(t.blocked){if(t.kind==='pond')drawPond(c,t);else{poly(c,t.vs,'#8ba56e','#7d9965',.02);flowerbed(c,t.x,t.y,b.shape==='hex'?.27:.42,t.id+20)}}
+ // Outline pond banks and garden edges exactly on the lattice.
+ for(const e of b.edges){const a=e.cs[0],bb=e.cs[1];if(a?.kind==='pond'&&bb?.kind==='pond')continue;if(a?.kind==='pond'||bb?.kind==='pond'){line(c,e.a,e.b,'#b4c5a9',.045);line(c,e.a,e.b,'#e5dec4',.021)}
+  else if(e.cs.length===1&&!a.blocked)line(c,e.a,e.b,'#7e8a68',.025)}
+ // Decorative background trees arranged near vertices, away from entrances.
+ const extreme=b.shape==='hex'?b.N:Math.sqrt(2)*b.N/2;
+ for(let i=0;i<b.sideCenters.length;i++){const a=b.sideCenters[i],bb=b.sideCenters[(i+1)%b.sideCenters.length];const v=mid(a,bb);const r=Math.hypot(v.x,v.y);let x=v.x*(extreme+.52)/r,y=v.y*(extreme+.52)/r;tree(c,x,y,.8,80+i*7)}
+ baseDirty=false;
+}
+function hedge(c,e,owner,g,preview=false){
+ const a=e.a,b=e.b,angle=Math.atan2(b.y-a.y,b.x-a.x),len=dist(a,b),nx=-(b.y-a.y)/len,ny=(b.x-a.x)/len;const count=11,base=owner>=0?game.players[owner].color:'#92b15e';
+ if(preview){line(c,a,b,'#eaf1c7',.245);line(c,a,b,'#6b9c43b8',.17);return}
+ line(c,{x:a.x+.04,y:a.y+.08},{x:b.x+.04,y:b.y+.08},'#334b335d',.23);
+ line(c,a,b,'#365933',.225);
+ for(let j=0;j<=count;j++){const f=j/count,x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f,seed=e.id*31+j;
+  ellipse(c,x+nx*(rnd(seed)-.5)*.05,y+ny*(rnd(seed)-.5)*.05,.109,.084,['#3c6b41','#4b7b45','#5d8d4e','#668e4f'][j%4],angle+(rnd(seed+8)-.5)*1.4);
+  ellipse(c,x-.018,y-.026,.067,.046,['#78a15b','#8bb06a','#5f894b'][j%3],angle+.6);
+  if(j%3===1)rose(c,x+(rnd(seed+5)-.5)*.065,y-.04,.037,e.id+j);
+ }
+ // Flower clusters at connected hedge endpoints.
+ for(const endpoint of [a,b]){
+  let connections=0;for(const id of g.hedges.keys()){if(id===e.id)continue;const other=g.board.edges[id];if(dist(other.a,endpoint)<.001||dist(other.b,endpoint)<.001)connections++}
+  if(connections){for(let j=0;j<Math.min(4,connections+1);j++){const ang=(j*2.4+e.id)*1.2;rose(c,endpoint.x+Math.cos(ang)*.08,endpoint.y+Math.sin(ang)*.065-.025,.045,j)}}
+ }
+ // tiny ownership marker on the wooden planting tag
+ const mx=e.x,my=e.y;ellipse(c,mx,my+.05,.047,.023,'#342c2290');ellipse(c,mx,my+.028,.043,.038,base);
+}
+function drawGoal(c,p){
+ const g=game,{sc,nx,ny,tx,ty,outer}=sideGeometry(g.board,p.goal);
+ // Green goal edges are reinforced by the player's hue, not a line through the cells.
+ for(const e of g.board.sideEdges[p.goal])if(!e.cs[0].blocked){line(c,e.a,e.b,p.color,.052);const inset=.045;line(c,{x:e.a.x+nx*inset,y:e.a.y+ny*inset},{x:e.b.x+nx*inset,y:e.b.y+ny*inset},'#faf5de',.020)}
+ if(p.finished){
+  if(p.id%3===0)fountain(c,outer.x,outer.y,.86,p.id);
+  else if(p.id%3===1)pavilion(c,outer.x,outer.y,.88,p.id);
+  else{flowerbed(c,outer.x,outer.y,.48,8+p.id);for(let j=0;j<4;j++){const a=j*1.57;rose(c,outer.x+Math.cos(a)*.19,outer.y+Math.sin(a)*.19,.065,j)}}
+  return;
+ }
+ ellipse(c,outer.x,outer.y,.33,.27,'#9ea68470');ellipse(c,outer.x,outer.y,.275,.217,'#e8e0c4');ellipse(c,outer.x,outer.y,.208,.168,p.color);ellipse(c,outer.x,outer.y,.165,.13,'#faf1db');c.fillStyle=p.color;c.font='bold .18px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(p.symbol,outer.x,outer.y+.005)
+}
+function drawPawn(c,p,current){const cell=game.board.allCells[p.pos],x=cell.x,y=cell.y,scale=game.board.shape==='hex'?.72:.91,r=.19*scale;
+ ellipse(c,x+.055,y+.075,r*1.1,r*.63,'#4a50384d');
+ if(current){ellipse(c,x,y+.036,r*1.49,r*1.12,'#ffffe09f');c.beginPath();c.ellipse(x,y+.036,r*1.49,r*1.12,0,0,Math.PI*2);c.strokeStyle=p.color;c.lineWidth=.018;c.stroke()}
+ const gr=c.createLinearGradient(x-r,y-r,x+r,y+r);gr.addColorStop(0,'#faf6dc');gr.addColorStop(.23,p.color);gr.addColorStop(1,p.color);
+ ellipse(c,x,y+.017,r,r*.92,'#f7f2da');ellipse(c,x,y-.009,r*.89,r*.84,gr);ellipse(c,x-.026,y-.048,r*.38,r*.30,'#ffffff44');
+ c.fillStyle='#fffef1';c.font='bold '+(.17*scale)+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(p.symbol,x,y+.004)
+}
+function validPreview(e){const p=actor();if(game.hedges.get(e)===p.id)return p.prunes>0;return p.wall>0&&validPlant(game,e)}
+function requestDraw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw()})}
+function draw(){
+ if(!game||!calcLayout())return;if(baseDirty||baseCanvas.width!==layout.w||baseCanvas.height!==layout.h)drawBase();
+ ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(baseCanvas,0,0);world(ctx,game.board);const p=actor();
+ for(const q of game.players)drawGoal(ctx,q);
+ if(showPath&&!p.finished){const ids=shortest(game,p,-1,-1,p.pos,true);for(let j=1;j<ids.length;j++){const a=game.board.allCells[ids[j-1]],b=game.board.allCells[ids[j]];line(ctx,a,b,'#f9f8dcb9',.083);line(ctx,a,b,p.color,.033)}}
+ if(p.type==='human'&&game.winner===null&&mode==='move'&&!p.finished){for(const id of walkOptions(game,p)){const t=game.board.allCells[id];poly(ctx,shrink(t,.84),'#dce8a5b0','#8aa05d',.027);ellipse(ctx,t.x,t.y,.064,.064,'#678e55')}}
+ for(const [id,owner] of game.hedges)hedge(ctx,game.board.edges[id],owner,game);
+ if(mode==='hedge'&&p.type==='human'&&game.winner===null&&selected===null){for(const e of game.board.passages){if(!game.hedges.has(e.id)&&p.wall>0){ellipse(ctx,e.x,e.y,.027,.027,'#f5f8c5c0')}else if(p.prunes>0&&game.hedges.get(e.id)===p.id){ellipse(ctx,e.x,e.y,.049,.049,'#cab668') }}}
+ if(selected!==null){const e=game.board.edges[selected];if(game.hedges.has(selected)){line(ctx,e.a,e.b,'#fff3bf',.28);hedge(ctx,e,game.hedges.get(selected),game)}else hedge(ctx,e,-1,game,true)}
+ for(const q of game.players)if(!q.finished)drawPawn(ctx,q,q.id===p.id&&game.winner===null);
+}
+new ResizeObserver(()=>{baseDirty=true;requestDraw()}).observe($('boardWrap'));
+function inPoly(p,vs){let inside=false;for(let i=0,j=vs.length-1;i<vs.length;j=i++){const a=vs[i],b=vs[j];if(((a.y>p.y)!==(b.y>p.y))&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)inside=!inside}return inside}
+function edgeDist(p,e){const a=e.a,b=e.b,dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)}
+cv.addEventListener('pointerup',ev=>{if(!game||game.winner!==null||actor().type!=='human'||!layout)return;const r=cv.getBoundingClientRect(),p={x:((ev.clientX-r.left)*cv.width/r.width-layout.ox)/layout.scale,y:((ev.clientY-r.top)*cv.height/r.height-layout.oy)/layout.scale};
+ if(mode==='move'){const id=walkOptions(game,actor()).find(id=>inPoly(p,game.board.allCells[id].vs));if(id!==undefined){applyAction({kind:'move',to:id});return}
+  // A border tap also opens planting mode; a deliberate confirmation still follows.
+  const best=game.board.passages.map(e=>({e,d:edgeDist(p,e)})).sort((a,b)=>a.d-b.d)[0];if(best&&best.d<.08&&(actor().wall>0||game.hedges.get(best.e.id)===actor().id)){mode='hedge';if(validPreview(best.e.id)){selected=best.e.id;update()}else showToast('ここには生垣を植えられません')}return;
+ }
+ const candidates=game.board.passages.filter(e=>!game.hedges.has(e.id)||game.hedges.get(e.id)===actor().id).map(e=>({e,d:edgeDist(p,e)})).sort((a,b)=>a.d-b.d);const e=candidates[0];if(!e||e.d>.38)return;if(!validPreview(e.e.id)){showToast('すべての人のゴールへの道を残してね');return}selected=e.e.id;update();
+});
+function update(){
+ if(!game)return;const p=actor(),human=p.type==='human'&&game.winner===null,canPrune=p.prunes>0&&[...game.hedges.values()].includes(p.id),team=game.cfg.teams!=='solo';
+ $('players').style.setProperty('--cols',game.players.length===2?'2':game.players.length===3?'3':game.players.length===4?'2':'3');
+ $('players').innerHTML=game.players.map(q=>'<div class="player '+(q.id===p.id&&game.winner===null?'active ':'')+(q.finished?'finished':'')+'" style="--pc:'+q.color+'"><span class="chip">'+q.symbol+'</span><div><b style="color:'+q.color+'">'+(q.type==='human'?'P':'CPU')+(q.id+1)+'</b><small>'+(q.finished?'到着済み':team?'チーム '+(q.team+1):q.type==='human'?'人間':{easy:'弱',normal:'中',strong:'強'}[q.type])+'</small></div><span class="count">'+q.wall+'<sub> 苗</sub></span></div>').join('');
+ $('turnLabel').textContent=game.winner===-1?'引き分け':game.winner!==null?'庭園が完成':(p.type==='human'?'P':'CPU')+(p.id+1)+' の手番';
+ $('turnLabel').style.color=game.winner===null?p.color:'#32664a';$('turnInfo').textContent=game.winner!==null?game.steps+' 手':p.type!=='human'?'庭園を考えています…':p.finished?'仲間を援護しよう':game.round+' 巡目 · 剪定 '+p.prunes;
+ $('moveMode').disabled=!human||p.finished;$('hedgeMode').disabled=!human||(!p.wall&&!canPrune);$('moveMode').classList.toggle('here',mode==='move');$('hedgeMode').classList.toggle('here',mode==='hedge');
+ $('actions').hidden=selected!==null;$('confirm').hidden=selected===null;$('commit').textContent=selected!==null&&game.hedges.has(selected)?'生垣を剪定する':'ここに植える';$('commit').disabled=!human||selected===null;$('undo').disabled=!history.length||game.winner!==null||game.players.every(x=>x.type!=='human');
+ $('pass').hidden=!human||(!p.finished&&walkOptions(game,p).length>0);$('pathToggle').textContent=showPath?'道筋を隠す':'道筋を表示';$('hint').textContent=game.winner!==null?'完成した庭園':!human?'CPUの手番':selected!==null?'配置場所を確認':'move'===mode?'明るい石畳にタップして歩く':'石畳の境目をタップ';requestDraw()
+}
+function showResult(){const w=game.winner;if(w===-1){$('winnerText').textContent='引き分け';$('winnerDetail').textContent='庭園の手入れを600手で終了しました。'}else{const t=game.players.filter(p=>p.team===w),solo=game.cfg.teams==='solo';$('winnerText').textContent=solo?(t[0].type==='human'?'P':'CPU')+(t[0].id+1)+' の勝ち！':'チーム '+(w+1)+' の勝ち！';$('winnerDetail').textContent=game.steps+' 手で '+t.length+' 人の庭園が完成しました。'}$('result').hidden=false}
+function syncSetup(){
+ for(const [id,key] of [['nSeg','n'],['shapeSeg','shape'],['mapSeg','map'],['sizeSeg','size'],['wallSeg','walls']])for(const btn of $(id).querySelectorAll('button'))btn.classList.toggle('here',String(config[key])===btn.dataset.v);
+ $('shapeSeg').querySelector('[data-v=square]').disabled=[3,6].includes(config.n);$('mapDesc').textContent=descriptions[config.map];
+ const choices=config.n===4?[['solo','個人戦'],['two','2対2']]:config.n===6?[['solo','個人戦'],['two','3対3'],['three','2対2対2']]:[['solo','個人戦']];
+ if(!choices.some(x=>x[0]===config.teams))config.teams='solo';
+ $('teamSeg').innerHTML=choices.map(([v,t])=>'<button data-v="'+v+'" class="'+(v===config.teams?'here':'')+'">'+t+'</button>').join('');
+ const tm=teamsOf(config);
+ $('seatSetup').innerHTML=Array.from({length:config.n},(_,i)=>'<label class="seat"><i style="background:'+(config.teams==='solo'?COLORS[i]:TEAMCOLORS[tm[i]])+'"></i><span>'+SYMBOLS[i]+' '+(i+1)+(config.teams==='solo'?'':' / T'+(tm[i]+1))+'</span><select data-seat="'+i+'" aria-label="プレイヤー '+(i+1)+'"><option value="human">人間</option><option value="easy">CPU 弱</option><option value="normal">CPU 中</option><option value="strong">CPU 強</option></select></label>').join('');
+ for(const s of $('seatSetup').querySelectorAll('select')){s.value=config.seats[Number(s.dataset.seat)];s.onchange=()=>config.seats[Number(s.dataset.seat)]=s.value}
+}
+for(const [id,key] of [['nSeg','n'],['shapeSeg','shape'],['mapSeg','map'],['sizeSeg','size'],['wallSeg','walls'],['teamSeg','teams']])$(id).onclick=e=>{const btn=e.target.closest('button[data-v]');if(!btn||btn.disabled)return;config[key]=key==='n'?Number(btn.dataset.v):btn.dataset.v;if([3,6].includes(config.n))config.shape='hex';syncSetup()};
+function startGame(c=config){
+ clearTimeout(cpuTimer);if(!c.seats.slice(0,c.n).includes('human')){showToast('人間のプレイヤーを1人以上選んでね');return}
+ game=createGame(c);if(game.players.some(p=>p.pos===undefined||!Number.isFinite(shortest(game,p)))){showToast('この盤面では道がつながりません。別の庭園を選んでね。');game=null;return}
+ history=[];mode='move';selected=null;showPath=false;baseDirty=true;$('setup').hidden=true;$('result').hidden=true;document.body.classList.remove('gallery');$('closeSetup').hidden=false;update();scheduleCPU();
+}
+$('start').onclick=()=>startGame();
+$('moveMode').onclick=()=>{mode='move';selected=null;update()};
+$('hedgeMode').onclick=()=>{mode='hedge';selected=null;update()};
+$('cancel').onclick=()=>{selected=null;update()};
+$('commit').onclick=()=>{if(selected===null)return;const action=game.hedges.has(selected)?{kind:'prune',edge:selected}:{kind:'plant',edge:selected};if(!applyAction(action))showToast('ここには植えられません')};
+$('pass').onclick=()=>applyAction({kind:'pass'});
+$('pathToggle').onclick=()=>{showPath=!showPath;update()};
+$('undo').onclick=()=>{if(!history.length||game.winner!==null)return;clearTimeout(cpuTimer);let s;do{s=history.pop();restore(s)}while(history.length&&actor().type!=='human');selected=null;mode=actor().finished?'hedge':'move';update();scheduleCPU()};
+$('menu').onclick=()=>{clearTimeout(cpuTimer);$('setup').hidden=false;syncSetup()};
+$('closeSetup').onclick=()=>{$('setup').hidden=true;scheduleCPU()};
+$('help').onclick=$('setupHelp').onclick=()=>{clearTimeout(cpuTimer);$('rules').hidden=false};
+$('closeRules').onclick=()=>{$('rules').hidden=true;scheduleCPU()};
+$('again').onclick=()=>startGame(game.cfg);
+$('newGame').onclick=()=>{$('result').hidden=true;$('setup').hidden=false;syncSetup()};
+$('viewGarden').onclick=()=>{$('result').hidden=true;document.body.classList.add('gallery');baseDirty=true;requestDraw()};
+$('galleryExit').onclick=()=>{document.body.classList.remove('gallery');$('result').hidden=false;baseDirty=true;requestDraw()};
+syncSetup();
+// A quiet preview behind setup; only real play starts after configuration.
+game=createGame(config);update();
+
+</script></body></html>
