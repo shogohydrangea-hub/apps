@@ -24,6 +24,24 @@ body.victory #result .winner{background:linear-gradient(120deg,#fffdf4,#fff4da);
 body.victory .winner .flower{display:none}body.victory .winner h2{font-family:Georgia,serif;color:#714622}body.victory .winner p{margin:3px 0}
 body.victory .winner button{min-height:38px}
 @media(prefers-reduced-motion:reduce){#garland i{display:none}#garland,#garland img,body.victory #result .winner{animation:none}}
+#setup{height:100vh;height:100dvh;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));overflow:hidden}
+#setup .dialog{height:min(100%,760px);max-height:100%;overflow:hidden;grid-template-rows:minmax(0,1fr) auto}
+#setup .prefs{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px}
+#setup .tea{grid-row:1/3;min-height:0}
+#setup .footer{display:flex;align-items:center;gap:8px;padding:8px 14px;background:#fcf8eb;border-top:1px solid #dedcca}
+#setup .footer button{margin:0;height:44px;min-height:0}
+#setup .footer .rule-btn{width:28%;font-size:13px;padding:2px}
+#setup .section{margin-top:6px}
+#setup .section-label{margin-bottom:3px}
+#setup .seg button{min-height:35px}
+#setup .seat{padding:4px;gap:4px}
+#setup .seat select{min-width:0;max-width:70px}
+@media(max-width:740px){
+ #setup .dialog{display:grid;width:min(100%,480px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ #setup .tea{grid-row:1;height:clamp(66px,14dvh,136px);padding:8px 16px}
+ #setup .tea p{margin-top:0}
+ #setup .prefs{padding:8px 10px}
+}
 </style></head>
 <body>
 <div class="app">
@@ -39,7 +57,7 @@ body.victory .winner button{min-height:38px}
 <div class="duo"><div class="section"><span class="section-label">広さ</span><div class="seg" id="sizeSeg"><button data-v="small">小</button><button data-v="normal" class="here">中</button><button data-v="large">大</button></div></div><div class="section"><span class="section-label">生垣の数</span><div class="seg" id="wallSeg"><button data-v="low">少</button><button data-v="normal" class="here">中</button><button data-v="high">多</button></div></div></div>
 <div class="section"><span class="section-label">対戦形式</span><div class="seg" id="teamSeg"></div></div>
 <div class="section"><span class="section-label">プレイヤー</span><div id="seatSetup" class="seats"></div><p class="setup-note">人間1人から遊べます。CPUの強さは弱・中・強。</p></div>
-<label style="display:block;margin-top:10px;font-size:13px"><input id="pruning" type="checkbox"> 生垣の剪定を許可する（各自2回）</label><button class="primary launch" id="start">庭園を開く</button><button class="rule-btn" id="setupHelp">遊び方</button></div></div></div>
+<label style="display:block;margin-top:10px;font-size:13px"><input id="pruning" type="checkbox"> 生垣の剪定を許可する（各自2回）</label></div><div class="footer"><button class="primary launch" id="start">庭園を開く</button><button class="rule-btn" id="setupHelp">遊び方</button></div></div></div>
 <div id="rules" class="veil" hidden><div class="dialog rules"><h2>庭園の小径</h2><p>一手につき、歩くか、生垣を植えるかを選びます。すべての人のゴールへの道を残しながら、目的の庭園を目指しましょう。</p><ul><li>日傘を移動先へドラッグ、または明るい石畳をタップ。操作ボタンの切替は不要です。駒は辺を共有する石畳へ移動。隣の駒とは生垣を越えずにすれ違えます。四角盤は真後ろへ。盤端・生垣・障害物・別の駒で進めないときだけ相手の左右へ。三角マスは相手の残り2辺から出られる空きマスへ。連続では越せません。</li><li>「生垣を植える」から境目へドラッグすれば一手で配置。境目を直接タップしてプレビューし、同じ場所をもう一度タップしても配置できます。生垣は石畳を区切る辺1本に植えます。すべての未到達の駒にゴールまでの道が残る場所のみ有効です。</li><li>剪定を有効にした場合のみ、自分の生垣は1対局につき2回まで剪定できます。1手使いますが、植えられる生垣を1つ回収します。</li><li>自分の日傘と同じ色・紋様の目的地を目指します。到達したマスでお茶会が始まります。個人戦は最初に到達した人が勝ち、チーム戦は全員の到達で勝ちです。</li><li>チーム戦で到達した人も、残った生垣で仲間を助けられます。</li></ul><button id="closeRules" class="primary rule-btn">閉じる</button></div></div>
 <div id="garland" hidden aria-hidden="true"></div><div id="result" class="veil" hidden><div class="dialog winner"><div class="flower">✿</div><h2 id="winnerText"></h2><p id="winnerDetail"></p><button id="viewGarden" class="primary">お茶会を眺める</button><button id="again">もう一度遊ぶ</button><button id="newGame">別の庭園を作る</button></div></div><div class="toast" id="toast"></div>
 <script>
@@ -51,6 +69,8 @@ function prime(){
  if(!audible)return;if(ac){if(ac.state==='suspended')ac.resume();return}
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  ac=new AC();ac.resume();
+ // Lingua Libre, Mylou / Mathsou, CC0 1.0
+ fetch('https://upload.wikimedia.org/wikipedia/commons/d/d0/LL-Q150_%28fra%29-Mylou_%28Mathsou%29-bonjour.wav',{referrerPolicy:'no-referrer'}).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>fx[3]=b).catch(()=>{});
  for(let i=0;i<3;i++)fetch('assets/f'+i+'.mp3?v=4').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>fx[i]=b).catch(()=>{})
 }
 document.addEventListener('pointerdown',prime);
@@ -242,6 +262,7 @@ function walkPlan(g,p,to){
  return {g,id:p.id,to,from,via,at,nx,ny,yieldBy,steps,duration:steps*405,time:performance.now()}
 }
 function heels(plan){
+ if(plan.via)setTimeout(()=>{if(game===plan.g&&game.last?.player===plan.id&&game.steps===start+1)sound(3)},plan.duration*.32);
  const start=game.steps;
  for(let j=0;j<plan.steps;j++)setTimeout(()=>{
   if(game===plan.g&&game.steps===start+1)sound(0,j%2)
@@ -258,7 +279,10 @@ function applyAction(a,byCPU=false){
  if(a.kind==='move'){const plan=walkPlan(game,p,a.to);heels(plan);stroll=matchMedia('(prefers-reduced-motion: reduce)').matches?null:plan;p.prevPos=p.pos;p.pos=a.to;if(p.goals.includes(p.pos)){p.finished=true;game.winner=getTeamWin(game,p);arrive(p)}}
  if(a.kind==='plant'){game.hedges.set(a.edge,p.id);p.wall--}
  if(a.kind==='prune'){game.hedges.delete(a.edge);p.wall++;p.prunes--}
- if(a.kind==='plant'||a.kind==='prune')sound(1);game.last={...a,player:p.id};game.steps++;if(game.winner===null&&game.steps>=600){game.winner=-1;}
+ if(a.kind==='plant'||a.kind==='prune'){
+  sound(1);
+  if(p.type!=='human')showToast('CPU'+(p.id+1)+(a.kind==='plant'?' が生垣を植えました':' が生垣を剪定しました'))
+ }game.last={...a,player:p.id};game.steps++;if(game.winner===null&&game.steps>=600){game.winner=-1;}
  if(game.winner===null)nextTurn(game);
  selected=null;mode='move';update();if(arrival)return true;if(game.winner!==null){const ended=game;setTimeout(()=>{if(game===ended&&game.winner!==null)showResult()},430)}else scheduleCPU();return true
 }
@@ -279,7 +303,7 @@ function chooseCPU(g){
  for(const x of choices)x.value+=(Math.random()-.5)*(level==='easy'?4:level==='normal'?1.5:.35);
  choices.sort((a,b)=>b.value-a.value);return choices[0];
 }
-function scheduleCPU(){if(arrival)return;clearTimeout(cpuTimer);if(stroll?.g===game){const left=stroll.duration-(performance.now()-stroll.time);if(left>0){cpuTimer=setTimeout(scheduleCPU,left+5);return}}if(!game||game.winner!==null||!$('setup').hidden||!$('rules').hidden||!$('result').hidden)return;const p=actor();if(p.type==='human'){if(!p.finished&&walkOptions(game,p).length===0&&!p.wall&&!(p.prunes>0&&[...game.hedges.values()].includes(p.id))){cpuTimer=setTimeout(()=>applyAction({kind:'pass'},true),700)}return}cpuTimer=setTimeout(()=>{if(game?.winner===null&&actor().type!=='human'){let a=chooseCPU(game);if(!applyAction(a,true)){const p=actor(),m=walkOptions(game,p);if(m.length)applyAction({kind:'move',to:m[0]},true);else applyAction({kind:'pass'},true)}}},game.last?.kind==='move'?150:p.type==='strong'?460:360)}
+function scheduleCPU(){if(arrival)return;clearTimeout(cpuTimer);if(stroll?.g===game){const left=stroll.duration-(performance.now()-stroll.time);if(left>0){cpuTimer=setTimeout(scheduleCPU,left+5);return}}if(!game||game.winner!==null||!$('setup').hidden||!$('rules').hidden||!$('result').hidden)return;const p=actor();if(p.type==='human'){if(!p.finished&&walkOptions(game,p).length===0&&!p.wall&&!(p.prunes>0&&[...game.hedges.values()].includes(p.id))){cpuTimer=setTimeout(()=>applyAction({kind:'pass'},true),700)}return}cpuTimer=setTimeout(()=>{if(game?.winner===null&&actor().type!=='human'){let a=chooseCPU(game);if(!applyAction(a,true)){const p=actor(),m=walkOptions(game,p);if(m.length)applyAction({kind:'move',to:m[0]},true);else applyAction({kind:'pass'},true)}}},game.last?.kind==='move'?150:game.last?.kind==='plant'?950:p.type==='strong'?460:360)}
 function showToast(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',1900)}
 const cv=$('board'),ctx=cv.getContext('2d',{alpha:false});
 const textures=Object.fromEntries(['gazebo','teatime','parasol','lime','rosier','rose','grass','stone','tree','paving','roof','water','leaves','white-bloom','periwinkle','cream-bloom','planter'].map(k=>[k,new Image()]));
