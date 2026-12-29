@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>端末間 通信テスト</title>
+<style>
+:root{color-scheme:dark;--bg:#111822;--panel:#1b2634;--muted:#9fadc0;--acc:#a5e0bc;--line:#344254}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f0f4f9;font:16px/1.55 system-ui,-apple-system,sans-serif}main{max-width:520px;margin:auto;padding:24px 18px 48px}h1{font-size:26px;margin:0 0 8px;letter-spacing:.02em}p{margin:4px 0 12px;color:var(--muted);font-size:14px}section{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:18px 0}.status{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}.dot{width:10px;height:10px;background:#b0b8c4;border-radius:50%}.dot.ok{background:var(--acc);box-shadow:0 0 12px #a5e0bc66}.dot.warn{background:#f2b96b}.dot.bad{background:#ff8d8d}button,input{font:inherit;border-radius:11px;min-height:48px}button{border:0;touch-action:manipulation;cursor:pointer;padding:10px 16px;font-weight:700;background:var(--acc);color:#12271c;width:100%;margin:7px 0}button.secondary{color:#e9f1fa;background:#344254}button:disabled{opacity:.45;cursor:default}input{width:100%;border:1px solid #506077;background:#111822;color:#f0f4f9;padding:12px;font-size:16px}label{display:block;font-size:13px;color:var(--muted);margin-top:12px}.score{text-align:center;font-size:68px;font-weight:800;line-height:1;margin:16px 0;color:var(--acc);font-variant-numeric:tabular-nums}.sub{text-align:center;color:var(--muted);font-size:14px}.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}.log{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;color:var(--muted);max-height:120px;overflow:auto;margin:8px 0 0}small{color:var(--muted)}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>端末間 通信テスト</h1><p>2台の端末で同じカウンターを操作し、対戦ゲームに必要な同期を確認。</p>
+<section><div class="status"><span id="dot" class="dot"></span><span id="status" role="status">未接続</span></div>
+<div id="setup"><button id="host">部屋を作る</button><label for="room">招待コード・URLから参加</label><input id="room" placeholder="招待コードまたはURL" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="join" class="secondary">参加する</button></div>
+<div id="invite" hidden><label for="link">招待URLを相手に送る</label><input id="link" readonly><button id="share">招待URLを共有・コピー</button><p>相手が参加するまでこの画面を開いたままにしてね。</p></div>
+<button id="reset" class="secondary" hidden>接続を終了・やり直す</button></section>
+<section><div id="turn" class="sub">接続すると開始</div><div id="score" class="score">0</div><button id="step" disabled>＋1 を送る</button><div class="split"><button id="ping" class="secondary" disabled>通信速度を測る</button><button id="newgame" class="secondary" disabled>リセット</button></div><div class="sub" id="latency">往復時間 —</div></section>
+<section><small>通信ログ</small><div class="log" id="log" aria-live="polite">まだ通信していません。</div></section>
+<p>接続開始時のみ外部のPeerJS Cloud・STUNサービスを使用します。接続情報はネットワークの確立に利用されます。カメラ・マイクや個人情報の入力は不要です。招待は信頼できる相手だけに共有してください。通信環境によって接続できない場合があります。</p>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+let peer=null,conn=null,role='',ready=false,score=0,turn='host',pending=false,pingAt=0,pingToken='',timer=null,libPromise=null,epoch=0;
+const ROOM=/^atelier-test-[a-f0-9]{32}$/;
+function token(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')}
+function status(s,k=''){ $('status').textContent=s;$('dot').className='dot '+k }
+function log(s){const e=$('log');if(e.textContent==='まだ通信していません。')e.textContent='';e.textContent=(new Date().toLocaleTimeString('ja-JP')+' '+s+'\n'+e.textContent).split('\n').slice(0,14).join('\n')}
+function render(){ $('score').textContent=score;$('turn').textContent=ready?(role===turn?'あなたの番':'相手の番'):'接続すると開始';$('step').disabled=!ready||role!==turn||pending;$('ping').disabled=!ready;$('newgame').disabled=!ready||role!=='host'}
+function locked(v){$('host').disabled=$('join').disabled=$('room').disabled=v;$('reset').hidden=!v}
+function clearTimer(){if(timer)clearTimeout(timer);timer=null}
+function timeout(e,ms=30000){clearTimer();timer=setTimeout(()=>{if(e!==epoch||ready)return;status('接続待ちがタイムアウトしました','bad');log('Wi-Fi・通信回線を確認してやり直してください。'); if(role==='guest')stop(false)},ms)}
+function stop(clearHash=true){epoch++;clearTimer();try{conn?.close()}catch{}try{peer?.destroy()}catch{}conn=peer=null;role='';ready=false;pending=false;score=0;turn='host';$('setup').hidden=false;$('invite').hidden=true;locked(false);$('latency').textContent='往復時間 —';if(clearHash)history.replaceState(null,'',location.pathname+location.search);render();status('未接続')}
+function loadPeer(){if(window.Peer)return Promise.resolve();if(libPromise)return libPromise;libPromise=new Promise((resolve,reject)=>{let script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';script.crossOrigin='anonymous';script.onload=()=>window.Peer?resolve():reject(new Error('読み込み失敗'));script.onerror=()=>reject(new Error('通信ライブラリに接続できません'));document.head.appendChild(script)}).catch(e=>{libPromise=null;throw e});return libPromise}
+function parseRoom(s){s=s.trim();try{const u=new URL(s);s=u.hash.slice(1)}catch{}return ROOM.test(s)?s:''}
+function send(o){if(!conn?.open)return false;try{conn.send(o);return true}catch{status('送信に失敗しました','bad');return false}}
+function broadcast(){send({kind:'state',score,turn});render()}
+function attach(c,e){if(conn&&conn!==c){c.close();return}conn=c;status('データ通信を確立中…','warn');timeout(e,30000);
+c.on('open',()=>{if(e!==epoch||conn!==c)return;ready=true;clearTimer();$('invite').hidden=true;status('接続成功 · '+(role==='host'?'部屋の作成者':'参加者'),'ok');log('データチャネル接続成功');if(role==='host'){score=0;turn='host';broadcast()}else render()});
+c.on('data',m=>{if(e!==epoch||conn!==c||!m||typeof m!=='object')return;
+if(m.kind==='ping'&&typeof m.id==='string')send({kind:'pong',id:m.id});
+else if(m.kind==='pong'&&m.id===pingToken&&pingAt){const elapsed=Math.round(performance.now()-pingAt);$('latency').textContent='往復時間 '+elapsed+' ms';log('往復 '+elapsed+' ms');pingAt=0}
+else if(role==='host'&&m.kind==='step'&&turn==='guest'){score++;turn='host';broadcast();log('相手から操作を受信')}
+else if(role==='guest'&&m.kind==='state'&&Number.isSafeInteger(m.score)&&m.score>=0&&['host','guest'].includes(m.turn)){score=m.score;turn=m.turn;pending=false;render();log('盤面状態を同期：'+score)}
+});
+c.on('close',()=>{if(e!==epoch||conn!==c)return;clearTimer();conn=null;ready=false;pending=false;render();status('相手との接続が終了しました','warn');log('接続終了');if(role==='host'&&peer?.open){$('invite').hidden=false;status('相手の再参加を待機中','warn')}else stop(false)});
+c.on('error',()=>{if(e!==epoch||conn!==c)return;clearTimer();ready=false;pending=false;render();status('通信エラー。やり直してください','bad');log('データ通信エラー')});
+}
+async function start(as,roomId){stop(false);const e=epoch;role=as;locked(true);status('通信サービスへの接続中…','warn');try{if(!window.RTCPeerConnection)throw new Error('WebRTC非対応のブラウザです');await loadPeer();if(e!==epoch)return;
+peer=new Peer(as==='host'?roomId:undefined,{debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}],sdpSemantics:'unified-plan'}});
+timeout(e,30000);
+peer.on('open',()=>{if(e!==epoch)return;clearTimer();log('接続仲介サービスに接続成功');$('setup').hidden=true;if(as==='host'){status('相手の参加を待機中','warn');$('link').value=location.origin+location.pathname+'#'+roomId;$('invite').hidden=false}else{status('部屋に参加中…','warn');attach(peer.connect(roomId,{reliable:true}),e)}});
+peer.on('connection',c=>{if(e!==epoch||as!=='host'||conn){c.close();return}attach(c,e)});
+peer.on('error',err=>{if(e!==epoch)return;clearTimer();status(err.type==='peer-unavailable'?'部屋が見つかりません。作成者に確認してね':'外部通信サービスへの接続・通信に失敗しました','bad');log('エラー：'+String(err.type||'unknown'));if(!ready){$('setup').hidden=false;$('invite').hidden=true;locked(false)}});
+peer.on('disconnected',()=>{if(e!==epoch)return;log('接続仲介サービスとの通信が切れました');if(!ready){status('通信サービスとの接続が切れました','bad')}});
+}catch(err){if(e!==epoch)return;status('接続開始に失敗しました','bad');log(err.message);locked(false)}}
+$('host').onclick=()=>start('host','atelier-test-'+token());
+$('join').onclick=()=>{const id=parseRoom($('room').value);if(!id){status('有効な招待コード・URLを入力してください','bad');return}start('guest',id)};
+$('share').onclick=async()=>{const url=$('link').value;try{if(navigator.share){await navigator.share({title:'通信テストの招待',url});return}await navigator.clipboard.writeText(url);log('招待URLをコピーしました')}catch(e){if(e.name==='AbortError')return;$('link').focus();$('link').select();log('招待URLを長押ししてコピーしてください')}};
+$('reset').onclick=()=>stop();
+$('step').onclick=()=>{if(!ready||turn!==role||pending)return;if(role==='host'){score++;turn='guest';broadcast();log('操作を送信：'+score)}else{pending=true;render();if(!send({kind:'step'})){pending=false;render()}else log('操作を送信')}};
+$('newgame').onclick=()=>{if(ready&&role==='host'){score=0;turn='host';broadcast();log('カウンターをリセット')}};
+$('ping').onclick=()=>{pingToken=token();pingAt=performance.now();if(send({kind:'ping',id:pingToken}))$('latency').textContent='測定中…';else pingAt=0};
+const initial=parseRoom(location.hash.slice(1));if(initial){$('room').value=initial;status('招待を受け取りました。参加するを押してください','warn')}
+render();
+</script></body></html>
