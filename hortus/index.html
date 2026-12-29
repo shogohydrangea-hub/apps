@@ -51,13 +51,13 @@ function prime(){
  if(!audible)return;if(ac){if(ac.state==='suspended')ac.resume();return}
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  ac=new AC();ac.resume();
- for(let i=0;i<3;i++)fetch('assets/f'+i+'.mp3?v=3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>fx[i]=b).catch(()=>{})
+ for(let i=0;i<3;i++)fetch('assets/f'+i+'.mp3?v=4').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>fx[i]=b).catch(()=>{})
 }
 document.addEventListener('pointerdown',prime);
 document.addEventListener('keydown',prime);
 function sound(i){
  if(!audible||document.hidden||!fx[i])return;
- const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=fx[i];src.playbackRate.value=i===0?1:.96+Math.random()*.08;gain.gain.value=i===2?.8:i===0?.95:.57;src.connect(gain);gain.connect(ac.destination);src.start()
+ const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=fx[i];src.playbackRate.value=i===0?1:.96+Math.random()*.08;gain.gain.value=i===2?1:i===0?.95:.57;src.connect(gain);gain.connect(ac.destination);src.start()
 }
 function finishFlowers(p){
  const el=$('garland');el.innerHTML='';el.hidden=false;document.body.classList.add('victory');
@@ -80,8 +80,10 @@ function arrive(p){
  setTimeout(()=>{if(arrival!==event||game!==event.g)return;arrival=null;update();if(game.winner!==null)showResult();else scheduleCPU()},event.quiet?1500:3450)
 }
 function teaTable(c,p,k,time,festive){
- const d=game.board.allCells[p.pos],size=festive?Math.min(3.6,layout.bounds.w*.44):.82;
- const x=d.x,y=d.y;
+ const d=game.board.allCells[p.pos],size=festive?1.08:.82;
+ const {sc,nx,ny}=sideGeometry(game.board,p.goal);
+ const offset=(sc.x-d.x)*nx+(sc.y-d.y)*ny+(game.board.shape==='square'?.55:.66);
+ const x=d.x+nx*offset,y=d.y+ny*offset;
  c.save();c.translate(x,y);
  if(festive){
   const light=c.createRadialGradient(0,0,0,0,0,size*.78);light.addColorStop(0,'#fff3bbea');light.addColorStop(1,'#ffe19c00');ellipse(c,0,0,size,size,light)
@@ -89,7 +91,7 @@ function teaTable(c,p,k,time,festive){
  c.scale(k,k);ellipse(c,size*.05,size*.07,size*.46,size*.39,'#26190c48');
  sprite(c,'teatime',0,0,size,size*.925);
  if(festive)for(let j=0;j<20;j++){
-  const a=2.4*j+time*.28,r=size*(.45+.27*rnd(j)),w=size*(.035+.044*rnd(j+6));
+  const a=2.4*j+time*.28,r=size*(.49+.15*rnd(j)),w=size*(.065+.044*rnd(j+6));
   bloom(c,p.id,Math.cos(a)*r,Math.sin(a)*r,w,a)
  }
  if(festive)for(let i=0;i<18;i++){
@@ -239,8 +241,8 @@ function chooseCPU(g){
 function scheduleCPU(){if(arrival)return;clearTimeout(cpuTimer);if(!game||game.winner!==null||!$('setup').hidden||!$('rules').hidden||!$('result').hidden)return;const p=actor();if(p.type==='human'){if(!p.finished&&walkOptions(game,p).length===0&&!p.wall&&!(p.prunes>0&&[...game.hedges.values()].includes(p.id))){cpuTimer=setTimeout(()=>applyAction({kind:'pass'},true),700)}return}cpuTimer=setTimeout(()=>{if(game?.winner===null&&actor().type!=='human'){let a=chooseCPU(game);if(!applyAction(a,true)){const p=actor(),m=walkOptions(game,p);if(m.length)applyAction({kind:'move',to:m[0]},true);else applyAction({kind:'pass'},true)}}},game.last?.kind==='move'?800:p.type==='strong'?460:360)}
 function showToast(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',1900)}
 const cv=$('board'),ctx=cv.getContext('2d',{alpha:false});
-const textures=Object.fromEntries(['teatime','parasol','lime','rosier','rose','grass','stone','tree','paving','roof','water','leaves','white-bloom','periwinkle','cream-bloom','planter'].map(k=>[k,new Image()]));
-for(const [name,img] of Object.entries(textures)){img.onload=()=>{silks.clear();baseDirty=true;foliageCache.clear();requestDraw()};img.src='assets/'+name+'.webp'}
+const textures=Object.fromEntries(['gazebo','teatime','parasol','lime','rosier','rose','grass','stone','tree','paving','roof','water','leaves','white-bloom','periwinkle','cream-bloom','planter'].map(k=>[k,new Image()]));
+for(const [name,img] of Object.entries(textures)){img.onload=()=>{silks.clear();baseDirty=true;foliageCache.clear();requestDraw()};img.src='assets/'+name+'.webp'+(name==='rose'?'?v=4':'')}
 function ready(k){return textures[k]?.complete&&textures[k].naturalWidth>0}
 function sprite(c,k,x,y,w,h,angle=0){if(!ready(k))return false;c.save();c.translate(x,y);c.rotate(angle);c.drawImage(textures[k],-w/2,-h/2,w,h);c.restore();return true}
 function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453123;return x-Math.floor(x)}
@@ -363,7 +365,7 @@ function world(ctx,b){const {scale,ox,oy}=layout;ctx.setTransform(scale,0,0,scal
 function calcLayout(){
  const rect=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;baseDirty=true}
  if(!game||w<5||h<5)return false;
- const pts=game.board.allCells.flatMap(c=>c.vs),minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y)),margin=1.13;
+ const pts=game.board.allCells.flatMap(c=>c.vs),minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y)),margin=1.37;
  const scale=Math.min(w/(maxX-minX+margin*2),h/(maxY-minY+margin*2));layout={scale,ox:w/2,oy:h/2,w,h,dpr,bounds:{x:-w/(2*scale),y:-h/(2*scale),w:w/scale,h:h/scale}};
  return true;
 }
@@ -380,7 +382,8 @@ function drawBase(){
    if(!sprite(c,'planter',outer.x+tx*.58,outer.y+ty*.58,.51,.55,i*1.4))flowerbed(c,outer.x+tx*.58,outer.y+ty*.58,.29,31+i*2);flowerbed(c,outer.x-tx*.58,outer.y-ty*.58,.29,42+i*2);
    if(start&&!goal)ellipse(c,outer.x,outer.y,.17,.13,start.color);
   }else{
-   building(c,outer.x-nx*.12,outer.y-ny*.12,1.12,i%2);flowerbed(c,sc.x+nx*.37+tx*.62,sc.y+ny*.37+ty*.62,.24,i*4+4);flowerbed(c,sc.x+nx*.37-tx*.62,sc.y+ny*.37-ty*.62,.24,i*5+8);
+   ellipse(c,outer.x+.09,outer.y+.12,.55,.43,'#16271955');
+   if(!sprite(c,'gazebo',outer.x,outer.y,1.29,1.29))building(c,outer.x,outer.y,1.12,i%2);
   }
  }
  // The grout is a single warm base, with stone facets individually lit.
