@@ -55,9 +55,9 @@ function prime(){
 }
 document.addEventListener('pointerdown',prime);
 document.addEventListener('keydown',prime);
-function sound(i){
+function sound(i,foot=0){
  if(!audible||document.hidden||!fx[i])return;
- const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=fx[i];src.playbackRate.value=i===0?1:.96+Math.random()*.08;gain.gain.value=i===2?1:i===0?.95:.57;src.connect(gain);gain.connect(ac.destination);src.start()
+ const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=fx[i];src.playbackRate.value=i===0?1:.96+Math.random()*.08;gain.gain.value=i===2?1:i===0?.95:.57;src.connect(gain);gain.connect(ac.destination);if(i===0)src.start(0,foot?.47:.105,foot?.28:.27);else src.start()
 }
 function finishFlowers(p){
  const el=$('garland');el.innerHTML='';el.hidden=false;document.body.classList.add('victory');
@@ -74,10 +74,10 @@ function finishFlowers(p){
 }
 function endFlowers(){$('garland').hidden=true;$('garland').innerHTML='';document.body.classList.remove('victory')}
 function arrive(p){
- const event=arrival={id:p.id,time:performance.now(),g:game,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
- if(game.winner!==null)setTimeout(()=>{if(arrival===event)finishFlowers(p)},event.quiet?0:780);
- clearTimeout(cpuTimer);setTimeout(()=>{if(arrival===event)sound(2)},1100);
- setTimeout(()=>{if(arrival!==event||game!==event.g)return;arrival=null;update();if(game.winner!==null)showResult();else scheduleCPU()},event.quiet?1500:3450)
+ const delay=stroll?.duration||0;const event=arrival={delay,id:p.id,time:performance.now(),g:game,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches};
+ if(game.winner!==null)setTimeout(()=>{if(arrival===event)finishFlowers(p)},delay+60);
+ clearTimeout(cpuTimer);setTimeout(()=>{if(arrival===event)sound(2)},delay+380);
+ setTimeout(()=>{if(arrival!==event||game!==event.g)return;arrival=null;update();if(game.winner!==null)showResult();else scheduleCPU()},event.quiet?1500:delay+2730)
 }
 function teaTable(c,p,k,time,festive){
  const d=game.board.allCells[p.pos],size=festive?1.08:.82;
@@ -102,8 +102,8 @@ function teaTable(c,p,k,time,festive){
 }
 function reveal(c){
  const p=game.players[arrival.id],u=arrival.quiet?2.1:(performance.now()-arrival.time)/1000;
- if(u<.8)drawPawn(c,p,false);
- else{const k=Math.min(1,(u-.8)/.79);teaTable(c,p,1-(1-k)**3,u,true)}
+ if(u<arrival.delay/1000)requestDraw();
+ else{const k=Math.min(1,(u-arrival.delay/1000)/.79);teaTable(c,p,1-(1-k)**3,u,true)}
  if(!arrival.quiet)requestDraw()
 }
 const ambience=new Audio('assets/garden.mp3');
@@ -206,6 +206,27 @@ function restore(s){arrival=null;stroll=null;game.players=s.players;game.hedges=
 function actor(g=game){return g.players[g.turn]}
 function hasActions(g,p){return !p.finished||p.wall>0||(p.prunes>0&&[...g.hedges.values()].includes(p.id))}
 function nextTurn(g){let i=g.turn;for(let k=0;k<g.players.length;k++){i=(i+1)%g.players.length;if(i===0)g.round++;if(hasActions(g,g.players[i])){g.turn=i;return}}g.turn=i}
+function walkPlan(g,p,to){
+ const from=g.board.allCells[p.pos],dest=g.board.allCells[to],via=routes(g,p).get(to);
+ const L=dist(from,dest),nx=(from.y-dest.y)/L,ny=(dest.x-from.x)/L;
+ const side=via?((via.x-from.x)*nx+(via.y-from.y)*ny):0,hex=g.board.shape==='hex';
+ const bend=!via?0:Math.abs(side)<.001?.435:side*.43;
+ const yieldBy=!via?0:Math.abs(side)<.001?-.36:Math.sign(side)*(hex?.34:.4);
+ function at(t){
+  const arc=4*t*(1-t)*bend;
+  return {x:from.x+(dest.x-from.x)*t+nx*arc,y:from.y+(dest.y-from.y)*t+ny*arc}
+ }
+ let length=0;
+ for(let i=1;i<=24;i++)length+=dist(at((i-1)/24),at(i/24));
+ const steps=Math.round(3*length/(hex?Math.sqrt(3)/3:1));
+ return {g,id:p.id,to,from,via,at,nx,ny,yieldBy,steps,duration:steps*245,time:performance.now()}
+}
+function heels(plan){
+ const start=game.steps;
+ for(let j=0;j<plan.steps;j++)setTimeout(()=>{
+  if(game===plan.g&&game.steps===start+1)sound(0,j%2)
+ },(j+.48)*245)
+}
 function applyAction(a,byCPU=false){
  if(arrival||!game||game.winner!==null)return false;const p=actor();if(!byCPU&&p.type!=='human')return false;
  if(a.kind==='move'&&!walkOptions(game,p).includes(a.to))return false;
@@ -214,10 +235,10 @@ function applyAction(a,byCPU=false){
  if(a.kind==='pass'&&!p.finished&&walkOptions(game,p).length)return false;
  if(!['move','plant','prune','pass'].includes(a.kind))return false;
  history.push(snapshot());if(history.length>300)history.shift();
- if(a.kind==='move'){stroll=!matchMedia('(prefers-reduced-motion: reduce)').matches?{g:game,id:p.id,via:routes(game,p).get(a.to),from:game.board.allCells[p.pos],to:a.to,time:performance.now()}:null;p.prevPos=p.pos;p.pos=a.to;if(p.goals.includes(p.pos)){p.finished=true;game.winner=getTeamWin(game,p);arrive(p)}}
+ if(a.kind==='move'){const plan=walkPlan(game,p,a.to);heels(plan);stroll=matchMedia('(prefers-reduced-motion: reduce)').matches?null:plan;p.prevPos=p.pos;p.pos=a.to;if(p.goals.includes(p.pos)){p.finished=true;game.winner=getTeamWin(game,p);arrive(p)}}
  if(a.kind==='plant'){game.hedges.set(a.edge,p.id);p.wall--}
  if(a.kind==='prune'){game.hedges.delete(a.edge);p.wall++;p.prunes--}
- if(a.kind!=='pass')sound(a.kind==='move'?0:1);game.last={...a,player:p.id};game.steps++;if(game.winner===null&&game.steps>=600){game.winner=-1;}
+ if(a.kind==='plant'||a.kind==='prune')sound(1);game.last={...a,player:p.id};game.steps++;if(game.winner===null&&game.steps>=600){game.winner=-1;}
  if(game.winner===null)nextTurn(game);
  selected=null;mode='move';update();if(arrival)return true;if(game.winner!==null){const ended=game;setTimeout(()=>{if(game===ended&&game.winner!==null)showResult()},430)}else scheduleCPU();return true
 }
@@ -238,7 +259,7 @@ function chooseCPU(g){
  for(const x of choices)x.value+=(Math.random()-.5)*(level==='easy'?4:level==='normal'?1.5:.35);
  choices.sort((a,b)=>b.value-a.value);return choices[0];
 }
-function scheduleCPU(){if(arrival)return;clearTimeout(cpuTimer);if(!game||game.winner!==null||!$('setup').hidden||!$('rules').hidden||!$('result').hidden)return;const p=actor();if(p.type==='human'){if(!p.finished&&walkOptions(game,p).length===0&&!p.wall&&!(p.prunes>0&&[...game.hedges.values()].includes(p.id))){cpuTimer=setTimeout(()=>applyAction({kind:'pass'},true),700)}return}cpuTimer=setTimeout(()=>{if(game?.winner===null&&actor().type!=='human'){let a=chooseCPU(game);if(!applyAction(a,true)){const p=actor(),m=walkOptions(game,p);if(m.length)applyAction({kind:'move',to:m[0]},true);else applyAction({kind:'pass'},true)}}},game.last?.kind==='move'?800:p.type==='strong'?460:360)}
+function scheduleCPU(){if(arrival)return;clearTimeout(cpuTimer);if(stroll?.g===game){const left=stroll.duration-(performance.now()-stroll.time);if(left>0){cpuTimer=setTimeout(scheduleCPU,left+5);return}}if(!game||game.winner!==null||!$('setup').hidden||!$('rules').hidden||!$('result').hidden)return;const p=actor();if(p.type==='human'){if(!p.finished&&walkOptions(game,p).length===0&&!p.wall&&!(p.prunes>0&&[...game.hedges.values()].includes(p.id))){cpuTimer=setTimeout(()=>applyAction({kind:'pass'},true),700)}return}cpuTimer=setTimeout(()=>{if(game?.winner===null&&actor().type!=='human'){let a=chooseCPU(game);if(!applyAction(a,true)){const p=actor(),m=walkOptions(game,p);if(m.length)applyAction({kind:'move',to:m[0]},true);else applyAction({kind:'pass'},true)}}},game.last?.kind==='move'?150:p.type==='strong'?460:360)}
 function showToast(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',1900)}
 const cv=$('board'),ctx=cv.getContext('2d',{alpha:false});
 const textures=Object.fromEntries(['gazebo','teatime','parasol','lime','rosier','rose','grass','stone','tree','paving','roof','water','leaves','white-bloom','periwinkle','cream-bloom','planter'].map(k=>[k,new Image()]));
@@ -505,32 +526,32 @@ function canopy(p){
 }
 function drawPawn(c,p,current,position=null){
  let gait=0,lift=0;
- if(!position&&stroll?.g===game&&stroll.id===p.id&&p.pos===stroll.to){
-  const t=Math.min(1,(performance.now()-stroll.time)/720),d=game.board.allCells[p.pos],o=stroll.from;
+ const walk=stroll?.g===game?stroll:null;
+ const t=walk?Math.min(1,(performance.now()-walk.time)/walk.duration):1;
+ if(!position&&walk&&walk.id===p.id&&p.pos===walk.to){
   if(t<1){
-   const env=Math.sin(Math.PI*t),u=t-.029*Math.sin(t*4*Math.PI);
-   gait=Math.cos((t-.17)*Math.PI*2)*env;lift=.038*env*(1-Math.cos((t-.17)*4*Math.PI));
-   position={x:o.x+(d.x-o.x)*u+.036*gait,y:o.y+(d.y-o.y)*u};
-   if(stroll.via){
-    const q=stroll.via,L=dist(o,d),nx=(o.y-d.y)/L,ny=(d.x-o.x)/L,side=(q.x-o.x)*nx+(q.y-o.y)*ny;
-    const bend=Math.abs(side)<.01?(game.board.shape==='hex'?.31:.52):Math.sign(side)*Math.max(0,Math.abs(side)-.29);
-    position.x+=nx*bend*env;position.y+=ny*bend*env
-   }requestDraw()
+   const phase=Math.PI*t*walk.steps;
+   gait=Math.sin(phase);lift=.032*Math.cos(phase)**2*Math.sin(Math.PI*t);
+   position=walk.at(t);
+   requestDraw()
   }else stroll=null
  }
  const cell=position||game.board.allCells[p.pos],r=game.board.shape==='hex'?.266:.367;
  c.save();c.translate(cell.x,cell.y);
- if(!position&&stroll?.g===game&&stroll.via===cell){
-  const t=Math.min(1,(performance.now()-stroll.time)/720),a=stroll.from,b=game.board.allCells[stroll.to],L=dist(a,b),nx=(a.y-b.y)/L,ny=(b.x-a.x)/L,side=(cell.x-a.x)*nx+(cell.y-a.y)*ny;
-  const bow=Math.sin(Math.PI*Math.min(1,t*1.4))**2,grace=(1-Math.cos(Math.PI*Math.min(1,t/.32,(1-t)/.32)))/2; c.rotate(-.19*bow);c.scale(1,1-.11*bow);const shift=(Math.abs(side)<.01?-1:Math.sign(side))*grace*(game.board.shape==='hex'?.24:.32);c.translate(nx*shift,ny*shift)
+ if(!position&&walk?.via===cell){
+  const grace=Math.sin(Math.PI*t),shift=walk.yieldBy*grace;
+  c.translate(walk.nx*shift,walk.ny*shift);c.rotate(-.14*grace);c.scale(1,1-.07*grace)
  }
  const sh=c.createRadialGradient(.14,.16,0,.14,.16,r*1.15);
  sh.addColorStop(0,'#251c13a8');sh.addColorStop(.74,'#302a206b');sh.addColorStop(1,'#251c1300');
  ellipse(c,.14,.16,r*1.15,r*1.15,sh);
  if(current){c.beginPath();c.arc(0,0,r*1.1,0,Math.PI*2);c.lineWidth=.024;c.strokeStyle='#fffad6';c.stroke()}
  for(let k of [-1,1])ellipse(c,k*.053,r*.82+gait*k*.067,.027,.066,'#4a3023',-.24*k);
- ellipse(c,0,r*.49,.115,.13,shade(p.color,.63));
- c.translate(-.02,-.048-lift);c.rotate(gait*.13);c.drawImage(canopy(p),-r,-r*.94,r*2,r*1.88);
+ const dress=c.createLinearGradient(-r*.57,0,r*.57,0);
+ dress.addColorStop(0,shade(p.color,.58));dress.addColorStop(.35,'#fff3dc');dress.addColorStop(.7,p.color);dress.addColorStop(1,shade(p.color,.49));
+ ellipse(c,.015,r*.42,r*.55,r*.47,dress,gait*.08);
+ ellipse(c,.025,r*.32,r*.46,r*.31,'#49312166');
+ c.translate(-r*.09,-r*.29-lift);c.rotate(-.11+gait*.065);c.drawImage(canopy(p),-r,-r*.78,r*2,r*1.56);c.translate(0,-r*.145);
  ellipse(c,0,0,r*.23,r*.23,'#654324');ellipse(c,-.005,-.007,r*.20,r*.20,'#f6dd97');
  c.fillStyle='#392518';c.font='bold '+r*.31+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(p.symbol,-.005,-.007);c.restore()
 }
@@ -545,14 +566,18 @@ function draw(){
  for(const [id,owner] of game.hedges)hedge(ctx,game.board.edges[id],owner,game);
  if(mode==='hedge'&&p.type==='human'&&game.winner===null&&selected===null){for(const e of game.board.passages){if(!game.hedges.has(e.id)&&p.wall>0){ellipse(ctx,e.x,e.y,.027,.027,'#f5f8c5c0')}else if(p.prunes>0&&game.hedges.get(e.id)===p.id){ellipse(ctx,e.x,e.y,.049,.049,'#cab668') }}}
  if(selected!==null){const e=game.board.edges[selected];if(game.hedges.has(selected)){line(ctx,e.a,e.b,'#fff3bf',.28);hedge(ctx,e,game.hedges.get(selected),game)}else hedge(ctx,e,-1,game,true)}
- for(const q of game.players)if(!q.finished)drawPawn(ctx,q,q.id===p.id&&game.winner===null);
+ for(const q of game.players){
+  let seat=null;
+  if(q.finished&&game.players.some(v=>v!==q&&v.pos===q.pos)){const d=game.board.allCells[q.pos],{nx,ny}=sideGeometry(game.board,q.goal);seat={x:d.x+nx*.57,y:d.y+ny*.57}}
+  drawPawn(ctx,q,!q.finished&&q.id===p.id&&game.winner===null,seat)
+ }
  if(arrival)reveal(ctx);
  if(gesture?.moved&&gesture.kind==='pawn'&&dragTo){ctx.save();ctx.globalAlpha=.7;line(ctx,game.board.allCells[p.pos],dragTo,p.color,.034);ellipse(ctx,dragTo.x,dragTo.y,.11,.11,p.color);ctx.restore();if(gesture.target!==undefined&&gesture.target!==null){const t=game.board.allCells[gesture.target];poly(ctx,shrink(t,.93),null,'#f7ffdc',.045)}}
 }
 new ResizeObserver(()=>{baseDirty=true;requestDraw()}).observe($('boardWrap'));
 function inPoly(p,vs){let inside=false;for(let i=0,j=vs.length-1;i<vs.length;j=i++){const a=vs[i],b=vs[j];if(((a.y>p.y)!==(b.y>p.y))&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)inside=!inside}return inside}
 function edgeDist(p,e){const a=e.a,b=e.b,dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)}
-function humanTurn(){return !(stroll?.g===game&&performance.now()-stroll.time<720)&&!arrival&&game&&game.winner===null&&actor().type==='human'&&layout&&$('setup').hidden&&$('rules').hidden&&$('result').hidden}
+function humanTurn(){return !(stroll?.g===game&&performance.now()-stroll.time<stroll.duration)&&!arrival&&game&&game.winner===null&&actor().type==='human'&&layout&&$('setup').hidden&&$('rules').hidden&&$('result').hidden}
 function pointFor(ev){const r=cv.getBoundingClientRect();return{x:((ev.clientX-r.left)*cv.width/r.width-layout.ox)/layout.scale,y:((ev.clientY-r.top)*cv.height/r.height-layout.oy)/layout.scale}}
 function nearestEdge(p,max=.15){
  const q=actor();let best=null,dd=max;
