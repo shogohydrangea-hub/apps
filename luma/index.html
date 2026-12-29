@@ -404,6 +404,25 @@ body.introOpen #new, body.guideMode #new{display:none!important}
   100%{opacity:.92;transform:translate(-50%,-50%) scale(1)}
 }
 
+/* 夜空の見た目 */
+body{background:#03070c}
+.app{position:relative;overflow:hidden}
+.top,.balance,.msg,.actions{position:relative;z-index:3}
+.boardWrap,.boardWrap.shape-circle,.boardWrap.shape-star,.boardWrap.shape-hex,.boardWrap.shape-infinity{overflow:visible;background:none;box-shadow:none;z-index:1}
+.boardWrap:not(.classic)::before{display:none}
+.boardWrap .board{clip-path:none!important}
+#territory,#links{display:none}
+#lookCv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
+#neb{position:absolute;left:50%;top:50%;width:214.3%;aspect-ratio:900/1300;transform:translate(-50%,-50%);background:url(neb.webp) center/100% 100%;pointer-events:none;z-index:0}
+.classic #neb{display:none}
+.boardWrap:not(.classic) .node,.boardWrap:not(.classic) .anchor{display:none}
+.orb .core{background:radial-gradient(circle,#fff 0,currentColor 42%,transparent 72%)!important;box-shadow:none}
+.orb .secured,.orb .influence{background:radial-gradient(circle,currentColor 0,transparent 70%)!important;filter:none!important}
+#stabilize{white-space:nowrap;font-size:11px}#stabilize.waitingCpu::after{display:none}
+.actions .primary{background:#0f2230;color:#dcebf3;border:1px solid #24435a}
+.boardWrap .meteorLayer,.boardWrap .sideSparkles{clip-path:none!important;overflow:visible}
+.boardWrap:not(.classic) .hint{border:0;background:radial-gradient(circle,rgba(190,255,236,.75),rgba(120,240,210,.22) 40%,transparent 70%);animation:hintGlow 1.7s ease-in-out both}
+@keyframes hintGlow{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.7)}45%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}}
 </style>
 </head>
 <body>
@@ -527,7 +546,7 @@ body.introOpen #new, body.guideMode #new{display:none!important}
     <div class="row"><span>Mode</span><select id="gameMode"><option value="cpu" selected>VEGA × NOVA</option><option value="pvp">VEGA × ALTAIR</option></select></div>
     <div class="rowStack"><div class="rowHead"><span>Stage</span><select id="stageShape"><option value="square" selected>FRAME — 静かな空</option><option value="circle">HALO — 円環の空</option><option value="star">STELLA — 星の空</option><option value="hex">HEXA — 六角の空</option><option value="infinity">INFINITY — 双環の空</option></select></div><small class="settingHint" id="stageHint">まっすぐ広がる、いちばん素直な空。</small></div>
     <div class="rowStack"><div class="rowHead"><span>星の密度</span><select id="fieldDensity"><option value="7" selected>SPARK · 7×7</option><option value="9">GLOW · 9×9</option><option value="11">DRIFT · 11×11</option><option value="13">ORBIT · 13×13</option><option value="19">GALAXY · 19×19</option></select></div><small class="settingHint" id="densityHint">SPARK — 小さな空で、軽やかに。</small></div>
-    <div class="row"><span>NOVA Level</span><select id="difficulty"><option value="0">Lv.1 Gentle</option><option value="1" selected>Lv.2 Normal</option><option value="2">Lv.3 Sharp</option><option value="3">Lv.4 Deep</option></select></div>
+    <div class="row"><span>NOVA Level</span><select id="difficulty"><option value="0">Lv.1 やさしい</option><option value="1" selected>Lv.2 いつもの</option><option value="2">Lv.3 すこし読む</option><option value="3">Lv.4 よく読む</option><option value="4">Lv.5 手強い</option><option value="5">Lv.6 全力</option></select></div>
     <div class="row"><span>Sound</span><input id="sound" type="checkbox" checked></div>
     <div class="row"><span>Hints</span><input id="hints" type="checkbox" checked></div>
     <select id="display" aria-hidden="true" tabindex="-1" style="display:none"><option value="luma">LUMA</option><option value="classic">Classic</option></select><button id="openRules" class="rulesEntry" type="button"><span>ルール</span><small>遊び方を見る ›</small></button><button id="openModes" class="rulesEntry" type="button"><span>航路</span><small>モードを選びなおす ›</small></button><button id="backToStart" class="rulesEntry" type="button"><span>スタート</span><small>最初の画面へ戻る ›</small></button>
@@ -565,6 +584,7 @@ body.introOpen #new, body.guideMode #new{display:none!important}
   </div>
 </div>
 
+<script src="engine.js?v=1"></script>
 <script>
 (function(){
   let N=7; const E=0, A=1, B=2;
@@ -572,8 +592,8 @@ body.introOpen #new, body.guideMode #new{display:none!important}
   let lastMove=null, lastBySide={1:null,2:null}, captures={1:0,2:0}, lastMoveTime=0, lastLinkBursts=[], messageTimer=null, analysisCache=null;
   let activeMask=[], activeCount=0;
   let audioCtx=null, history=[], moveCounter=0, koSleep=null;
-  let fieldDisplay=Array.from({length:N},()=>Array(N).fill(0));
-  let fieldTarget=Array.from({length:N},()=>Array(N).fill(0));
+
+
   let lastFrameTime=performance.now();
   let resultMode=false, resultWinner=A, resultStart=0, cleanupRunning=false, settlementCleared=new Set(), settlementQueues={1:[],2:[]}, roundId=0;
   let playMode='free', voyageStageIndex=0, lastFinalWinner=E, guidePracticeMode=false;
@@ -761,91 +781,48 @@ body.introOpen #new, body.guideMode #new{display:none!important}
     return {grid:ng,caps,captured,selfLibs:self.libs.size};
   }
 
-  function exactTerritory(grid=g){
-    const owner=Array.from({length:N},()=>Array(N).fill(E));
-    let terrA=0, terrB=0;
-
-    let minR=N,maxR=-1,minC=N,maxC=-1;
-    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(isActive(r,c)){
-      minR=Math.min(minR,r); maxR=Math.max(maxR,r);
-      minC=Math.min(minC,c); maxC=Math.max(maxC,c);
-    }
-
-    // For one side, its own stones are walls. Empty cells AND opponent stones
-    // are traversable "inside space". This lets an isolated intruding NOVA star
-    // sit inside VEGA's enclosed sky without destroying the whole territory.
-    // A region that still wraps around all four sides is the outside and is not territory.
-    const claimFor=(col)=>{
-      const claim=Array.from({length:N},()=>Array(N).fill(false));
-      const sizeMap=Array.from({length:N},()=>Array(N).fill(Infinity));
-      const seen=new Set();
-
-      for(let r=0;r<N;r++) for(let c=0;c<N;c++){
-        if(!isActive(r,c) || grid[r][c]===col || seen.has(r+','+c)) continue;
-
-        const stack=[[r,c]], comp=[];
-        let top=false,bottom=false,left=false,right=false;
-        seen.add(r+','+c);
-
-        while(stack.length){
-          const [x,y]=stack.pop();
-          comp.push([x,y]);
-          if(x===minR) top=true;
-          if(x===maxR) bottom=true;
-          if(y===minC) left=true;
-          if(y===maxC) right=true;
-
-          for(const [nx,ny] of neighbors(x,y)){
-            if(grid[nx][ny]===col) continue;
-            const k=nx+','+ny;
-            if(!seen.has(k)){ seen.add(k); stack.push([nx,ny]); }
-          }
-        }
-
-        const outside=top&&bottom&&left&&right;
-        if(outside) continue;
-
-        const compSize=comp.length;
-        for(const [x,y] of comp){
-          if(grid[x][y]===E){
-            claim[x][y]=true;
-            sizeMap[x][y]=compSize;
-          }
-        }
-      }
-      return {claim,sizeMap};
-    };
-
-    const ca=claimFor(A), cb=claimFor(B);
-
-    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
-      if(!isActive(r,c) || grid[r][c]!==E) continue;
-      const a=ca.claim[r][c], b=cb.claim[r][c];
-      let col=E;
-
-      if(a && !b) col=A;
-      else if(b && !a) col=B;
-      else if(a && b){
-        // Nested territory: the smaller enclosed component is the inner enclosure.
-        // This is how a NOVA pocket inside a broad VEGA sky stays NOVA territory.
-        if(ca.sizeMap[r][c] < cb.sizeMap[r][c]) col=A;
-        else if(cb.sizeMap[r][c] < ca.sizeMap[r][c]) col=B;
-      }
-
-      if(col!==E){
-        owner[r][c]=col;
-        if(col===A) terrA++;
-        else terrB++;
-      }
-    }
-
-    return {owner,terrA,terrB};
+  /* いまの盤から何百回も最後まで打ってみた結果。own=各地点がどちらの空になりそうか、live=各星の生き残る見込み。
+     同じ盤なら必ず同じ答えになり、1つの盤につき1度だけ計算する */
+  let judged={key:'',res:null}, finalCount=false;
+  function judgeNow(){
+    const key=stageShapeSel.value+N+hashGrid(g);
+    if(judged.key!==key) judged={key,res:LumaBrain.judge({n:N,grid:g,mask:activeMask})};
+    return judged.res;
   }
 
-
-  function territoryDebug(grid=g){
-    const t=exactTerritory(grid);
-    return {vega:t.terrA,nova:t.terrB,total:t.terrA+t.terrB};
+  /* 空の判定。
+     助からない星は「空いている場所」と同じに扱い、つながった場所をひとまとめにして、
+     まわりの元気な星が1色だけなら、その色の空の候補にする。
+     対戦中は、まだ広く開いている場所まで自分の空にしないよう、
+       ・囲っている星の数に見合った広さか
+       ・最後まで打っても、だいたい自分の空になるか
+     のどちらかを満たしたものだけを空と呼ぶ。終局の計算（finalCount）では、候補をそのまま空とする */
+  function exactTerritory(){
+    const owner=Array.from({length:N},()=>Array(N).fill(E)); let terrA=0, terrB=0;
+    let any=false; for(let r=0;r<N&&!any;r++) for(let c=0;c<N;c++) if(g[r][c]!==E){ any=true; break; }
+    if(!any) return {owner,terrA,terrB};
+    const j=judgeNow(), dead=(r,c)=>!finalCount&&g[r][c]!==E&&j.live[r][c]<.27;
+    const open=(r,c)=>g[r][c]===E||dead(r,c), seen=new Set();
+    for(let r0=0;r0<N;r0++) for(let c0=0;c0<N;c0++){
+      if(!isActive(r0,c0)||!open(r0,c0)||seen.has(r0+','+c0)) continue;
+      const q=[[r0,c0]], comp=[], edge=new Map(); seen.add(r0+','+c0); let colors=0;
+      while(q.length){
+        const [r,c]=q.pop(); comp.push([r,c]);
+        for(const [a,b] of neighbors(r,c)){
+          const k=a+','+b;
+          if(open(a,b)){ if(!seen.has(k)){ seen.add(k); q.push([a,b]); } }
+          else { edge.set(k,j.live[a][b]); colors|=g[a][b]; }
+        }
+      }
+      if(colors!==A&&colors!==B) continue;
+      if(!finalCount){
+        const sign=colors===A?1:-1; let sum=0; for(const [r,c] of comp) sum+=j.own[r][c]*sign;
+        const sure=sum/comp.length>=(comp.length>edge.size*4?.86:.66), snug=comp.length<=edge.size*1.5&&Math.min(...edge.values())>=.4;
+        if(!sure&&!snug) continue;
+      }
+      for(const [r,c] of comp) if(g[r][c]===E){ owner[r][c]=colors; if(colors===A) terrA++; else terrB++; }
+    }
+    return {owner,terrA,terrB};
   }
 
   function analyzeField(grid=g){
@@ -913,75 +890,35 @@ body.introOpen #new, body.guideMode #new{display:none!important}
     return {terr, inflA, inflB, stonesA, stonesB, controlA, controlB, pctControlA, pctControlB, pctTerritoryA, pctTerritoryB, uncertainty, contested, empty};
   }
 
-  function evaluateMoveValue(r,c,col,baseAnalysis=null){
-    const lm=legalMove(r,c,col);
-    if(!lm) return null;
-    const before=baseAnalysis || analyzeField(g);
-    const after=analyzeField(lm.grid);
-    const mine=col===A?'controlA':'controlB';
-    const opp=col===A?'controlB':'controlA';
-    let value=(after[mine]-before[mine]) - (after[opp]-before[opp])*0.25;
-    value += lm.caps*15;
-    value += Math.max(0,lm.selfLibs-1)*0.55;
-    if(before.terr.owner[r][c]===col) value -= 1.5;
-    if(before.terr.owner[r][c]===E){
-      const ia=before.inflA[r][c], ib=before.inflB[r][c], sum=ia+ib;
-      if(sum>0){
-        const mineInf=col===A?ia:ib;
-        const oppInf=col===A?ib:ia;
-        if(Math.abs(mineInf-oppInf)/sum < 0.18) value += 1.2;
-      }
+  /* 考える役（engine.js）には裏で動いてもらい、考えている間も光が止まらないようにする */
+  const brain=(()=>{
+    let w=null, id=0; const wait=new Map();
+    const local=(kind,o,opt)=>new Promise(ok=>setTimeout(()=>{ if(kind==='choose'){ const L={...LumaBrain.LEVEL[o.level]}; L.ms=Math.min(L.ms,900); ok(LumaBrain.choose({...o,L})); } else ok(LumaBrain[kind](o,opt)); },30));
+    try{
+      w=new Worker('engine.js?v=1');
+      w.onmessage=e=>{ const f=wait.get(e.data.id); wait.delete(e.data.id); if(f) f.ok(e.data.r); };
+      w.onerror=()=>{ w=null; for(const f of wait.values()) local(f.kind,f.o,f.opt).then(f.ok); wait.clear(); };
+    }catch(e){ w=null; }
+    return (kind,o,opt)=>w?new Promise(ok=>{ wait.set(++id,{ok,kind,o,opt}); w.postMessage({id,kind,o,opt}); }):local(kind,o,opt);
+  })();
+  function brainView(col){
+    const ban=[]; let diff=captures[B]-captures[A];
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(isActive(r,c)){
+      if(g[r][c]===E){ if(!legalMove(r,c,col)) ban.push([r,c]); }
+      else diff+=g[r][c]===A?1:-1;
     }
-    return {r,c,value,move:lm,after};
-  }
-
-  function candidateHeuristic(r,c,col,base){
-    if(!isActive(r,c) || g[r][c]!==E) return -1e9;
-    let friendly=0, enemy=0, emptyN=0;
-    for(const [nr,nc] of neighbors(r,c)){
-      if(g[nr][nc]===col) friendly++;
-      else if(g[nr][nc]===E) emptyN++;
-      else enemy++;
-    }
-    const mine=col===A?base.inflA[r][c]:base.inflB[r][c];
-    const opp=col===A?base.inflB[r][c]:base.inflA[r][c];
-    const frontier=Math.abs(mine-opp)<.55?1.5:0;
-    const center=(1-(Math.abs(r-(N-1)/2)+Math.abs(c-(N-1)/2))/Math.max(2,N-1))*.35;
-    return enemy*2.4 + friendly*1.4 + emptyN*.28 + frontier + center + Math.random()*.10;
-  }
-
-  function bestMoveFor(col, limitPool){
-    const base=analyzeField(g), coords=[];
-    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(isActive(r,c)&&g[r][c]===E) coords.push({r,c,h:candidateHeuristic(r,c,col,base)});
-    if(N>=13){
-      coords.sort((a,b)=>b.h-a.h);
-      const maxEval=N>=19?56:72;
-      coords.splice(maxEval);
-    }
-    const list=[];
-    for(const p of coords){ const ev=evaluateMoveValue(p.r,p.c,col,base); if(ev) list.push(ev); }
-    list.sort((a,b)=>b.value-a.value);
-    return limitPool&&list.length>limitPool ? list.slice(0,limitPool) : list;
-  }
-
-  function countLegalMoves(col){
-    let n=0;
-    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(isActive(r,c)&&g[r][c]===E&&legalMove(r,c,col)) n++;
-    return n;
+    return {n:N,grid:cloneGrid(g),mask:activeMask,color:col,ban,diff,last:lastMove?[lastMove[0],lastMove[1]]:null,passed:stabilizeChain>0};
   }
 
   function assessState(){
     const ana=analyzeField(g);
-    const listA=bestMoveFor(A,1), listB=bestMoveFor(B,1);
-    const bestA=listA[0]?listA[0].value:0, bestB=listB[0]?listB[0].value:0;
-    const legalCountA=countLegalMoves(A), legalCountB=countLegalMoves(B);
     const progress=(ana.stonesA+ana.stonesB)/Math.max(1,activeCount);
-    const settled=1-Math.min(1,ana.uncertainty);
-    const calm=1-Math.min(1,Math.max(bestA,bestB)/9);
-    const stability=Math.max(0,Math.min(1,Math.sqrt(progress)*(settled*.58+calm*.42)));
-    const tail=Math.max(4,Math.round(activeCount*.10));
-    const stableSuggested=(stability>0.78 || (legalCountA+legalCountB<=tail) || (ana.empty<=Math.max(5,Math.round(activeCount*.08)) && Math.max(bestA,bestB)<4.4));
-    return {ana,bestA,bestB,legalCountA,legalCountB,stableSuggested,stability};
+    let sum=0, unsettled=0, empty=0;
+    if(progress>0){ const own=judgeNow().own; for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(isActive(r,c)&&g[r][c]===E){ const v=Math.abs(own[r][c]); empty++; sum+=Math.max(0,Math.min(1,(v-.35)/.5)); if(v<.8) unsettled++; } }
+    const settled=empty?sum/empty:(progress>0?1:0);
+    const stability=Math.max(0,Math.min(1,settled*Math.min(1,progress/.32)));
+    const stableSuggested=progress>.28&&unsettled<=Math.max(1,Math.round(activeCount*.04));
+    return {ana,stableSuggested,stability:stableSuggested?Math.max(.83,stability):Math.min(.8,stability)};
   }
 
   function showMessage(text, ms=1600){
@@ -1083,8 +1020,8 @@ body.introOpen #new, body.guideMode #new{display:none!important}
     for(const [r,c,col] of stones) if(isActive(r,c)) g[r][c]=col;
     history=[hashGrid(g)]; moveCounter=0; koSleep=null; lastMove=null; lastBySide={1:null,2:null};
     captures={1:0,2:0}; updateCaptureBanks();
-    fieldDisplay=Array.from({length:N},()=>Array(N).fill(0)); fieldTarget=Array.from({length:N},()=>Array(N).fill(0));
-    turn=A; locked=false; gameEnded=false; stabilizeChain=0; queuedStabilize=false;
+
+    turn=A; locked=false; gameEnded=false; finalCount=false; stabilizeChain=0; queuedStabilize=false;
     renderEverything();
   }
 
@@ -1109,10 +1046,9 @@ body.introOpen #new, body.guideMode #new{display:none!important}
       const col=g[last[0]][last[1]];
       if(col===A || col===B) lastBySide[col]=[last[0],last[1]];
     }
-    fieldDisplay=Array.from({length:N},()=>Array(N).fill(0));
-    fieldTarget=Array.from({length:N},()=>Array(N).fill(0));
+
+
     analysisCache=assessState();
-    updateFieldTarget(analysisCache.ana);
     renderEverything();
   }
 
@@ -1133,10 +1069,10 @@ body.introOpen #new, body.guideMode #new{display:none!important}
     setGuideDemoGrid(initial);
     showMessage('自動で見るよ。中央だけに注目してね。',0);
 
-    setTimeout(()=>{ if(token===roundId){ setGuideDemoGrid(afterVega,[2,2]); showCaptureRelease([[2,3]],B); showMessage('VEGAが取る。',0); }},900);
-    setTimeout(()=>{ if(token===roundId){ setGuideDemoGrid(initial,[2,3]); showCaptureRelease([[2,2]],A); showMessage('NOVAが取り返す。最初の景色へ戻った。',0); }},1850);
-    setTimeout(()=>{ if(token===roundId){ setGuideDemoGrid(afterVega,[2,2]); showCaptureRelease([[2,3]],B); showMessage('またVEGAが取る。',0); }},2800);
-    setTimeout(()=>{ if(token===roundId){ setGuideDemoGrid(initial,[2,3]); showCaptureRelease([[2,2]],A); showMessage('またNOVAが取り返す。このままだと終わらない。',0); }},3750);
+    setTimeout(()=>{ if(token===roundId){ setGuideDemoGrid(afterVega,[2,2]); lostDust([[2,3]],B); showMessage('VEGAが取る。',0); }},900);
+    setTimeout(()=>{ if(token===roundId){ setGuideDemoGrid(initial,[2,3]); lostDust([[2,2]],A); showMessage('NOVAが取り返す。最初の景色へ戻った。',0); }},1850);
+    setTimeout(()=>{ if(token===roundId){ setGuideDemoGrid(afterVega,[2,2]); lostDust([[2,3]],B); showMessage('またVEGAが取る。',0); }},2800);
+    setTimeout(()=>{ if(token===roundId){ setGuideDemoGrid(initial,[2,3]); lostDust([[2,2]],A); showMessage('またNOVAが取り返す。このままだと終わらない。',0); }},3750);
 
     setTimeout(()=>{
       if(token!==roundId) return;
@@ -1788,13 +1724,18 @@ body.introOpen #new, body.guideMode #new{display:none!important}
     },1050);
   }
 
-  function showHint(){
-    const best=bestMoveFor(isPvP()?turn:A,1)[0];
-    if(!best) return;
+  // ヒント：取る手ばかりを勧めず、最後の空がいちばん広がりそうな場所を光らせる
+  async function showHint(){
+    const col=isPvP()?turn:A, key=hashGrid(g)+turn, token=roundId;
+    if(analysisCache && analysisCache.stableSuggested) return;
+    if(showHint.key===key) return; showHint.key=key;
+    const res=await brain('think',brainView(col),{games:N<=9?900:500,ms:700});
+    const best=res&&res.list&&res.list[0];
+    if(!best||!best.move||token!==roundId||locked||gameEnded||hashGrid(g)+turn!==key||!hintsChk.checked) return;
     const ring=document.createElement('i');
     ring.className='hint';
-    ring.style.left=((best.c+.5)/N*90+5)+'%';
-    ring.style.top=((best.r+.5)/N*90+5)+'%';
+    ring.style.left=((best.move[1]+.5)/N*90+5)+'%';
+    ring.style.top=((best.move[0]+.5)/N*90+5)+'%';
     wrap.appendChild(ring);
     setTimeout(()=>ring.remove(),1700);
   }
@@ -1880,26 +1821,13 @@ body.introOpen #new, body.guideMode #new{display:none!important}
   }
 
 
-  function showCaptureRelease(captured,col){
-    if(!captured || !captured.length) return;
-    captured.forEach(([r,c],i)=>{
-      const el=document.createElement('i');
-      el.className='captureGhost '+(col===A?'a':'b');
-      el.style.left=((c+.5)/N*90+5)+'%';
-      el.style.top=((r+.5)/N*90+5)+'%';
-      el.style.animationDelay=(i*.035)+'s';
-      wrap.appendChild(el);
-      setTimeout(()=>el.remove(),1500+i*35);
-    });
-  }
-
   function applyMove(r,c,col,prepared=null){
     const lm=prepared || legalMove(r,c,col);
     if(!lm) return false;
     const capturedColor=col===A?B:A;
     const connected=neighbors(r,c).some(([x,y])=>g[x][y]===col);
     g=lm.grid;
-    if(lm.caps>0){ captures[col]+=lm.caps; showCaptureRelease(lm.captured,capturedColor); updateCaptureBanks(); }
+    if(lm.caps>0){ captures[col]+=lm.caps; lostDust(lm.captured,capturedColor); updateCaptureBanks(); }
     moveCounter++;
     history.push(hashGrid(g));
     if(history.length>10) history.shift();
@@ -1998,7 +1926,7 @@ body.introOpen #new, body.guideMode #new{display:none!important}
       turn=B;
       renderEverything();
       showMessage('NOVAが、次に灯す星を静かに探してる…',1050);
-      { const token=roundId; setTimeout(()=>{ if(token===roundId) cpuTurn(); },1250); }
+      { const token=roundId; setTimeout(()=>{ if(token===roundId) cpuTurn(); },Math.max(850,(LK.holdUntil||0)-performance.now())); }
     }
   }
 
@@ -2055,17 +1983,6 @@ body.introOpen #new, body.guideMode #new{display:none!important}
       const token=roundId;
       setTimeout(()=>{ if(token===roundId && !locked && !gameEnded && !cleanupRunning && !blockingNotice) onHumanStabilize(); },180);
     }
-  }
-
-  function cpuMovePurpose(ev,before){
-    const after=ev.after;
-    const secureGain=after.terr.terrB-before.terr.terrB;
-    const invadeGain=before.terr.terrA-after.terr.terrA;
-    let rescue=false;
-    for(const [nr,nc] of neighbors(ev.r,ev.c)){
-      if(g[nr][nc]===B && groupInfo(nr,nc).libs.size<=2 && ev.move.selfLibs>=3) rescue=true;
-    }
-    return {meaningful:ev.move.caps>0 || secureGain>=1 || invadeGain>=1 || rescue || ev.value>=5.2, secureGain, invadeGain, rescue};
   }
 
   function guideFinalCpuTurn(){
@@ -2135,26 +2052,18 @@ body.introOpen #new, body.guideMode #new{display:none!important}
     return true;
   }
 
-  function cpuTurn(){
+  async function cpuTurn(){
     if(guideFinalCpuTurn()) return;
     if(gameEnded || cleanupRunning || isPvP()) return;
-    const assess=assessState();
-    const level=+difficultySel.value;
-    const pools=[12,6,3,1];
-    const pool=bestMoveFor(B,pools[level]||6);
-    const before=assess.ana;
-    const meaningful=pool.filter(ev=>cpuMovePurpose(ev,before).meaningful);
-    const progress=(before.stonesA+before.stonesB)/Math.max(1,activeCount);
-    const best=meaningful[0] || pool[0];
-    const noSafeFuture=progress>0.42 && meaningful.length===0;
-    const shouldStabilize=!best || assess.legalCountB===0 || noSafeFuture || (assess.stableSuggested && assess.bestB<3.6);
+    const token=roundId;
+    const res=await brain('choose',{...brainView(B),level:+difficultySel.value});
+    if(token!==roundId || gameEnded || cleanupRunning || isPvP() || turn!==B) return;
+    const lm=res&&!res.pass&&res.move ? legalMove(res.move[0],res.move[1],B) : null;
 
-    if(shouldStabilize){
+    if(!lm){
       stabilizeChain++;
       lastMove=null;
-      const reason=noSafeFuture
-        ? 'NOVAは、もう広げられる場所がないと見たみたい。'
-        : 'NOVAは、この空で十分だと思ったみたい。';
+      const reason='NOVAは、この空で十分だと思ったみたい。';
       if(stabilizeChain>=2){
         showPassNotice('NOVAも灯すのを終えた。', 'ふたつの光がそろった。この空を整理して結果へ。',0,
           ()=>{ beginCleanupAndResult(); });
@@ -2166,66 +2075,23 @@ body.introOpen #new, body.guideMode #new{display:none!important}
       return;
     }
 
-    const candidatePool=meaningful.length?meaningful:pool;
-    let pick;
-    if(level===3) pick=candidatePool[0];
-    else if(level===2) pick=candidatePool[Math.floor(Math.random()*Math.min(2,candidatePool.length))];
-    else if(level===1) pick=candidatePool[Math.floor(Math.random()*Math.min(4,candidatePool.length))];
-    else pick=candidatePool[Math.floor(Math.random()*candidatePool.length)];
-    applyMove(pick.r,pick.c,B,pick.move);
-    renderEverything();
-    { const token=roundId; setTimeout(()=>{ if(token===roundId) returnToVega(); },40); }
+    applyMove(res.move[0],res.move[1],B,lm);
+    setTimeout(()=>{ if(token===roundId) returnToVega(); },Math.max(40,(LK.holdUntil||0)-performance.now()-1500));
   }
 
-  function eyeRegionsForGroup(gi,col,grid){
-    const seen=new Set(), eyes=[];
-    for(const [sx,sy] of gi.stones){
-      for(const [r,c] of neighbors(sx,sy)){
-        if(grid[r][c]!==E || seen.has(r+','+c)) continue;
-        const q=[[r,c]], reg=[], border=new Set(); seen.add(r+','+c);
-        while(q.length){
-          const [x,y]=q.pop(); reg.push([x,y]);
-          for(const [nx,ny] of neighbors(x,y)){
-            if(grid[nx][ny]===E && !seen.has(nx+','+ny)){ seen.add(nx+','+ny); q.push([nx,ny]); }
-            else if(grid[nx][ny]!==E) border.add(grid[nx][ny]);
-          }
-        }
-        if(border.size===1 && border.has(col)) eyes.push(reg);
-      }
-    }
-    return eyes;
-  }
-
-  function findDeadStones(grid=g){
-    const marked=new Set(), dead=[];
+  // 終局の整理：最後まで打っても助からない星を、取られた星として扱う
+  function findDeadStones(){
+    const live=LumaBrain.judge({n:N,grid:g,mask:activeMask},N>=19?300:900).live, marked=new Set(), dead=[];
     for(let r=0;r<N;r++) for(let c=0;c<N;c++){
-      if(grid[r][c]===E || marked.has(r+','+c)) continue;
-      const gi=groupInfo(r,c,grid), col=grid[r][c];
-      gi.stones.forEach(([x,y])=>marked.add(x+','+y));
-      // Automatic settlement must be conservative. Only remove a group when
-      // the opponent has a legal one-move capture at its sole liberty.
-      if(gi.libs.size!==1) continue;
-      const [lr,lc]=[...gi.libs][0].split(',').map(Number);
-      const opp=col===A?B:A;
-      const lm=legalMove(lr,lc,opp,grid,false);
-      if(!lm || !lm.captured) continue;
-      const groupKeys=new Set(gi.stones.map(([x,y])=>x+','+y));
-      const capturedKeys=new Set(lm.captured.map(([x,y])=>x+','+y));
-      if([...groupKeys].every(k=>capturedKeys.has(k))){
-        dead.push(...gi.stones.map(([x,y])=>({r:x,c:y,col})));
-      }
+      if(!isActive(r,c)||g[r][c]===E||marked.has(r+','+c)) continue;
+      const gi=groupInfo(r,c); gi.stones.forEach(([x,y])=>marked.add(x+','+y));
+      if(live[r][c]<.35) dead.push(...gi.stones.map(([x,y])=>({r:x,c:y,col:g[x][y]})));
     }
     return dead;
   }
 
 
-  function addDissolveGhosts(dead){
-    dead.forEach(d=>{
-      const el=document.createElement('i'); el.className='dissolveGhost '+(d.col===A?'a':'b');
-      el.style.left=((d.c+.5)/N*90+5)+'%'; el.style.top=((d.r+.5)/N*90+5)+'%'; wrap.appendChild(el);
-      setTimeout(()=>el.remove(),1250);
-    });
-  }
+  function addDissolveGhosts(dead){ dead.forEach(d=>lostDust([[d.r,d.c]],d.col)); }
 
   function beginCleanupAndResult(){
     if(cleanupRunning || gameEnded) return;
@@ -2346,7 +2212,7 @@ body.introOpen #new, body.guideMode #new{display:none!important}
   }
 
   function endGame(){
-    cleanupRunning=false; gameEnded=true; locked=true; analysisCache=assessState();
+    cleanupRunning=false; gameEnded=true; locked=true; finalCount=true; analysisCache=assessState();
     const token=roundId;
     const ana=analysisCache.ana;
     prepareSettlementQueues(ana);
@@ -2529,34 +2395,6 @@ body.introOpen #new, body.guideMode #new{display:none!important}
 
   function pxy(s,r,c){ return [(c+.5)*s,(r+.5)*s]; }
 
-  function updateFieldTarget(info){
-    const exactOnly=(playMode==='guide' && guidePracticeMode && (guideStageIndex===2 || guideStageIndex===3));
-    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
-      if(!isActive(r,c)){ fieldTarget[r][c]=0; continue; }
-      if(exactOnly){
-        if(info.terr.owner[r][c]===A) fieldTarget[r][c]=1;
-        else if(info.terr.owner[r][c]===B) fieldTarget[r][c]=-1;
-        else fieldTarget[r][c]=0;
-        continue;
-      }
-      if(info.terr.owner[r][c]===A){ fieldTarget[r][c]=1; continue; }
-      if(info.terr.owner[r][c]===B){ fieldTarget[r][c]=-1; continue; }
-      const ia=info.inflA[r][c], ib=info.inflB[r][c], sum=ia+ib;
-      if(sum<=0){ fieldTarget[r][c]=0; continue; }
-      let v=(ia-ib)/sum;
-      if(g[r][c]===A) v=Math.max(v,.28); if(g[r][c]===B) v=Math.min(v,-.28);
-      // Influence is deliberately much paler than actual enclosed sky.
-      fieldTarget[r][c]=Math.max(-.42,Math.min(.42,v));
-    }
-    // During final settlement, returned lost stars fill points in the opponent's
-    // territory. Keep those points neutral even though the normal field analysis
-    // continues to run every animation frame.
-    for(const key of settlementCleared){
-      const [rr,cc]=key.split(',').map(Number);
-      if(rr>=0&&cc>=0&&rr<N&&cc<N) fieldTarget[rr][cc]=0;
-    }
-  }
-
   function prepareSettlementQueues(ana){
     settlementCleared.clear();
     settlementQueues={1:[],2:[]};
@@ -2579,80 +2417,201 @@ body.introOpen #new, body.guideMode #new{display:none!important}
     // Update the field target immediately so the opponent-colored area
     // visibly fades away at the moment the returned star arrives.
     const ana=(analysisCache&&analysisCache.ana)?analysisCache.ana:assessState().ana;
-    updateFieldTarget(ana);
     return [r,c];
   }
 
-  function drawField(now){
-    resizeCanvases();
-    const dt=Math.min(50,Math.max(1,now-lastFrameTime)); lastFrameTime=now;
-    const classic=displaySel.value==='classic', t=territoryCanvas.getContext('2d'), l=linksCanvas.getContext('2d');
-    const w=territoryCanvas.clientWidth, h=territoryCanvas.clientHeight; t.clearRect(0,0,w,h); l.clearRect(0,0,w,h);
-    if(classic){ requestAnimationFrame(drawField); return; }
-    const info=analysisCache?analysisCache.ana:analyzeField(g); updateFieldTarget(info);
-    const ease=1-Math.exp(-dt/1050); for(let r=0;r<N;r++) for(let c=0;c<N;c++){ if(!isActive(r,c)) continue; fieldDisplay[r][c]+=(fieldTarget[r][c]-fieldDisplay[r][c])*ease; }
-    const s=w/N, resultP=resultMode?Math.max(0,Math.min(1,(now-resultStart)/1400)):0;
-    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
-      if(!isActive(r,c)) continue;
-      const [px,py]=pxy(s,r,c), v=fieldDisplay[r][c], mag=Math.min(1,Math.abs(v));
-      if(mag<.08){ const haze=t.createRadialGradient(px,py,0,px,py,s*.92); haze.addColorStop(0,`rgba(244,250,255,${0.018+(.08-mag)*.38})`); haze.addColorStop(1,'rgba(255,255,255,0)'); t.fillStyle=haze; t.fillRect(px-s,py-s,s*2,s*2); continue; }
-      const side=v>0?A:B, winnerBoost=resultMode&&resultWinner!==E&&side===resultWinner?(1+.22*resultP):1, loserFade=1, col=palette(side).territory;
-      const exactHere=info.terr.owner[r][c]===side && !settlementCleared.has(r+','+c);
-      const base=(exactHere ? .205 : (.018+mag*.060))*winnerBoost*loserFade;
-      const rad=s*(exactHere ? 1.10 : (.72+mag*.18));
-      const grad=t.createRadialGradient(px,py,0,px,py,rad);
-      grad.addColorStop(0,`rgba(${col},${Math.min(.58,base*1.72).toFixed(3)})`);
-      grad.addColorStop(.70,`rgba(${col},${Math.min(.40,base).toFixed(3)})`);
-      grad.addColorStop(1,`rgba(${col},0)`);
-      t.fillStyle=grad; t.fillRect(px-rad,py-rad,rad*2,rad*2);
-    }
-    if(resultMode && resultWinner!==E){ const wash=t.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,w*.72), col=palette(resultWinner).territory; wash.addColorStop(0,`rgba(${col},${(.035*resultP).toFixed(3)})`); wash.addColorStop(1,`rgba(${col},0)`); t.fillStyle=wash; t.fillRect(0,0,w,h); }
+  /* ===== 光の描き方：石・つながり・空・またたき ===== */
+  const LK={cv:null,x:null,w:0,cell:0,m:0,px:14,G:0,f:null,lo:document.createElement('canvas'),spr:{},parts:[],info:[],last:0,owner:null,ownN:0,stoneFade:1,sig:'',dn:new Map()};
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RGB={VEGA:[.20,1,.74],NOVA:[1,.20,.50],ALTAIR:[.50,.34,1]};
+  const rnd=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};
+  const sstep=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
+  const NT=256, noise=(()=>{ // つなぎ目のない雲の模様
+    const o=new Float32Array(NT*NT);let amp=1,sum=0;
+    for(let oct=0,q=8;oct<4;oct++,q*=2,amp*=.42){sum+=amp;const step=NT/q;
+      for(let y=0;y<NT;y++)for(let x=0;x<NT;x++){const u=x/step,v=y/step,i=u|0,j=v|0,fu=u-i,fv=v-j,a=fu*fu*(3-2*fu),b=fv*fv*(3-2*fv);
+        const g0=(m,n)=>rnd((m%q)+oct*57,(n%q)+oct*131);
+        o[y*NT+x]+=amp*((g0(i,j)*(1-a)+g0(i+1,j)*a)*(1-b)+(g0(i,j+1)*(1-a)+g0(i+1,j+1)*a)*b);}}
+    for(let i=0;i<o.length;i++)o[i]=sstep(.18,.82,o[i]/sum);return o;})();
+  const nz=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,p=(j&255)<<8,q=((j+1)&255)<<8,u=i&255,v=(i+1)&255;
+    return (noise[p|u]*(1-a)+noise[p|v]*a)*(1-b)+(noise[q|u]*(1-a)+noise[q|v]*a)*b;};
 
-    l.globalCompositeOperation='screen';
-    for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(g[r][c]!==E){
-      for(const [rr,cc] of [[r+1,c],[r,c+1]]) if(isActive(rr,cc)&&g[rr][cc]===g[r][c]){
-        const [x1,y1]=pxy(s,r,c),[x2,y2]=pxy(s,rr,cc),col=palette(g[r][c]).mist;
-        const dx=x2-x1,dy=y2-y1,len=Math.max(1,Math.hypot(dx,dy)),nx=-dy/len,ny=dx/len;
-        const seed=(r*37+c*71+rr*19+cc*43);
-        // A slow double-wave makes the link read as current / gas rather than a straight connector.
-        const phase=now*.00042+seed*.37;
-        const amp=s*(.085+.025*Math.sin(seed*1.73));
-        const pts=[];
-        for(let q=0;q<=18;q++){
-          const u=q/18;
-          const envelope=Math.sin(Math.PI*u);
-          const wave=Math.sin(u*Math.PI*2.15+phase)*.68 + Math.sin(u*Math.PI*4.7-phase*.63)*.22;
-          const drift=envelope*wave*amp;
-          pts.push([x1+dx*u+nx*drift,y1+dy*u+ny*drift]);
-        }
-        // diffuse gas ribbon
-        for(let q=1;q<pts.length-1;q++){
-          const [x,y]=pts[q], u=q/(pts.length-1);
-          const rr2=s*(.19+.035*Math.sin(q*1.27+phase));
-          const fog=l.createRadialGradient(x,y,0,x,y,rr2);
-          fog.addColorStop(0,`rgba(${col},0.058)`);
-          fog.addColorStop(.42,`rgba(${col},0.029)`);
-          fog.addColorStop(1,`rgba(${col},0)`);
-          l.fillStyle=fog; l.beginPath(); l.arc(x,y,rr2,0,Math.PI*2); l.fill();
-        }
-        // faint luminous current along the curved centre, no hard edge
-        l.beginPath(); l.moveTo(pts[0][0],pts[0][1]);
-        for(let q=1;q<pts.length-1;q++){
-          const mx=(pts[q][0]+pts[q+1][0])/2, my=(pts[q][1]+pts[q+1][1])/2;
-          l.quadraticCurveTo(pts[q][0],pts[q][1],mx,my);
-        }
-        l.strokeStyle=`rgba(${col},.035)`;
-        l.lineWidth=Math.max(1,s*.055); l.lineCap='round'; l.stroke();
+  // 星明かり：白く飛ぶ芯と、外へ自然に消えるにじみ。形は1つずつ少し違う
+  function starSprite(key,v,ember=false){ // ember：弱った星。白い芯がなく、色だけが残る
+    const id=key+v+ember;if(LK.spr[id])return LK.spr[id];
+    const Z=192,c=document.createElement('canvas');c.width=c.height=Z;const g2=c.getContext('2d'),im=g2.createImageData(Z,Z),C=RGB[key];
+    for(let y=0;y<Z;y++)for(let x=0;x<Z;x++){
+      const dx=(x-Z/2+.5)/(Z/2),dy=(y-Z/2+.5)/(Z/2),a=Math.atan2(dy,dx),r0=Math.hypot(dx,dy);
+      const wob=1+.10*Math.sin(a*2+v*1.7)+.07*Math.sin(a*3-v*2.3)+.05*Math.sin(a*5+v);
+      const r=r0/(1+(wob-1)*sstep(.05,.35,r0)), edge=1-sstep(.55,1,r0);
+      const core=ember?0:4.6*Math.exp(-((r/.052)**2))+.9*Math.exp(-((r/.085)**2)), near=(ember?3.2:1.7)/Math.pow(1+(r/(ember?.085:.10))**2,1.55), far=(ember?.13:.17)*Math.exp(-r*3.6);
+      const mist=.82+.36*nz(x+v*31,y+v*17);
+      const col=(near+far*mist)*edge, p=(y*Z+x)*4;
+      const R=1-Math.exp(-(core+col*(C[0]*1.5+.05))),G=1-Math.exp(-(core+col*(C[1]*1.5+.05))),B=1-Math.exp(-(core+col*(C[2]*1.5+.05)));
+      const m=Math.max(R,G,B,1e-4);im.data[p]=R/m*255;im.data[p+1]=G/m*255;im.data[p+2]=B/m*255;im.data[p+3]=Math.min(255,m*255+Math.random()-.5);
+    }
+    g2.putImageData(im,0,0);return LK.spr[id]=c;
+  }
+
+  // まとまりごとの危うさ。0=安心、.68=このままだと助からなそう、1=次に取られる
+  const DIM=[.55,.25]; // 生き残る見込みがこの間で、だんだん暗くなる
+  function groupDanger(gi){
+    if(gi.libs.size===1&&groupCanBeCapturedNow(...gi.stones[0]))return 1;
+    let d=0;
+    const [r0,c0]=gi.stones[0];d=.68*sstep(DIM[0],DIM[1],judgeNow().live[r0][c0]);
+    return d;
+  }
+
+  function lookLayout(){
+    const w=wrap.clientWidth;if(!w)return false;
+    const key=w+'/'+N;if(LK.key===key)return true;LK.key=key;LK.w=w;LK.cell=w*.9/N;LK.m=1.25;
+    const span=(N+LK.m*2)*LK.cell,dpr=Math.min(2,window.devicePixelRatio||1);
+    LK.cv.style.width=LK.cv.style.height=span+'px';LK.cv.width=LK.cv.height=Math.round(span*dpr);LK.dpr=dpr;LK.span=span;
+    LK.px=Math.max(6,Math.min(15,Math.floor(230/(N+2.5))));LK.G=Math.ceil((N+LK.m*2)*LK.px);LK.lo.width=LK.lo.height=LK.G;
+    const n=LK.G*LK.G;LK.f={dA:new Float32Array(n),dB:new Float32Array(n),sA:new Float32Array(n),sB:new Float32Array(n),tdA:new Float32Array(n),tdB:new Float32Array(n),tsA:new Float32Array(n),tsB:new Float32Array(n),fA:new Float32Array(n),fB:new Float32Array(n),tfA:new Float32Array(n),tfB:new Float32Array(n),at:new Float32Array(n)};
+    LK.img=LK.lo.getContext('2d').createImageData(LK.G,LK.G);LK.sig='';return true;
+  }
+
+  // 盤の状態から、ガスと空の濃さを決める
+  function lookTargets(){
+    if(!LK.cv||!lookLayout())return;
+    const ana=analysisCache.ana,own=ana.terr.owner,f=LK.f,G=LK.G,px=LK.px,m=LK.m;
+    const cl=[...settlementCleared].join(';'),sig=hashGrid(g)+'#'+cl;if(sig===LK.sig)return;LK.sig=sig;
+    const seen=new Map();LK.info=[];
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(isActive(r,c)&&g[r][c]!==E){
+      const k=r+','+c;if(!seen.has(k)){const gi=groupInfo(r,c),d=groupDanger(gi),lib=d===1?[...gi.libs][0].split(',').map(Number):null;
+        let home=false;for(const l of gi.libs){const [a,b]=l.split(',').map(Number);if(own[a][b]===g[r][c])home=true;}
+        gi.stones.forEach(([a,b])=>seen.set(a+','+b,{d,lib,home}));}
+      LK.info.push({r,c,col:g[r][c],...seen.get(k)});
+    }
+    for(const k of ['tdA','tdB','tfA','tfB','tsA','tsB'])f[k].fill(0);
+    const same=(r,c,col)=>isActive(r,c)&&g[r][c]===col;
+    const seg=(D,F,a,b,str,dens,fat=0)=>{ // 1本の光の帯。まっすぐにせず、雲の流れに沿わせる
+      const x1=(a[1]+.5+m)*px,y1=(a[0]+.5+m)*px,x2=(b[1]+.5+m)*px,y2=(b[0]+.5+m)*px,sg=px*(fat||.095+.135*str),R=sg*3+px*.25;
+      const L2=(x2-x1)**2+(y2-y1)**2;
+      for(let y=Math.max(0,Math.floor(Math.min(y1,y2)-R));y<Math.min(G,Math.max(y1,y2)+R);y++)for(let x=Math.max(0,Math.floor(Math.min(x1,x2)-R));x<Math.min(G,Math.max(x1,x2)+R);x++){
+        const u0=Math.max(0,Math.min(1,((x-x1)*(x2-x1)+(y-y1)*(y2-y1))/L2)),bend=fat?0:Math.sin(Math.PI*u0)*px*.50,wx=x+(nz(x*30/px,y*30/px)-.5)*bend,wy=y+(nz(y*30/px+90,x*30/px+40)-.5)*bend;
+        const u=Math.max(0,Math.min(1,((wx-x1)*(x2-x1)+(wy-y1)*(y2-y1))/L2)),dx=wx-(x1+(x2-x1)*u),dy=wy-(y1+(y2-y1)*u);
+        const v=dens*Math.exp(-(dx*dx+dy*dy)/(2*sg*sg))*(1-(1-str)*.62*Math.sin(Math.PI*u)),i=y*G+x;
+        if(v>D[i]){D[i]=v;F[i]=str;}
+      }};
+    for(const s of LK.info){const {r,c,col}=s,D=col===A?f.tdA:f.tdB,F=col===A?f.tfA:f.tfB;
+      for(const [dr,dc] of [[1,0],[0,1]])if(same(r+dr,c+dc,col)){
+        const pr=dc,pc=dr;let sq=0;for(const q of [1,-1])if(same(r+pr*q,c+pc*q,col)&&same(r+dr+pr*q,c+dc+pc*q,col))sq++;
+        const deg=(a,b)=>neighbors(a,b).filter(([y,x])=>g[y][x]===col).length;
+        let str=.16+sq*.32+Math.min(3,deg(r,c)+deg(r+dr,c+dc)-2)*.10+(s.home?.16:0)-s.d*.3;str=Math.max(.05,Math.min(1,str));
+        seg(D,F,[r,c],[r+dr,c+dc],str,(.34+.62*str)*(1-s.d*.78));
+      }
+      for(const dc of [1,-1])if(same(r+1,c+dc,col)&&!same(r+1,c,col)&&!same(r,c+dc,col)){ // ななめ：切られていなければ、かすかに引き合う
+        const x=isActive(r+1,c)?g[r+1][c]:col,y=isActive(r,c+dc)?g[r][c+dc]:col;if((x===E||x===col)&&(y===E||y===col))seg(D,F,[r,c],[r+1,c+dc],.10,.20);
       }
     }
-    const age=now-lastMoveTime;
-    if(age<1650){ const pp=Math.max(0,Math.min(1,(age-380)/900)); for(const pair of lastLinkBursts){ if(pp<=0) continue; const [[r1,c1],[r2,c2]]=pair,[x1,y1]=pxy(s,r1,c1),[x2,y2]=pxy(s,r2,c2),x=x1+(x2-x1)*pp,y=y1+(y2-y1)*pp,color=palette(g[r1][c1]).mist; const glow=l.createRadialGradient(x,y,0,x,y,12); glow.addColorStop(0,'rgba(255,255,255,.55)'); glow.addColorStop(.32,`rgba(${color},.50)`); glow.addColorStop(1,`rgba(${color},0)`); l.fillStyle=glow; l.beginPath(); l.arc(x,y,12,0,Math.PI*2); l.fill(); } }
-    l.globalCompositeOperation='source-over'; requestAnimationFrame(drawField);
+    for(let r=0;r<N;r++)for(let c=0;c<N-1;c++)if(r<N-1){const col=g[r][c];if(col!==E&&same(r+1,c,col)&&same(r,c+1,col)&&same(r+1,c+1,col))seg(col===A?f.tdA:f.tdB,col===A?f.tfA:f.tfB,[r+.5,c+.42],[r+.5,c+.58],1,.92,.36);}
+    // 空：マスの和をなめらかに広げて、縁を霧にする
+    const cellAt=(r,c,col)=>isActive(r,c)&&own[r][c]===col&&g[r][c]===E&&!settlementCleared.has(r+','+c)?1:0;
+    for(const [col,T] of [[A,f.tsA],[B,f.tsB]]){
+      const cells=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(cellAt(r,c,col))cells.push([r,c]);
+      for(const [r,c] of cells){const cx=(c+.5+m)*px,cy=(r+.5+m)*px,R=px*1.6;
+        for(let y=Math.max(0,cy-R|0);y<Math.min(G,cy+R);y++)for(let x=Math.max(0,cx-R|0);x<Math.min(G,cx+R);x++){
+          const i=y*G+x,wx=x+.5+(nz(x*26/px+20,y*26/px+60)-.5)*px*.55-cx,wy=y+.5+(nz(y*26/px+150,x*26/px+10)-.5)*px*.55-cy;T[i]+=Math.exp(-(wx*wx+wy*wy)/(2*(px*.46)**2))*.755;}}
+      for(let i=0;i<T.length;i++)T[i]=sstep(.06,.92,T[i]);
+    }
+    // 新しく空になった場所を見つけて、閉じた星から光を満たす
+    const now=performance.now(),born={1:[],2:[]};
+    if(LK.owner&&LK.ownN===N&&!resultMode&&lastMove)for(let r=0;r<N;r++)for(let c=0;c<N;c++){const o=own[r][c];if(o!==E&&LK.owner[r][c]!==o&&g[r][c]===E)born[o].push([r,c]);}
+    LK.owner=own.map(q=>q.slice());LK.ownN=N;
+    f.at.fill(now);
+    for(const col of [A,B]){const mover=lastMove&&g[lastMove[0]][lastMove[1]];if(!born[col].length||mover!==col||LK.quiet)continue;
+      const T=col===A?f.tsA:f.tsB,cx=(lastMove[1]+.5+m)*px,cy=(lastMove[0]+.5+m)*px;
+      for(let y=0;y<G;y++)for(let x=0;x<G;x++)if(T[y*G+x]>.01)f.at[y*G+x]=now+260+Math.hypot(x-cx,y-cy)/px*230;
+      enclosed(col,born[col],now);
+    }
   }
+
+  function enclosed(col,cells,now){
+    LK.holdUntil=now+2500;
+    if(soundChk.checked){const ac=ensureAudio();if(ac)skySound(ac,col,cells.length);}
+    const [r0,c0]=lastMove;
+    for(const [r,c] of cells){const t=now+500+Math.hypot(r-r0,c-c0)*230;
+      for(let i=0;i<9;i++)LK.parts.push({t:t+Math.random()*2300,d:900+Math.random()*1100,x:c+.5+(Math.random()-.5)*.95,y:r+.5+(Math.random()-.5)*.95,vx:(Math.random()-.5)*.10,vy:-.05-Math.random()*.22,s:.10+Math.random()*.13,a:.95,col});}
+  }
+
+  // ほわわー（下で満ちる音）＋しゃらら（上で散る音）。鈴の音は今のLUMAと同じ声
+  function skySound(ac,col,n){
+    const t=ac.currentTime+.18,root=col===A?1:1.12246,vol=col===A?1:.55,len=3.6+Math.min(1.2,n*.1);
+    const out=ac.createGain(),lp=ac.createBiquadFilter(),wa=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
+    lp.type='lowpass';lp.Q.value=.6;lp.frequency.setValueAtTime(320,t);lp.frequency.linearRampToValueAtTime(2100,t+1.25);lp.frequency.exponentialRampToValueAtTime(420,t+len);
+    wa.gain.value=.84;lfo.frequency.setValueAtTime(3.6,t);lfo.frequency.linearRampToValueAtTime(1.7,t+len);lg.gain.value=.16;lfo.connect(lg).connect(wa.gain);lfo.start(t);lfo.stop(t+len+.1);
+    out.gain.setValueAtTime(.0001,t);out.gain.linearRampToValueAtTime(vol,t+.85);out.gain.setValueAtTime(vol,t+1.25);out.gain.exponentialRampToValueAtTime(.0001,t+len);
+    lp.connect(wa).connect(out).connect(ac.destination);
+    [[261.63,.026],[392,.024],[523.25,.022],[659.25,.017],[783.99,.012],[1174.66,.005]].forEach(([f,v],i)=>{for(const dt of [-4,4]){const o=ac.createOscillator(),q=ac.createGain();o.type=i<3?'triangle':'sine';o.detune.value=dt+i*.4;
+      o.frequency.setValueAtTime(f*root*.985,t);o.frequency.exponentialRampToValueAtTime(f*root,t+.7);q.gain.value=v;o.connect(q).connect(lp);o.start(t);o.stop(t+len+.1);}});
+    const top=ac.createGain();top.gain.value=.34*vol;top.connect(ac.destination);
+    [1567.98,1760,2093,2637.02,2349.32,3135.96,2637.02,3520,4186.01].forEach((f,i)=>chimeVoice(ac,top,t+.95+i*.10+(i%3)*.018,f*root,.85-i*.06,1.9+i*.07,1.1));
+  }
+
+  // 取られた星は、ほどけて粒になって漂う
+  function lostDust(captured,col){const now=performance.now();captured.forEach(([r,c],k)=>{for(let i=0;i<22;i++){const a=Math.random()*6.28,q=Math.random()*.16;LK.parts.push({t:now+k*35+Math.random()*380,d:1100+Math.random()*1300,x:c+.5+Math.cos(a)*q,y:r+.5+Math.sin(a)*q,vx:Math.cos(a)*.28*Math.random(),vy:Math.sin(a)*.22*Math.random()-.16,s:.07+Math.random()*.10,a:.9,col});}});}
+
+  function glimmer(x,X,Y,R,a,rgb){ // 粒のまたたき。盤の目と違い、一瞬だけ灯って消える
+    if(a<.01)return;const q=x.createRadialGradient(X,Y,0,X,Y,R);q.addColorStop(0,`rgba(255,253,246,${a})`);q.addColorStop(.16,`rgba(${rgb},${a*.72})`);q.addColorStop(.45,`rgba(${rgb},${a*.16})`);q.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=q;x.fillRect(X-R,Y-R,R*2,R*2);
+  }
+  const partRGB=col=>col===E?'214,232,255':palette(col).mist;
+
+  function drawField(now){
+    requestAnimationFrame(drawField);
+    if(!LK.cv||!analysisCache)return;
+    const classic=displaySel.value==='classic';LK.cv.style.display=classic?'none':'';if(classic||!lookLayout())return;
+    lookTargets();
+    const dt=Math.min(60,Math.max(1,now-(LK.last||now)));LK.last=now;
+    const f=LK.f,G=LK.G,px=LK.px,x=LK.x,s=LK.cell,k2=1-Math.exp(-dt/780);
+    const ca=RGB[sideKey(A)],cb=RGB[sideKey(B)],im=LK.img.data,tt=calm?0:now*.0042,sc=30/px;
+    LK.fr=(LK.fr||0)+1;const half=LK.fr%2===0;
+    const res=resultMode?1:0;LK.stoneFade+=((res?.0:1)-LK.stoneFade)*k2;const sf=LK.stoneFade;
+    if(half){const k1=1-Math.exp(-dt*2/520),k2=1-Math.exp(-dt*2/780);for(let y=0,i=0;y<G;y++)for(let X=0;X<G;X++,i++){
+      f.dA[i]+=(f.tdA[i]-f.dA[i])*k1;f.dB[i]+=(f.tdB[i]-f.dB[i])*k1;f.fA[i]+=(f.tfA[i]-f.fA[i])*k1;f.fB[i]+=(f.tfB[i]-f.fB[i])*k1;
+      if(now>=f.at[i]||f.tsA[i]<f.sA[i])f.sA[i]+=(f.tsA[i]-f.sA[i])*k2;if(now>=f.at[i]||f.tsB[i]<f.sB[i])f.sB[i]+=(f.tsB[i]-f.sB[i])*k2;
+      const p=i*4;if(f.dA[i]+f.dB[i]+f.sA[i]+f.sB[i]<.004){im[p+3]=0;continue;}
+      const u=X*sc,v=y*sc,n1=nz(u+tt,v-tt*.6),n2=nz(u*.55-tt*.5+70,v*.55+tt*.35+130),n=n1*.6+n2*.4;
+      const ga=f.dA[i]*sstep(.34*(1-f.fA[i])-.12,.34*(1-f.fA[i])+.52,n)*sf,gb=f.dB[i]*sstep(.34*(1-f.fB[i])-.12,.34*(1-f.fB[i])+.52,n)*sf;
+      const br=.20+.30*n,a=ga*.62+f.sA[i]*br,b=gb*.62+f.sB[i]*br;
+      const R=1-Math.exp(-(a*(ca[0]+.05)+b*(cb[0]+.05))*1.25),Gg=1-Math.exp(-(a*(ca[1]+.05)+b*(cb[1]+.05))*1.25),Bb=1-Math.exp(-(a*(ca[2]+.05)+b*(cb[2]+.05))*1.25),mx=Math.max(R,Gg,Bb,1e-4);
+      im[p]=R/mx*255;im[p+1]=Gg/mx*255;im[p+2]=Bb/mx*255;im[p+3]=mx*255+rnd(X,y)-.5;
+    }
+    LK.lo.getContext('2d').putImageData(LK.img,0,0);}
+    x.setTransform(LK.dpr,0,0,LK.dpr,0,0);x.clearRect(0,0,LK.span,LK.span);x.globalCompositeOperation='lighter';x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+    x.drawImage(LK.lo,0,0,LK.G*s/px,LK.G*s/px);
+    const at=(r,c)=>[(c+.5+LK.m)*s,(r+.5+LK.m)*s];
+    // 盤の目：またたかない、にじまない、小さな点
+    x.fillStyle=`rgba(150,176,196,${.50*sf})`;for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(isActive(r,c)&&g[r][c]===E){const [X,Y]=at(r,c);x.beginPath();x.arc(X,Y,Math.max(.8,s*.026),0,7);x.fill();}
+    for(const q of LK.info){ // 星
+      if(g[q.r]?.[q.c]!==q.col)continue;const dk=q.r+','+q.c+q.col,was=LK.dn.get(dk)??Math.min(q.d,.0);q.v=q.d>=1?1:was+(q.d-was)*k2;LK.dn.set(dk,q.v>=1?.68:q.v);const [X,Y]=at(q.r,q.c),e=rnd(q.r+3,q.c+7),ph=e*6.28,z=now*.001;
+      let al=.93+.07*Math.sin(z*(.7+e*.6)+ph),sz=2.45*(.92+.16*e);
+      if(q.d>=1){ // 明滅：ふっと戻っては、消えかける。1秒強でひと呼吸
+        const u=(z/(1.15+e*.25)+e)%1,beat=calm?.45:Math.pow(sstep(0,.28,u)*sstep(1,.34,u),1.3);al=.17+.83*beat;sz*=.52+.24*beat;
+        if(q.lib&&!calm&&Math.random()<dt*.006)LK.parts.push({t:now,d:1500,x:q.c+.5,y:q.r+.5,vx:(q.lib[1]-q.c)*.62+(Math.random()-.5)*.12,vy:(q.lib[0]-q.r)*.62+(Math.random()-.5)*.12,s:.07+Math.random()*.05,a:.6,col:q.col});
+      }else if(q.v>0.01){al*=1-q.v*(.74+(calm?0:.16*Math.sin(z*1.5+ph)));sz*=1-q.v*.5;}
+      const isNew=lastMove&&lastMove[0]===q.r&&lastMove[1]===q.c,age=now-lastMoveTime;
+      if(isNew&&age<1500){const u=Math.min(1,age/620);al*=sstep(0,1,u);sz*=.55+.45*sstep(0,1,u)+.28*Math.sin(Math.min(1,age/1500)*Math.PI);}
+      x.globalAlpha=Math.max(0,Math.min(1,al*sf));const Z=s*sz;const vv=Math.floor(e*6),ga=x.globalAlpha,em=q.d>=1?1:Math.min(1,q.v*1.45);if(em<1){x.globalAlpha=ga*(1-em);x.drawImage(starSprite(sideKey(q.col),vv),X-Z/2,Y-Z/2,Z,Z);}if(em>0){x.globalAlpha=ga*em;x.drawImage(starSprite(sideKey(q.col),vv,true),X-Z/2,Y-Z/2,Z,Z);}
+      if(isNew&&q.d<.3){x.globalAlpha=.22*sf;x.drawImage(starSprite(sideKey(q.col),1),X-Z*.75,Y-Z*.75,Z*1.5,Z*1.5);}
+    }
+    x.globalAlpha=1;
+    if(!calm){ // またたき：盤の内外で時々、自分の空ではもっと
+      const spawn=(X,Y,col,a,sz)=>LK.parts.push({t:now,d:700+Math.random()*1000,x:X,y:Y,vx:0,vy:-.02,s:sz,a,col});
+      if(Math.random()<dt*.0016){const X=Math.random()*(N+2)-1,Y=Math.random()*(N+2)-1;if(Math.hypot(X%1-.5,Y%1-.5)>.27)spawn(X,Y,E,.55,.10+Math.random()*.06);}
+      for(let r=0;r<N;r++)for(let c=0;c<N;c++){const o=analysisCache.ana.terr.owner[r][c];if(o!==E&&g[r][c]===E&&now>LK.f.at[((r+.5+LK.m)*px|0)*G+((c+.5+LK.m)*px|0)]&&Math.random()<dt*.0010){let X,Y;do{X=Math.random();Y=Math.random();}while(Math.hypot(X-.5,Y-.5)<.24);spawn(c+X,r+Y,o,.85,.11+Math.random()*.09);}}
+    }
+    LK.parts=LK.parts.filter(q=>now<q.t+q.d);
+    for(const q of LK.parts){const u=(now-q.t)/q.d;if(u<0)continue;const T=u*q.d*.001,X=(q.x+LK.m+q.vx*T*(1-u*.35))*s,Y=(q.y+LK.m+q.vy*T*(1-u*.35))*s,tw=.75+.25*Math.sin(now*.013+q.x*40);glimmer(x,X,Y,Math.max(3.2,q.s*s*1.35),q.a*Math.pow(Math.sin(u*Math.PI),1.4)*tw,partRGB(q.col));}
+    x.globalCompositeOperation='source-over';
+  }
+  function lookInit(){LK.cv=document.createElement('canvas');LK.cv.id='lookCv';LK.cv.setAttribute('aria-hidden','true');wrap.insertBefore(LK.cv,wrap.firstChild);LK.x=LK.cv.getContext('2d');const nb=document.createElement('div');nb.id='neb';wrap.insertBefore(nb,wrap.firstChild);}
+
 
   function renderEverything(){
     analysisCache=assessState();
-    updateFieldTarget(analysisCache.ana);
+    lookTargets();
     renderBoard();
     updateBalanceUI();
     updateStateLabels();
@@ -2670,11 +2629,11 @@ body.introOpen #new, body.guideMode #new{display:none!important}
     hideResult();
     clearTimeout(passNoticeTimer); blockingNotice=false; noticeDismissAction=null;
     passNotice.classList.remove('show'); noticeShield.classList.remove('show');
-    wrap.classList.remove('resulting'); balanceEl.classList.remove('ended'); passNotice.classList.remove('show'); resultMode=false; resultStart=0; resultWinner=E; cleanupRunning=false;
+    wrap.classList.remove('resulting'); balanceEl.classList.remove('ended'); passNotice.classList.remove('show'); resultMode=false; finalCount=false; resultStart=0; resultWinner=E; cleanupRunning=false;
     N=+fieldDensitySel.value || 7;
     buildStageMask();
     g=Array.from({length:N},()=>Array(N).fill(E)); history=[hashGrid(g)]; moveCounter=0; koSleep=null;
-    fieldDisplay=Array.from({length:N},()=>Array(N).fill(0)); fieldTarget=Array.from({length:N},()=>Array(N).fill(0));
+
     turn=A; locked=false; gameEnded=false; stabilizeChain=0; queuedStabilize=false; lastMove=null; lastBySide={1:null,2:null}; lastLinkBursts=[]; lastMoveTime=0;
     updateModeUI();
     if(playMode==='voyage') msgEl.textContent=`SECTOR ${String(voyageStageIndex+1).padStart(2,'0')} · ${VOYAGE[voyageStageIndex].name}`;
@@ -2787,6 +2746,7 @@ body.introOpen #new, body.guideMode #new{display:none!important}
   fieldDensitySel.addEventListener('change', reset);
   window.addEventListener('resize', renderEverything);
 
+  lookInit();
   reset();
   showIntroPanel('home');
   startLightTwinkle();
