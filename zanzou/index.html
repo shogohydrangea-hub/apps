@@ -194,15 +194,36 @@ input[type=range]{accent-color:var(--red);height:32px}
 .rd b{color:var(--ink);font-weight:700}
 #cv{width:100%;height:clamp(70px,13svh,124px);display:block;touch-action:none;background:#0f0f11;border-radius:10px;border:1px solid var(--line)}
 .sf{display:flex;gap:8px}
+#kind button{min-height:36px}
+#dropP{display:grid;gap:8px}
+.d2{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.d2 .sg button{font-size:12px;padding:0 2px;white-space:nowrap}
+.d2 label{display:grid;grid-template-columns:1fr auto;font-size:12px;color:var(--dim)}
+.d2 label b{color:var(--ink);font-variant-numeric:tabular-nums}
+.d2 label input{grid-column:1/-1;width:100%;margin:0}
+.d2 label.na{opacity:.35}
 .sf button{min-height:48px}
 #play{width:52px;padding:0;font-size:16px}
 #export{flex:1;background:var(--red);border-color:var(--red);color:#fff;font-weight:700;font-size:15px}
 </style>
 <div class="sheet" id="sheet" hidden>
+  <div class="sg" id="kind" role="group" aria-label="残像の種類"><button data-v="chase" aria-pressed="true">追いかける</button><button data-v="drop" aria-pressed="false">置いていく</button></div>
   <canvas id="tl" aria-label="タイムライン。上が重なり区間、下が再生速度区間"></canvas>
   <div class="segbar" id="segbar"></div>
   <div class="tabs" id="tabs"><button data-k="spd" aria-pressed="true">残像の速度</button><button data-k="cnt" aria-pressed="false">残像の数</button><button data-k="op" aria-pressed="false">透明度</button></div>
   <div class="tpl" id="tpl"></div>
+  <div id="dropP" hidden>
+    <div class="d2">
+      <div class="sg" id="dKeep"><button data-v="keep">全部残す</button><button data-v="fade">すっと消える</button></div>
+      <div class="sg" id="dCut"><button data-v="cut">動いた所だけ</button><button data-v="whole">丸ごと</button></div>
+    </div>
+    <div class="d2">
+      <label>置く間隔<b id="dIvV"></b><input type="range" id="dIv" min="0.1" max="2" step="0.05"></label>
+      <label id="dLifeL">消えるまで<b id="dLifeV"></b><input type="range" id="dLife" min="0.3" max="6" step="0.1"></label>
+      <label>静止画の濃さ<b id="dOpV"></b><input type="range" id="dOp" min="0.1" max="1" step="0.05"></label>
+      <label id="dSenL">切り抜きの拾いやすさ<b id="dSenV"></b><input type="range" id="dSen" min="1" max="10" step="1"></label>
+    </div>
+  </div>
   <div class="rd"><span id="rdL"></span><button id="ptDel" hidden>選んだ点を削除</button><span id="rdR"></span></div>
   <canvas id="cv" aria-label="カーブ。空いた所をタップで点を追加、点をドラッグで移動、ダブルタップで削除"></canvas>
   <div class="sf"><button id="play" aria-label="再生/一時停止">❚❚</button><button id="cdel">削除</button><button id="cclose">閉じる</button><button id="export">書き出す</button></div>
@@ -220,7 +241,7 @@ const MAX=1280,CLIPL=640,CAP=240,MAXN=12,LAYCAP=60,TIMERS=[0,1,2,5,10,30],GHOSTS
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let W=0,H=0,cap='photo',blend='avg',view='live',src=null,stream=null,track=null,facing='environment',mainDev=null,uwDev=null,caps={},zoom=1,dz=1,mirror=false;
 let layers=[],sel=null,exp=null,ghost=.4,timer=0,seq=0,dl=null,compDirty=false,armed=0;
-let clips=[],rec=null,ed=null,exporting=false,tok=0,tab='spd';
+let kind='chase',clips=[],rec=null,ed=null,exporting=false,tok=0,tab='spd';
 const au={on:false,iv:1,unit:'s',count:30,inf:false,delay:0,how:'snap',store:'layers'};
 let run=null,wake=null,sumL=null;
 
@@ -482,7 +503,7 @@ function recStop(){
   if(r.frames.length<4){toast('もう少し長く押してください');ui();return}
   const dur=src==='video'?Math.max(.1,vid.currentTime-r.m0):(performance.now()-r.t0)/1000;
   const fps=Math.max(10,Math.min(60,r.frames.length/dur));
-  const c={id:++seq,frames:r.frames,fps,w:r.w,h:r.h,ov:[{a:.15,b:.9}],sp:[],
+  const c={id:++seq,kind,drop:{iv:.5,keep:true,life:1.5,cut:true,op:1,sen:6},frames:r.frames,fps,w:r.w,h:r.h,ov:[{a:.15,b:.9}],sp:[],
     cur:{spd:[{x:0,y:.4},{x:1,y:.4}],cnt:[{x:0,y:.5},{x:1,y:.5}],op:tp('melt')},thumb:thumbOf(r.frames[r.frames.length>>1])};
   buildTL(c);clips.push(c);ui();toast('クリップを追加。タップで編集');
   const t=$('tray');t.scrollLeft=t.scrollWidth;
@@ -505,6 +526,7 @@ function renderFrame(c,t,ctx){
   const D=dur(c),F=c.frames,fi=t*c.fps,f0=Math.min(F.length-1,Math.floor(fi)),fr=fi-f0;
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.drawImage(F[f0],0,0);
   if(fr>.02&&f0+1<F.length){ctx.globalAlpha=fr;ctx.drawImage(F[f0+1],0,0);ctx.globalAlpha=1}
+  if(c.kind==='drop')return renderDrop(c,t,ctx,f0,fr);
   const seg=c.ov.find(s=>t>=s.a*D&&t<=s.b*D);if(!seg)return null;
   const a=seg.a*D,b=seg.b*D,x=b>a?(t-a)/(b-a):0,cu=c.cur;
   const n=Math.round(evalC(cu.cnt,x)*MAXN),op=evalC(cu.op,x),s=evalC(cu.spd,x);
@@ -519,6 +541,99 @@ function renderFrame(c,t,ctx){
   }
   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';return info;
 }
+/* ---------- 置いていく：動いた所を切り抜いて、その場に静止画を残す ---------- */
+const MSK=256,cutC=mk(),cutX=cutC.getContext('2d'),uniC=mk(),uniX=uniC.getContext('2d'),accC=mk(),accX=accC.getContext('2d'),smC=mk(),smX=smC.getContext('2d',{willReadFrequently:true});
+let acc={sig:'',n:0};
+function small(c,i){
+  const k=Math.min(1,MSK/Math.max(c.w,c.h)),w=Math.max(1,Math.round(c.w*k)),h=Math.max(1,Math.round(c.h*k));
+  if(smC.width!==w||smC.height!==h){smC.width=w;smC.height=h}
+  smX.drawImage(c.frames[i],0,0,w,h);return smX.getImageData(0,0,w,h);
+}
+/* 固定カメラの背景＝各画素の中央値。動く人は各場所に短時間しかいないので消える */
+function backOf(c){
+  if(c.bg)return c.bg;
+  const n=Math.min(21,c.frames.length),ims=[];for(let i=0;i<n;i++)ims.push(small(c,Math.round(i*(c.frames.length-1)/(n-1))).data);
+  const N=ims[0].length,o=new Uint8Array(N),v=new Uint8Array(n);
+  for(let i=0;i<N;i++){if((i&3)===3)continue;for(let k=0;k<n;k++)v[k]=ims[k][i];v.sort();o[i]=v[n>>1]}
+  return c.bg=o;
+}
+/* 縦横に分けた窓処理。op: 0=平均 1=最大 2=最小 */
+function win(a,w,h,r,op){
+  let src=a;
+  for(const [st,ln,ot,cn] of [[1,w,w,h],[w,h,1,w]]){
+    const o=new Uint8Array(src.length);
+    for(let j=0;j<cn;j++)for(let i=0;i<ln;i++){
+      let m=op===2?255:0,q=0;const b=j*ot,lo=Math.max(0,i-r),hi=Math.min(ln-1,i+r);
+      for(let k=lo;k<=hi;k++){const v=src[b+k*st];if(op===0)q+=v;else if(op===1){if(v>m)m=v}else if(v<m)m=v}
+      o[b+i*st]=op===0?q/(hi-lo+1):m;
+    }
+    src=o;
+  }
+  return src;
+}
+function maskOf(c,i){
+  if(!c.mk||c.mkS!==c.drop.sen){c.mk=[];c.mkS=c.drop.sen}
+  if(c.mk[i])return c.mk[i];
+  const bg=backOf(c),im=small(c,i),d=im.data,w=im.width,h=im.height,P=w*h,off=[0,0,0];
+  /* 自動露出による全体の明るさの揺れを打ち消す */
+  for(let ch=0;ch<3;ch++){const v=[];for(let p=0;p<P;p+=37)v.push(d[p*4+ch]-bg[p*4+ch]);v.sort((x,y)=>x-y);off[ch]=v[v.length>>1]}
+  let a=new Uint8Array(P);
+  for(let p=0;p<P;p++){let m=0;for(let ch=0;ch<3;ch++){const x=Math.abs(d[p*4+ch]-bg[p*4+ch]-off[ch]);if(x>m)m=x}a[p]=m}
+  a=win(a,w,h,1,0);const th=56-c.drop.sen*5;for(let p=0;p<P;p++)a[p]=a[p]>th?255:0;
+  a=win(win(a,w,h,1,2),w,h,1,1);          /* 細かい粒を消す */
+  a=win(win(a,w,h,4,1),w,h,3,2);          /* 体の中の穴を埋め、縁を少し広げる */
+  a=win(a,w,h,1,0);
+  for(let p=0;p<P;p++){d[p*4]=d[p*4+1]=d[p*4+2]=255;d[p*4+3]=a[p]}
+  const m=mk();m.width=w;m.height=h;m.getContext('2d').putImageData(im,0,0);
+  return c.mk[i]=m;
+}
+function cutTo(ctx,c,img,m,al){
+  cutX.globalCompositeOperation='copy';cutX.drawImage(img,0,0);
+  cutX.globalCompositeOperation='destination-in';cutX.drawImage(m,0,0,c.w,c.h);
+  ctx.globalAlpha=al;ctx.drawImage(cutC,0,0);ctx.globalAlpha=1;
+}
+/* 時刻だけで決まるので、巻き戻しても書き出しでも同じ絵になる */
+function stamps(c,t){
+  const D=dur(c),l=[];
+  for(const s of c.ov)for(let k=0;;k++){const at=s.a*D+k*c.drop.iv;if(at>t+1e-6||at>s.b*D+1e-6)break;l.push(at)}
+  return l;
+}
+function renderDrop(c,t,ctx,f0,fr){
+  const g=c.drop,F=c.frames,fx=at=>Math.min(F.length-1,Math.round(at*c.fps)),all=stamps(c,t);
+  const l=g.keep?all.map(at=>({at,w:1})):all.map(at=>{const k=Math.min(1,Math.max(0,((t-at)/g.life-.35)/.65));return{at,w:1-k*k*(3-2*k)}}).filter(q=>q.w>.004);
+  const info={n:l.length};if(!l.length)return info;
+  if(!g.cut){
+    if(blend==='max'){ctx.globalCompositeOperation='lighten';for(const q of l){ctx.globalAlpha=q.w*g.op;ctx.drawImage(F[fx(q.at)],0,0)}}
+    else{ /* 平均。枚数が増えても本体は4割の濃さを保つ */
+      const sum=l.reduce((a,q)=>a+q.w,0)*g.op,k=Math.min(1,1.5/sum);let ac=1;
+      for(const q of l){const w=q.w*g.op*k;ac+=w;ctx.globalAlpha=w/ac;ctx.drawImage(F[fx(q.at)],0,0)}
+    }
+    ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';return info;
+  }
+  for(const x of [cutC,accC,uniC])if(x.width!==c.w||x.height!==c.h){x.width=c.w;x.height=c.h;acc.sig=''}
+  /* 先に「今の本体」を切り抜いておき、最後に一番上へ戻す */
+  uniX.globalCompositeOperation='copy';uniX.drawImage(maskOf(c,f0),0,0,c.w,c.h);uniX.globalCompositeOperation='source-over';
+  if(fr>.02&&f0+1<F.length)uniX.drawImage(maskOf(c,f0+1),0,0,c.w,c.h);
+  uniX.globalCompositeOperation='source-in';uniX.drawImage(ctx.canvas,0,0);
+  if(g.keep){
+    const sig=[c.id,g.iv,g.sen,...c.ov.map(s=>s.a+'-'+s.b)].join();
+    if(acc.sig!==sig||acc.n>l.length){acc={sig,n:0};accX.clearRect(0,0,c.w,c.h)}
+    for(;acc.n<l.length;acc.n++){const i=fx(l[acc.n].at);cutTo(accX,c,F[i],maskOf(c,i),1)}
+    ctx.globalAlpha=g.op;ctx.drawImage(accC,0,0);ctx.globalAlpha=1;
+  }else for(const q of l){const i=fx(q.at);cutTo(ctx,c,F[i],maskOf(c,i),q.w*g.op)}
+  ctx.drawImage(uniC,0,0);
+  return info;
+}
+function syncDrop(){
+  if(!ed)return;const c=ed.c,g=c.drop,on=c.kind==='drop';
+  for(const b of $('kind').children)b.setAttribute('aria-pressed',b.dataset.v===c.kind);
+  $('dropP').hidden=!on;for(const id of ['tabs','tpl','cv'])$(id).hidden=on;if(on)$('ptDel').hidden=true;
+  for(const b of $('dKeep').children)b.setAttribute('aria-pressed',(b.dataset.v==='keep')===g.keep);
+  for(const b of $('dCut').children)b.setAttribute('aria-pressed',(b.dataset.v==='cut')===g.cut);
+  $('dIv').value=g.iv;$('dIvV').textContent=g.iv.toFixed(2)+'秒';$('dLife').value=g.life;$('dLifeV').textContent=g.life.toFixed(1)+'秒';
+  $('dOp').value=g.op;$('dOpV').textContent=Math.round(g.op*100)+'%';$('dSen').value=g.sen;$('dSenV').textContent=g.sen;
+  $('dLife').disabled=g.keep;$('dLifeL').classList.toggle('na',g.keep);$('dSen').disabled=!g.cut;$('dSenL').classList.toggle('na',!g.cut);
+}
 function openEditor(c){if(rec||exp||run)return;ed={c,ti:0,play:true,last:performance.now(),hold:false,sel:null,info:null};view='live';ui();sizeCanvases();renderSegbar()}
 function closeEditor(){if(exporting)return;ed=null;ui()}
 function sizeCanvases(){for(const g of [$('tl'),$('cv')]){const r=g.getBoundingClientRect();g.width=Math.max(1,Math.round(r.width*dpr));g.height=Math.max(1,Math.round(r.height*dpr))}}
@@ -531,7 +646,7 @@ const TP=10,R0=[4,30],R1=[36,62];
 function drawTL(){
   const cv=$('tl'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height,k=dpr,c=ed.c,X=x=>(TP+x*(cv.clientWidth-2*TP))*k;
   ctx.clearRect(0,0,w,h);ctx.font=`${11*k}px "Zen Kaku Gothic New",sans-serif`;ctx.textBaseline='middle';
-  const rows=[['ov',R0,'重なり','#ff4a3d'],['sp',R1,'速度','#ffcf8a']];
+  const rows=[['ov',R0,c.kind==='drop'?'置く区間':'重なり','#ff4a3d'],['sp',R1,'速度','#ffcf8a']];
   for(const [key,[y0,y1],label,col] of rows){
     ctx.fillStyle='#1b1b1e';ctx.fillRect(X(0),y0*k,X(1)-X(0),(y1-y0)*k);
     ctx.fillStyle='#5e5c59';ctx.fillText(label+(key==='sp'?' 1×':''),X(0)+6*k,(y0+y1)/2*k);
@@ -579,7 +694,7 @@ function renderSegbar(){
   const b=$('segbar');if(!ed)return;const sl=ed.sel,c=ed.c,D=dur(c);
   if(!sl||!c[sl.row].includes(sl.s)){b.innerHTML='<p>バーの空きをタップで区間を追加。区間は中をドラッグで移動、端で伸縮。空きを横になぞると再生位置を移動</p>';return}
   const s=sl.s,rng=`${(s.a*D).toFixed(1)}–${(s.b*D).toFixed(1)}s`;
-  b.scrollLeft=0;b.innerHTML=sl.row==='ov'?`<span>重なり ${rng}</span><button data-a="del">区間を削除</button>`
+  b.scrollLeft=0;b.innerHTML=sl.row==='ov'?`<span>${c.kind==='drop'?'置く区間':'重なり'} ${rng}</span><button data-a="del">区間を削除</button>`
     :`<span>${rng}</span>`+SPD.map(v=>`<button data-v="${v}" class="${v===s.v?'on':''}">${v}×</button>`).join('')+'<button data-a="del" aria-label="区間を削除">✕</button>';
 }
 $('segbar').onclick=e=>{const btn=e.target.closest('button');if(!btn||!ed||!ed.sel)return;clearReady();const sl=ed.sel,c=ed.c;
@@ -635,7 +750,8 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b||!ed)return;ed.pt
 $('tpl').onclick=e=>{const b=e.target.closest('button');if(!b||!ed)return;ed.c.cur[tab]=tp(b.dataset.t);ed.pt=null;clearReady()};
 function readout(){
   const c=ed.c,i=ed.info,t=curT();
-  $('rdL').innerHTML=i?(tab==='spd'?`残像の速度 <b>${i.s.toFixed(2)}倍</b>`:tab==='cnt'?`残像 <b>${i.n}体</b>`:`透明度 <b>${Math.round((1-i.op)*100)}%</b>`)+`　遅れ <b>${i.L.toFixed(2)}秒</b>`:'重なり区間の外（残像なし）';
+  if(c.kind==='drop')$('rdL').innerHTML=`置いた静止画 <b>${i?i.n:0}枚</b>`;
+  else $('rdL').innerHTML=i?(tab==='spd'?`残像の速度 <b>${i.s.toFixed(2)}倍</b>`:tab==='cnt'?`残像 <b>${i.n}体</b>`:`透明度 <b>${Math.round((1-i.op)*100)}%</b>`)+`　遅れ <b>${i.L.toFixed(2)}秒</b>`:'重なり区間の外（残像なし）';
   $('rdR').textContent=t.toFixed(1)+' / '+dur(c).toFixed(1)+'秒';
 }
 async function exportClip(){
@@ -713,6 +829,7 @@ function ui(){
   $('export').disabled=exporting;const rdy=!!(ed&&ed.ready);$('export').classList.toggle('ready',rdy);if(!exporting)$('export').textContent=rdy?'写真に保存':'書き出す';
   for(const id of ['cdel','cclose'])$(id).disabled=exporting;
   $('play').textContent=ed&&ed.play?'❚❚':'▶';
+  $('blendChip').hidden=!!ed&&ed.c.kind==='drop'&&ed.c.drop.cut;syncDrop();
   renderTray();
 }
 function draw(){
@@ -725,7 +842,7 @@ function draw(){
     ed.last=now;
     if(out.width!==c.w||out.height!==c.h){out.width=c.w;out.height=c.h}
     ed.info=renderFrame(c,curT(),ox);
-    fit(c.w,c.h);sx.drawImage(out,0,0);drawTL();drawCurve();readout();
+    fit(c.w,c.h);sx.drawImage(out,0,0);drawTL();if(c.kind!=='drop')drawCurve();readout();
     bt=exporting?'書き出し中':`元 ${dur(c).toFixed(1)}秒 → 出力 ${(c.tl.length/c.fps).toFixed(1)}秒`;
   }else if(W){
     fit(W,H);sx.globalAlpha=1;sx.fillStyle='#000';sx.fillRect(0,0,W,H);
@@ -787,10 +904,13 @@ $('ew').oninput=e=>{const l=layers.find(x=>x.id===sel);if(!l)return;l.w=e.target
 $('eeye').onclick=()=>{const l=layers.find(x=>x.id===sel);if(l){l.on=!l.on;compDirty=true;ui()}};
 $('edel').onclick=()=>{layers=layers.filter(x=>x.id!==sel);sel=null;compDirty=true;ui()};
 $('savePill').onclick=()=>{if(compDirty)composite();const u=comp.toDataURL('image/jpeg',.92),bin=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);saveBlob(new Blob([a],{type:'image/jpeg'}),stamp('zanzou')+'.jpg')};
+$('kind').onclick=e=>{const b=e.target.closest('button');if(!b||!ed||exporting||b.dataset.v===ed.c.kind)return;kind=ed.c.kind=b.dataset.v;ed.pt=null;ed.info=null;ed.ready=null;ui();sizeCanvases();renderSegbar()};
+for(const [id,key,yes] of [['dKeep','keep','keep'],['dCut','cut','cut']])$(id).onclick=e=>{const b=e.target.closest('button');if(!b||!ed||exporting)return;ed.c.drop[key]=b.dataset.v===yes;ed.ready=null;ui()};
+for(const [id,key] of [['dIv','iv'],['dLife','life'],['dOp','op'],['dSen','sen']])$(id).oninput=e=>{if(!ed)return;if(exporting){syncDrop();return}ed.c.drop[key]=+e.target.value;clearReady();syncDrop()};
 $('play').onclick=()=>{if(ed&&!exporting){ed.play=!ed.play;ed.last=performance.now();ui()}};
 $('export').onclick=()=>{if(ed&&ed.ready){const r=ed.ready;saveBlob(r.blob,r.name).then(ok=>{if(ok&&ed)clearReady()})}else exportClip()};
 $('cclose').onclick=closeEditor;
-$('cdel').onclick=()=>{if(!ed||exporting)return;const c=ed.c;c.frames.forEach(f=>{f.width=f.height=0});clips=clips.filter(x=>x!==c);ed=null;ui()};
+$('cdel').onclick=()=>{if(!ed||exporting)return;const c=ed.c;c.frames.concat((c.mk||[]).filter(Boolean)).forEach(f=>{f.width=f.height=0});clips=clips.filter(x=>x!==c);ed=null;ui()};
 $('vplay').onclick=()=>{vid.paused?vid.play():vid.pause()};
 vid.addEventListener('play',()=>$('vplay').textContent='❚❚');
 vid.addEventListener('pause',()=>$('vplay').textContent='▶');
