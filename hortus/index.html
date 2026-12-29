@@ -75,7 +75,7 @@ body.victory .winner button{min-height:38px}
 <div class="section"><span class="section-label">対戦形式</span><div class="seg" id="teamSeg"></div></div>
 <div class="section"><span class="section-label">プレイヤー</span><div id="seatSetup" class="seats"></div><p class="setup-note">人間1人から遊べます。CPUの強さは弱・中・強。</p></div>
 <label style="display:block;margin-top:10px;font-size:13px"><input id="pruning" type="checkbox"> 生垣の剪定を許可する（各自2回）</label></div><div class="footer"><button class="primary launch" id="start">庭園を開く</button><button class="rule-btn" id="setupHelp">遊び方</button></div></div></div>
-<div id="rules" class="veil" hidden><div class="dialog rules"><h2>庭園の小径</h2><p>一手につき、歩くか、生垣を植えるかを選びます。すべての人のゴールへの道を残しながら、目的の庭園を目指しましょう。</p><ul><li>日傘を移動先へドラッグ、または明るい石畳をタップ。操作ボタンの切替は不要です。駒は辺を共有する石畳へ移動。隣の駒とは生垣を越えずにすれ違えます。四角盤は真後ろへ。盤端・生垣・障害物・別の駒で進めないときだけ相手の左右へ。三角マスは相手の残り2辺から出られる空きマスへ。連続では越せません。</li><li>「生垣を植える」から境目へドラッグすれば一手で配置。境目を直接タップしてプレビューし、同じ場所をもう一度タップしても配置できます。生垣は石畳を区切る辺1本に植えます。すべての未到達の駒にゴールまでの道が残る場所のみ有効です。</li><li>剪定を有効にした場合のみ、自分の生垣は1対局につき2回まで剪定できます。1手使いますが、植えられる生垣を1つ回収します。</li><li>自分の日傘と同じ色・紋様の目的地を目指します。到達したマスでお茶会が始まります。個人戦は最初に到達した人が勝ち、チーム戦は全員の到達で勝ちです。</li><li>チーム戦で到達した人も、残った生垣で仲間を助けられます。</li></ul><button id="closeRules" class="primary rule-btn">閉じる</button></div></div>
+<div id="rules" class="veil" hidden><div class="dialog rules"><h2>庭園の小径</h2><p>一手につき、歩くか、生垣を植えるかを選びます。すべての人のゴールへの道を残しながら、目的の庭園を目指しましょう。</p><ul><li>日傘を移動先へドラッグ、または明るい石畳をタップ。操作ボタンの切替は不要です。駒は辺を共有する石畳へ移動。隣の駒とは生垣を越えずにすれ違えます。四角盤は真後ろへ。盤端・生垣・障害物・別の駒で進めないときだけ相手の左右へ。三角マスは相手の残り2辺から出られる空きマスへ。連続では越せません。</li><li>「生垣を植える」から境目へドラッグすれば一手で配置。境目を直接タップしてプレビューし、同じ場所をもう一度タップしても配置できます。生垣は一直線に2辺分です。中央にしたい交点から少し植える方向にずらして選びます。折り曲げ・重なり・交差はできません。すべての未到達の駒にゴールまでの道が残る場所のみ有効です。</li><li>剪定を有効にした場合のみ、自分の生垣は1対局につき2回まで剪定できます。1手使いますが、植えられる生垣を1つ回収します。</li><li>自分の日傘と同じ色・紋様の目的地を目指します。到達したマスでお茶会が始まります。個人戦は最初に到達した人が勝ち、チーム戦は全員の到達で勝ちです。</li><li>チーム戦で到達した人も、残った生垣で仲間を助けられます。</li></ul><button id="closeRules" class="primary rule-btn">閉じる</button></div></div>
 <div id="garland" hidden aria-hidden="true"></div><div id="result" class="veil" hidden><div class="dialog winner"><div class="flower">✿</div><h2 id="winnerText"></h2><p id="winnerDetail"></p><button id="viewGarden" class="primary">お茶会を眺める</button><button id="again">もう一度遊ぶ</button><button id="newGame">別の庭園を作る</button></div></div><div class="toast" id="toast"></div>
 <script>
 'use strict';
@@ -213,7 +213,7 @@ document.addEventListener('visibilitychange',()=>{if(started)playGarden()});audi
 const COLORS=['#c95758','#3b83b6','#c49b25','#3d8f67','#8c64b3','#d28542'],TEAMCOLORS=['#c95758','#3b83a8','#c49b25'],SYMBOLS=['●','◆','✚','▲','✿','■'];
 const config={n:2,shape:'square',preferred:'square',pruning:false,map:'open',size:'normal',walls:'normal',teams:'solo',seats:['human','normal','normal','normal','normal','normal']};
 const descriptions={open:'余白のある、自由な庭園。',pond:'中央の池を回り込む庭園。',beds:'点在する花壇の間を抜ける庭園。',terrace:'角を庭木で覆った、変形庭園。'};
-const SQ=[8,9,11],HX=[3,4,5],SZ={small:0,normal:1,large:2};
+const SQ=[7,9,11],HX=[3,4,5],SZ={small:0,normal:1,large:2};
 const RT3=Math.sqrt(3),HASH=(q,r)=>q+','+r,ek=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 const sq=(x)=>x*x,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 function buildBoard(shape,size,map,n){
@@ -258,11 +258,21 @@ function buildBoard(shape,size,map,n){
    if(e.side>=0){sideEdges[e.side].push(e);if(!e.cs[0].blocked){sideCells[e.side].push(e.cs[0].id);e.cs[0].outer.push(e.side)}}
  }
  const sideCenters=sideEdges.map(es=>({x:es.reduce((s,e)=>s+e.x,0)/es.length,y:es.reduce((s,e)=>s+e.y,0)/es.length}));
- return {shape,N,cells,allCells,edges,passages,sideCells,sideEdges,sideCenters};
+ const walls=[],junctions=new Map();
+ for(const e of passages)for(const [center,end] of [[e.a,e.b],[e.b,e.a]]){
+  const key=HASH(Math.round(center.x*1000),Math.round(center.y*1000));
+  if(!junctions.has(key))junctions.set(key,[]);
+  const arms=junctions.get(key);
+  for(const arm of arms)if(Math.abs(dist(arm.end,end)-2)<1e-6){
+   walls.push({id:walls.length,a:arm.end,b:end,x:center.x,y:center.y,key,parts:[arm.id,e.id]});
+  }
+  arms.push({end,id:e.id})
+ }
+ return {shape,N,cells,allCells,edges,passages,walls,sideCells,sideEdges,sideCenters};
 }
 function placements(shape,n){if(shape==='square')return n===2?[2,0]:[2,3,0,1];return n===2?[2,5]:n===3?[2,4,0]:n===4?[2,3,5,0]:[2,3,4,5,0,1]}
 function teamsOf(c){return Array.from({length:c.n},(_,i)=>c.teams==='solo'?i:i%(c.teams==='three'?3:2))}
-function wallCount(c){const base=c.shape==='hex'?8:9,adjust=c.n===2?0:c.n===3?-2:c.n===4?-3:-4;return Math.max(3,base+adjust+(c.size==='small'?-1:c.size==='large'?2:0)+(c.walls==='low'?-2:c.walls==='high'?3:0))}
+function wallCount(c){const base=c.n===2?10:c.shape==='hex'?8:9,adjust=c.n===2?0:c.n===3?-2:c.n===4?-3:-4;return Math.max(3,base+adjust+(c.size==='small'?-1:c.size==='large'?2:0)+(c.walls==='low'?-2:c.walls==='high'?3:0))}
 let gesture=null,dragTo=null,game=null,mode='move',selected=null,showPath=false,history=[],cpuTimer=null,toastTimer=null,frameTimer=null,layout=null,baseCanvas=document.createElement('canvas'),baseDirty=true,raf=0;
 function createGame(c){
  const board=buildBoard(c.shape,c.size,c.map,c.n),side=placements(c.shape,c.n),tm=teamsOf(c),used=new Set();
@@ -271,24 +281,35 @@ function createGame(c){
    valid.sort((a,b)=>dist(board.allCells[a],sc)-dist(board.allCells[b],sc)||a-b);const pos=valid[0];used.add(pos);
    return {id:i,side:s,goal,goals:[...new Set(board.sideCells[goal])],pos,wall:wallCount(c),team:tm[i],color:c.teams==='solo'?COLORS[i]:TEAMCOLORS[tm[i]],symbol:SYMBOLS[i],type:c.seats[i],finished:false,prunes:c.pruning?2:0,prevPos:-1};
  });
- return {cfg:structuredClone(c),board,players,hedges:new Map(),turn:0,round:1,steps:0,winner:null,log:[],last:null};
+ return {cfg:structuredClone(c),board,players,hedges:new Map(),blockedBy:new Map(),turn:0,round:1,steps:0,winner:null,log:[],last:null};
 }
 function shortest(g,p,extra=-1,ignore=-1,start=p.pos,trace=false){
  if(p.finished)return trace?[]:0;
- const b=g.board,seen=new Int16Array(b.allCells.length);seen.fill(-1);const prev=trace?new Int16Array(b.allCells.length):null,queue=[start];seen[start]=0;
+ const added=g.board.walls[extra];const b=g.board,seen=new Int16Array(b.allCells.length);seen.fill(-1);const prev=trace?new Int16Array(b.allCells.length):null,queue=[start];seen[start]=0;
  const goalset=new Set(p.goals);
  for(let h=0;h<queue.length;h++){const id=queue[h];if(goalset.has(id)){if(!trace)return seen[id];const path=[id];while(path[0]!==start)path.unshift(prev[path[0]]);return path}
-  for(const v of b.allCells[id].neighbors){if(seen[v.id]>=0||v.e===extra||(v.e!==ignore&&g.hedges.has(v.e)))continue;seen[v.id]=seen[id]+1;if(prev)prev[v.id]=id;queue.push(v.id)}
+  for(const v of b.allCells[id].neighbors){if(seen[v.id]>=0||added?.parts.includes(v.e)||(g.blockedBy.has(v.e)&&g.blockedBy.get(v.e)!==ignore))continue;seen[v.id]=seen[id]+1;if(prev)prev[v.id]=id;queue.push(v.id)}
  }return trace?[]:Infinity;
 }
-function validPlant(g,e){return !!g.board.edges[e]?.passable&&!g.hedges.has(e)&&g.players.every(p=>p.finished||Number.isFinite(shortest(g,p,e)))}
+function fits(g,w){
+ if(!w||w.parts.some(id=>g.blockedBy.has(id)))return false;
+ for(const id of g.hedges.keys())if(g.board.walls[id].key===w.key)return false;
+ return true
+}
+function setWall(g,id,owner){
+ if(owner===undefined)g.hedges.delete(id);else g.hedges.set(id,owner);
+ for(const part of g.board.walls[id].parts){
+  if(owner===undefined)g.blockedBy.delete(part);else g.blockedBy.set(part,id)
+ }
+}
+function validPlant(g,e){return fits(g,g.board.walls[e])&&g.players.every(p=>p.finished||Number.isFinite(shortest(g,p,e)))}
 function routes(g,p){
  const paths=new Map();if(p.finished)return paths;
  const cells=g.board.allCells,o=cells[p.pos],taken=new Set(g.players.filter(q=>!q.finished).map(q=>q.pos));
  for(const n of o.neighbors){
-  if(g.hedges.has(n.e))continue;
+  if(g.blockedBy.has(n.e))continue;
   if(!taken.has(n.id)){paths.set(n.id,null);continue}
-  const q=cells[n.id],exits=q.neighbors.filter(v=>!taken.has(v.id)&&!g.hedges.has(v.e));
+  const q=cells[n.id],exits=q.neighbors.filter(v=>!taken.has(v.id)&&!g.blockedBy.has(v.e));
   const straight=g.board.shape==='square'&&exits.find(v=>cells[v.id].x===2*q.x-o.x&&cells[v.id].y===2*q.y-o.y);
   for(const v of straight?[straight]:exits)paths.set(v.id,q)
  }
@@ -297,7 +318,7 @@ function routes(g,p){
 function walkOptions(g,p){return [...routes(g,p).keys()]}
 function getTeamWin(g,p){if(!p.finished)return null;if(g.cfg.teams==='solo')return p.team;return g.players.filter(x=>x.team===p.team).every(x=>x.finished)?p.team:null}
 function snapshot(){return {players:game.players.map(p=>({...p,goals:p.goals.slice()})),hedges:[...game.hedges],turn:game.turn,round:game.round,steps:game.steps,winner:game.winner,last:game.last}}
-function restore(s){arrival=null;stroll=null;game.players=s.players;game.hedges=new Map(s.hedges);game.turn=s.turn;game.round=s.round;game.steps=s.steps;game.winner=s.winner;game.last=s.last}
+function restore(s){arrival=null;stroll=null;game.players=s.players;game.hedges.clear();game.blockedBy.clear();for(const [id,owner] of s.hedges)setWall(game,id,owner);game.turn=s.turn;game.round=s.round;game.steps=s.steps;game.winner=s.winner;game.last=s.last}
 function actor(g=game){return g.players[g.turn]}
 function hasActions(g,p){return !p.finished||p.wall>0||(p.prunes>0&&[...g.hedges.values()].includes(p.id))}
 function nextTurn(g){let i=g.turn;for(let k=0;k<g.players.length;k++){i=(i+1)%g.players.length;if(i===0)g.round++;if(hasActions(g,g.players[i])){g.turn=i;return}}g.turn=i}
@@ -332,8 +353,8 @@ function applyAction(a,byCPU=false){
  if(!['move','plant','prune','pass'].includes(a.kind))return false;
  history.push(snapshot());if(history.length>300)history.shift();
  if(a.kind==='move'){const plan=walkPlan(game,p,a.to);heels(plan);stroll=matchMedia('(prefers-reduced-motion: reduce)').matches?null:plan;p.prevPos=p.pos;p.pos=a.to;if(p.goals.includes(p.pos)){p.finished=true;game.winner=getTeamWin(game,p);arrive(p)}}
- if(a.kind==='plant'){game.hedges.set(a.edge,p.id);p.wall--}
- if(a.kind==='prune'){game.hedges.delete(a.edge);p.wall++;p.prunes--}
+ if(a.kind==='plant'){setWall(game,a.edge,p.id);p.wall--}
+ if(a.kind==='prune'){setWall(game,a.edge);p.wall++;p.prunes--}
  if(a.kind==='plant'||a.kind==='prune'){
   sound(1);
   if(p.type!=='human')showToast('CPU'+(p.id+1)+(a.kind==='plant'?' が生垣を植えました':' が生垣を剪定しました'))
@@ -346,11 +367,12 @@ function chooseCPU(g){
  for(const to of moves){const d=shortest(g,p,-1,-1,to);let v=(base[p.id]-d)*4.2+(to===p.prevPos?-1.6:0);if(p.goals.includes(to))v+=1000;choices.push({kind:'move',to,value:v})}
  if(p.finished)choices.push({kind:'pass',value:0.1});
  const limit=level==='strong'?Infinity:level==='normal'?48:18;
- if(p.wall>0){let edges=g.board.passages.filter(e=>!g.hedges.has(e.id));const routeSet=new Set();for(const x of g.players)if(!x.finished&&x.team!==p.team){const path=shortest(g,x,-1,-1,x.pos,true);for(let k=1;k<path.length;k++){const edge=g.board.allCells[path[k-1]].neighbors.find(z=>z.id===path[k]);if(edge)routeSet.add(edge.e)}}
-  edges.sort((a,b)=>Number(routeSet.has(b.id))-Number(routeSet.has(a.id))||a.id-b.id);
-  const focused=edges.filter(e=>routeSet.has(e.id)),other=edges.filter(e=>!routeSet.has(e.id));if(limit!==Infinity){for(let i=other.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[other[i],other[j]]=[other[j],other[i]]}edges=[...focused,...other].slice(0,limit)}
+ if(p.wall>0){let edges=g.board.walls.filter(e=>fits(g,e));const routeSet=new Set();for(const x of g.players)if(!x.finished&&x.team!==p.team){const path=shortest(g,x,-1,-1,x.pos,true);for(let k=1;k<path.length;k++){const edge=g.board.allCells[path[k-1]].neighbors.find(z=>z.id===path[k]);if(edge)routeSet.add(edge.e)}}
+  const onRoute=e=>e.parts.some(id=>routeSet.has(id));
+  edges.sort((a,b)=>Number(onRoute(b))-Number(onRoute(a))||a.id-b.id);
+  const focused=edges.filter(e=>onRoute(e)),other=edges.filter(e=>!onRoute(e));if(limit!==Infinity){for(let i=other.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[other[i],other[j]]=[other[j],other[i]]}edges=[...focused,...other].slice(0,limit)}
   for(const e of edges){let value=-1.25,possible=true,enemyImpact=0;for(const x of g.players){if(x.finished)continue;const d=shortest(g,x,e.id);if(!Number.isFinite(d)){possible=false;break}const increase=d-base[x.id];if(allies[x.id])value-=increase*(x.id===p.id?3.0:1.8);else{const priority=1+Math.max(0,6-base[x.id])*.31;enemyImpact=Math.max(enemyImpact,increase*priority);value+=increase*.45}}
-   if(possible){const behind=p.finished?0:Math.max(0,base[p.id]-Math.min(...g.players.filter(x=>!x.finished&&x.team!==p.team).map(x=>base[x.id])));value+=enemyImpact*2.05;if(routeSet.has(e.id)&&!p.finished)value+=Math.min(3.35,behind*0.9)+(enemyImpact>0?0.75:0);if(level==='easy')value*=.65;choices.push({kind:'plant',edge:e.id,value})}
+   if(possible){const behind=p.finished?0:Math.max(0,base[p.id]-Math.min(...g.players.filter(x=>!x.finished&&x.team!==p.team).map(x=>base[x.id])));value+=enemyImpact*2.05;if(onRoute(e)&&!p.finished)value+=Math.min(3.35,behind*0.9)+(enemyImpact>0?0.75:0);if(level==='easy')value*=.65;choices.push({kind:'plant',edge:e.id,value})}
   }
  }
  if(p.prunes>0)for(const [edge,owner] of g.hedges){if(owner!==p.id)continue;let v=-1.1;for(const x of g.players){if(x.finished)continue;const improvement=base[x.id]-shortest(g,x,-1,edge);v+=improvement*(allies[x.id]?1.8:-1.3)}choices.push({kind:'prune',edge,value:v})}
@@ -549,17 +571,17 @@ function hedge(c,e,owner,g,preview=false){
  if(preview){line(c,a,b,'#f1f4ce',.25);line(c,a,b,'#75a64aaf',.17);return}
  // Branches follow the edge, with offset shoots and clustered flowers.
  c.save();c.translate(a.x,a.y);c.rotate(angle);
- for(let j=0;j<14;j++){
+ for(let j=0;j<27;j++){
   const seed=e.id*37+j,x=j/13,y=(rnd(seed)-.5)*.105,w=.108+.071*rnd(seed+3);
   ellipse(c,x+.09*Math.cos(angle)+.12*Math.sin(angle),y+.12*Math.cos(angle)-.09*Math.sin(angle),w*1.13,w,'#1c301b35');
   ellipse(c,x,y,w*.89,w*.69,'#244122')
  }
- for(let j=0;j<30;j++){
-  const z=e.id*61+j,x=rnd(z+39)*1.08-.04,y=(rnd(z+5)-.5)*.26,w=.12+.18*rnd(z+7);
+ for(let j=0;j<60;j++){
+  const z=e.id*61+j,x=rnd(z+39)*2.08-.04,y=(rnd(z+5)-.5)*.26,w=.12+.18*rnd(z+7);
   sprite(c,j%5?'leaves':'white-bloom',x,y,w,w*.86,z*2.4)
  }
- for(let j=0;j<5;j++){const z=e.id*51+j; bloom(c,owner,j*.24+.02,(rnd(z)-.5)*.09,.39,z,true)}
- for(let j=0;j<6;j++){
+ for(let j=0;j<9;j++){const z=e.id*51+j; bloom(c,owner,j*.24+.02,(rnd(z)-.5)*.09,.39,z,true)}
+ for(let j=0;j<12;j++){
   const z=e.id*33+j,x=(j+rnd(z+18)*.65)/6,y=(rnd(z+9)-.5)*.19,w=.074+.069*rnd(z+2);
   bloom(c,owner,x,y,w*1.19,z)
  }
@@ -567,7 +589,7 @@ function hedge(c,e,owner,g,preview=false){
  for(const endpoint of [a,b]){
   const guests=[];
   for(const [id,who] of g.hedges){
-   if(id===e.id)continue;const other=g.board.edges[id];
+   if(id===e.id)continue;const other=g.board.walls[id];
    if(dist(other.a,endpoint)<.001||dist(other.b,endpoint)<.001)guests.push(who)
   }
   if(guests.length){
@@ -680,9 +702,9 @@ function draw(){
  for(const q of game.players)drawGoal(ctx,q);
  if(!stroll&&showPath&&!p.finished){const ids=shortest(game,p,-1,-1,p.pos,true);for(let j=1;j<ids.length;j++){const a=game.board.allCells[ids[j-1]],b=game.board.allCells[ids[j]];line(ctx,a,b,'#f9f8dcb9',.083);line(ctx,a,b,p.color,.033)}}
  if(!stroll&&!arrival&&p.type==='human'&&game.winner===null&&mode!=='hedge'&&!p.finished){for(const id of walkOptions(game,p)){const t=game.board.allCells[id];poly(ctx,shrink(t,.88),'#e3f3acc7','#54814f',.035);ellipse(ctx,t.x,t.y,.073,.073,'#527e40');ellipse(ctx,t.x-.014,t.y-.014,.024,.024,'#f7ffe5b5')}}
- for(const [id,owner] of game.hedges)hedge(ctx,game.board.edges[id],owner,game);
- if(mode==='hedge'&&p.type==='human'&&game.winner===null&&selected===null){for(const e of game.board.passages){if(!game.hedges.has(e.id)&&p.wall>0){ellipse(ctx,e.x,e.y,.027,.027,'#f5f8c5c0')}else if(p.prunes>0&&game.hedges.get(e.id)===p.id){ellipse(ctx,e.x,e.y,.049,.049,'#cab668') }}}
- if(selected!==null){const e=game.board.edges[selected];if(game.hedges.has(selected)){line(ctx,e.a,e.b,'#fff3bf',.28);hedge(ctx,e,game.hedges.get(selected),game)}else hedge(ctx,e,-1,game,true)}
+ for(const [id,owner] of game.hedges)hedge(ctx,game.board.walls[id],owner,game);
+ if(mode==='hedge'&&p.type==='human'&&game.winner===null&&selected===null){for(const e of game.board.walls){if(fits(game,e)&&p.wall>0){line(ctx,mid(e.a,e),mid(e.b,e),"#fff7cf8c",.045)}else if(p.prunes>0&&game.hedges.get(e.id)===p.id){ellipse(ctx,e.x,e.y,.049,.049,'#cab668') }}}
+ if(selected!==null){const e=game.board.walls[selected];if(game.hedges.has(selected)){line(ctx,e.a,e.b,'#fff3bf',.28);hedge(ctx,e,game.hedges.get(selected),game)}else hedge(ctx,e,-1,game,true)}
  for(const q of game.players){
   let seat=null;
   if(q.finished&&game.players.some(v=>v!==q&&v.pos===q.pos)){const d=game.board.allCells[q.pos],{nx,ny}=sideGeometry(game.board,q.goal);seat={x:d.x+nx*.57,y:d.y+ny*.57}}
@@ -701,8 +723,8 @@ function edgeDist(p,e){const a=e.a,b=e.b,dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math
 function humanTurn(){return !(stroll?.g===game&&performance.now()-stroll.time<stroll.duration)&&!arrival&&game&&game.winner===null&&actor().type==='human'&&layout&&$('setup').hidden&&$('rules').hidden&&$('result').hidden}
 function pointFor(ev){const r=cv.getBoundingClientRect();return{x:((ev.clientX-r.left)*cv.width/r.width-layout.ox)/layout.scale,y:((ev.clientY-r.top)*cv.height/r.height-layout.oy)/layout.scale}}
 function nearestEdge(p,max=.15){
- const q=actor();let best=null,dd=max;
- for(const e of game.board.passages){const owner=game.hedges.get(e.id);if(owner!==undefined&&owner!==q.id)continue;if(owner===undefined&&q.wall<=0||owner===q.id&&q.prunes<=0)continue;const d=edgeDist(p,e);if(d<dd){best=e;dd=d}}
+ const q=actor();let best=null,dd=Infinity;
+ for(const e of game.board.walls){const owner=game.hedges.get(e.id);if(owner!==undefined&&owner!==q.id)continue;if(owner===undefined&&q.wall<=0||owner===q.id&&q.prunes<=0)continue;if(owner===undefined&&!fits(game,e))continue;const gap=edgeDist(p,e);if(gap>max)continue;const d=gap+.19*dist(p,e);if(d<dd){best=e;dd=d}}
  return best
 }
 function moveTarget(p,snap=false){
@@ -817,7 +839,7 @@ function update(){
  $('turnLabel').style.color=game.winner===null?p.color:'#32664a';$('turnInfo').textContent=game.winner!==null?game.steps+' 手':p.type!=='human'?'庭園を考えています…':p.finished?'仲間を援護しよう':game.round+' 巡目'+(game.cfg.pruning?' · 剪定 '+p.prunes:'');
  renderPad();$('hedgeMode').disabled=!human||(!p.wall&&!canPrune);$('hedgeMode').classList.toggle('here',mode==='hedge');
  $('actions').hidden=selected!==null;$('confirm').hidden=selected===null;$('commit').textContent=selected!==null&&game.hedges.has(selected)?'生垣を剪定する':'ここに植える';$('commit').disabled=!human||selected===null;$('undo').disabled=!history.length||game.winner!==null||game.players.every(x=>x.type!=='human');
- $('pass').hidden=!human||(!p.finished&&walkOptions(game,p).length>0);$('pathToggle').textContent=showPath?'道筋を隠す':'道筋を表示';$('hint').textContent=game.winner!==null?'完成した庭園':!human?'CPUの手番':selected!==null?'同じ境目をもう一度タップで確定':mode==='move'?'石畳か右下の矢印で移動':'生垣を置きたい境目をタップ';if(walking()){$('turnInfo').textContent='散策中';$('hint').textContent=stroll.via?'すれ違っています':'散策中'}if(arrival){$('hint').textContent='庭園に到着！';$('turnLabel').textContent='お茶会が始まります';$('turnInfo').textContent='';}for(const id of ['menu','help','pass','undo','hedgeMode']){if(arrival)$(id).disabled=true;else if(['menu','help','pass'].includes(id))$(id).disabled=false}requestDraw()
+ $('pass').hidden=!human||(!p.finished&&walkOptions(game,p).length>0);$('pathToggle').textContent=showPath?'道筋を隠す':'道筋を表示';$('hint').textContent=game.winner!==null?'完成した庭園':!human?'CPUの手番':selected!==null?'同じ境目をもう一度タップで確定':mode==='move'?'石畳か右下の矢印で移動':'交点の少し横か上下をタップして2辺を選択';if(walking()){$('turnInfo').textContent='散策中';$('hint').textContent=stroll.via?'すれ違っています':'散策中'}if(arrival){$('hint').textContent='庭園に到着！';$('turnLabel').textContent='お茶会が始まります';$('turnInfo').textContent='';}for(const id of ['menu','help','pass','undo','hedgeMode']){if(arrival)$(id).disabled=true;else if(['menu','help','pass'].includes(id))$(id).disabled=false}requestDraw()
 }
 function showResult(){$('result').style.alignItems=game.winner>=0&&game.board.allCells[game.players[game.last.player].pos].y>0?'flex-start':'';const w=game.winner;if(w===-1){$('winnerText').textContent='引き分け';$('winnerDetail').textContent='庭園の手入れを600手で終了しました。'}else{const t=game.players.filter(p=>p.team===w),solo=game.cfg.teams==='solo';$('winnerText').textContent=solo?(t[0].type==='human'?'P':'CPU')+(t[0].id+1)+' の勝ち！':'チーム '+(w+1)+' の勝ち！';$('winnerDetail').textContent=game.steps+' 手で '+t.length+' 人の庭園が完成しました。'}$('result').hidden=false}
 function syncSetup(){
