@@ -349,8 +349,25 @@ function walkPlan(g,p,to){
  const from=g.board.allCells[p.pos],dest=g.board.allCells[to],via=routes(g,p).get(to);
  const L=dist(from,dest),nx=(from.y-dest.y)/L,ny=(dest.x-from.x)/L;
  const side=via?((via.x-from.x)*nx+(via.y-from.y)*ny):0,hex=g.board.shape==='hex';
- const bend=!via?0:Math.abs(side)<.001?.435:side*.43;
- const yieldBy=!via?0:Math.abs(side)<.001?-.36:Math.sign(side)*(hex?.34:.4);
+ let bend=!via?0:Math.abs(side)<.001?.435:side*.43;
+ let yieldBy=!via?0:Math.abs(side)<.001?-.36:Math.sign(side)*(hex?.34:.4);
+ if(via&&g.hedges.size){
+  const walls=[...g.hedges.keys()].map(id=>g.board.walls[id]);
+  let best=Infinity;
+  for(const sign of Math.abs(side)<.001?[1,-1]:[1])for(const f of [1,.82,.64,.46])for(const h of [1,.8,.6,.4]){
+   const curve=bend*sign*f,step=yieldBy*sign*h;
+   let cost=(1-f)+(1-h);
+   for(let j=1;j<12;j++){
+    const t=j/12,v=4*t*(1-t)*curve,w=Math.sin(Math.PI*t)*step;
+    const a={x:from.x+(dest.x-from.x)*t+nx*v,y:from.y+(dest.y-from.y)*t+ny*v};
+    const b={x:via.x+nx*w,y:via.y+ny*w};
+    cost+=30*Math.max(0,(hex?.46:.66)-dist(a,b))**2;
+    for(const e of walls)cost+=100*Math.max(0,(hex?.21:.32)-Math.min(edgeDist(a,e),edgeDist(b,e)))**2
+   }
+   if(cost<best){best=cost;var chosen=[curve,step]}
+  }
+  [bend,yieldBy]=chosen
+ }
  function at(t){
   const arc=4*t*(1-t)*bend;
   return {x:from.x+(dest.x-from.x)*t+nx*arc,y:from.y+(dest.y-from.y)*t+ny*arc}
@@ -627,8 +644,34 @@ function hedge(c,e,owner,g,preview=false){
 }
 function drawGoal(c,p){
  const g=game,{sc,nx,ny,tx,ty,outer}=sideGeometry(g.board,p.goal);
- // Green goal edges are reinforced by the player's hue, not a line through the cells.
- for(const e of g.board.sideEdges[p.goal])if(!e.cs[0].blocked){line(c,e.a,e.b,p.color,.052);const inset=.045;line(c,{x:e.a.x+nx*inset,y:e.a.y+ny*inset},{x:e.b.x+nx*inset,y:e.b.y+ny*inset},'#faf5de',.020)}
+ const active=!p.finished&&g.winner===null&&p.id===(walking()?stroll.id:g.turn);
+ const age=arrival?.id===p.id&&!arrival.quiet?(performance.now()-arrival.time-arrival.delay)/1000:3;
+ const full=p.finished?Math.min(1,Math.max(0,age/.85)):0;
+ for(const e of g.board.sideEdges[p.goal]){
+  if(e.cs[0].blocked)continue;
+  const x=e.x+nx*.21,y=e.y+ny*.21;
+  if(active||full){
+   const sun=c.createRadialGradient(x,y,0,x,y,.81);
+   sun.addColorStop(0,'#ffef9dcc');sun.addColorStop(1,'#fff8b500');
+   ellipse(c,x,y,.81,.81,sun)
+  }
+  for(let j=0;j<7;j++){
+   const z=e.id*29+j,u=(j-3)*.144,v=(rnd(z)-.5)*.104;
+   const bx=x+tx*u+nx*v,by=y+ty*u+ny*v;
+   if(j%2===0)bloom(c,p.id,bx,by,.32+.06*rnd(z+1),z,true);
+   bloom(c,p.id,bx,by,(.115+.056*rnd(z+5))*(1+full*.62+(active?.21:0)),z);
+   if(full)bloom(c,p.id,bx+nx*.12,by+ny*.12,.15*full,-z)
+  }
+  for(let j=0;j<6;j++){
+   const z=e.id*67+j,u=rnd(z+4)-.5,v=.045+.39*rnd(z)**2;
+   ellipse(c,e.x+tx*u-nx*v,e.y+ty*u-ny*v,.034,.018,flowerDyes[p.id]+'c9',z)
+  }
+  if(p.finished&&age>0&&age<2.2)for(let j=0;j<5;j++){
+   const z=e.id*37+j,t=(age-rnd(z)*.72)/1.45;if(t<=0||t>=1)continue;
+   c.save();c.globalAlpha=Math.sin(Math.PI*t);
+   ellipse(c,x+tx*(rnd(z+3)-.5)+t*.55-nx*t,y+ty*(rnd(z+3)-.5)-ny*t-.66*Math.sin(t*Math.PI),.057,.029,flowerDyes[p.id],z+t*7);c.restore()
+  }
+ }
  if(p.finished){
   if(arrival?.id===p.id)return;
   teaTable(c,p,1,2,game.winner!==null);
@@ -668,7 +711,7 @@ function canopy(p){
  }
  c.putImageData(im,0,0);silks.set(key,m);return m
 }
-function drawPawn(c,p,current,position=null){
+function drawPawn(c,p,current,position=null,layers=null){
  let gait=0,lift=0;
  if(p.id>=10&&!game.quiet){gait=p.gait||0;lift=.026*Math.abs(gait)}
  const walk=stroll?.g===game?stroll:null;
@@ -682,11 +725,15 @@ function drawPawn(c,p,current,position=null){
   }else {stroll=null;update()}
  }
  const cell=position||game.board.allCells[p.pos],r=game.board.shape==='hex'?.266:.367;
+ const shiftY=!position&&walk?.via===cell?walk.ny*walk.yieldBy*Math.sin(Math.PI*t):0;
+ const pose=()=>{
  c.save();c.translate(cell.x,cell.y);
  if(!position&&walk?.via===cell){
   const grace=Math.sin(Math.PI*t),shift=walk.yieldBy*grace;
   c.translate(walk.nx*shift,walk.ny*shift);c.rotate(-.14*grace);c.scale(1,1-.07*grace)
  }
+ };
+ const body=()=>{pose();
  const sh=c.createRadialGradient(.14,.16,0,.14,.16,r*1.15);
  sh.addColorStop(0,'#251c13a8');sh.addColorStop(.74,'#302a206b');sh.addColorStop(1,'#251c1300');
  ellipse(c,.14,.16,r*1.15,r*1.15,sh);
@@ -713,9 +760,13 @@ function drawPawn(c,p,current,position=null){
  ellipse(c,.215,-.163,.133,.132,'#472a1e');
  ellipse(c,.209,-.22,.082,.036,'#b27b4e');
  c.restore();
+ c.restore()};
+ const umbrella=()=>{pose();
  c.translate(-r*.30,-r*.555-lift);c.rotate(-.19+gait*.065);c.drawImage(canopy(p),-r*.92,-r*.607,r*1.84,r*1.214);c.translate(0,-r*.145);
  ellipse(c,0,0,r*.23,r*.23,'#654324');ellipse(c,-.005,-.007,r*.20,r*.20,'#f6dd97');
- c.fillStyle='#392518';c.font='bold '+r*.31+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(p.symbol,-.005,-.007);c.restore()
+ c.fillStyle='#392518';c.font='bold '+r*.31+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(p.symbol,-.005,-.007);c.restore()};
+ if(layers)layers.push({y:cell.y+shiftY,paint:body},{y:cell.y+shiftY+.82,paint:umbrella});
+ else{body();umbrella()}
 }
 function validPreview(e){const p=actor();if(game.hedges.get(e)===p.id)return p.prunes>0;return p.wall>0&&validPlant(game,e)}
 function requestDraw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw()})}
@@ -725,14 +776,26 @@ function draw(){
  for(const q of game.players)drawGoal(ctx,q);
  if(!stroll&&showPath&&!p.finished){const ids=shortest(game,p,-1,-1,p.pos,true);for(let j=1;j<ids.length;j++){const a=game.board.allCells[ids[j-1]],b=game.board.allCells[ids[j]];line(ctx,a,b,'#f9f8dcb9',.083);line(ctx,a,b,p.color,.033)}}
  if(!stroll&&!arrival&&p.type==='human'&&game.winner===null&&mode!=='hedge'&&!p.finished){for(const id of walkOptions(game,p)){const t=game.board.allCells[id];poly(ctx,shrink(t,.88),'#e3f3acc7','#54814f',.035);ellipse(ctx,t.x,t.y,.073,.073,'#527e40');ellipse(ctx,t.x-.014,t.y-.014,.024,.024,'#f7ffe5b5')}}
- for(const [id,owner] of game.hedges)hedge(ctx,game.board.walls[id],owner,game);
+ const layers=[];
+ for(const [id,owner] of game.hedges){
+  const wall=game.board.walls[id];
+  if(Math.abs(wall.a.y-wall.b.y)<.001)layers.push({y:wall.y,paint:()=>hedge(ctx,wall,owner,game)});
+  else for(const end of [wall.a,wall.b]){
+   const low=end.y<wall.y;
+   layers.push({y:(wall.y+end.y)/2,paint:()=>{
+    ctx.save();ctx.beginPath();ctx.rect(wall.x-2,low?wall.y-2:wall.y,4,2);ctx.clip();
+    hedge(ctx,wall,owner,game);ctx.restore()
+   }})
+  }
+ }
  if(mode==='hedge'&&p.type==='human'&&game.winner===null&&selected===null){for(const e of game.board.walls){if(fits(game,e)&&p.wall>0){line(ctx,mid(e.a,e),mid(e.b,e),"#fff7cf8c",.045)}else if(p.prunes>0&&game.hedges.get(e.id)===p.id){ellipse(ctx,e.x,e.y,.049,.049,'#cab668') }}}
  if(selected!==null){const e=game.board.walls[selected];if(game.hedges.has(selected)){line(ctx,e.a,e.b,'#fff3bf',.28);hedge(ctx,e,game.hedges.get(selected),game)}else hedge(ctx,e,-1,game,true)}
  for(const q of game.players){
   let seat=null;
   if(q.finished&&game.players.some(v=>v!==q&&v.pos===q.pos)){const d=game.board.allCells[q.pos],{nx,ny}=sideGeometry(game.board,q.goal);seat={x:d.x+nx*.57,y:d.y+ny*.57}}
-  drawPawn(ctx,q,!stroll&&!q.finished&&q.id===p.id&&game.winner===null,seat)
+  drawPawn(ctx,q,!stroll&&!q.finished&&q.id===p.id&&game.winner===null,seat,layers)
  }
+ layers.sort((a,b)=>a.y-b.y).forEach(layer=>layer.paint());
  if(arrival)reveal(ctx);
  if(game.winner!==null&&game.winner!==-1&&game.last){
   const winner=game.players[game.last.player];
