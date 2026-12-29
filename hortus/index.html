@@ -47,14 +47,37 @@ body.victory .winner button{min-height:38px}
 .board-wrap{grid-template: minmax(0,1fr)/minmax(0,1fr)}
 .bottom{grid-template-columns:minmax(0,1fr) 136px;padding:7px;gap:3px 6px;align-items:center}
 .bottom>*{grid-column:1;min-width:0}
-#pad{grid-area:1/2/4/3;position:relative;width:136px;height:136px;border-radius:50%;background:radial-gradient(circle,#345a43 20%,#17382e 67%,#ad9459 69%,#18372b 71%);color:#f4e7bc;display:grid;place-items:center;font-size:11px}
-#pad button{position:absolute;width:42px;height:42px;min-height:0;padding:0;border-radius:50%;background:linear-gradient(#fffdf0,#e0d7b4);border:1px solid #c2aa68;color:#214638;font: bold 24px/1 sans-serif;transform:translate(-50%,-50%) rotate(var(--angle));box-shadow:0 2px 4px #071f1680;touch-action:manipulation}
-#pad button:disabled{opacity:.25}
-#pad button:active{background:#e7bc69}
+#pad{grid-area:1/2/4/3;position:relative;width:136px;height:136px;border-radius:50%;display:grid;place-items:center;color:#51401f;font: bold 12px Georgia,serif;background:radial-gradient(circle,#fff9df 18%,#d3b879 19%,#fff6d9 21%,#efe3bf 53%,transparent 54%),repeating-conic-gradient(#795a2c 0 1deg,#ead7a4 1deg 6deg);border:0;box-shadow:inset 0 0 0 2px #765126,inset 0 0 0 4px #ffe4a4,inset 0 0 0 6px #996932,inset 0 0 13px 6px #68422370,0 4px 9px #04160980}
+#pad:before{content:"";position:absolute;inset:19px;background:repeating-conic-gradient(from 22.5deg,#94682040 0 22.5deg,#b1894630 22.5deg 45deg);clip-path:polygon(50% 0,58% 32%,86% 14%,68% 42%,100% 50%,68% 58%,86% 86%,58% 68%,50% 100%,42% 68%,14% 86%,32% 58%,0 50%,32% 42%,14% 14%,42% 32%);pointer-events:none}
+#pad button{position:absolute;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:transparent;border:0;transform:translate(-50%,-50%);touch-action:manipulation;box-shadow:none}
+#pad button:before{content:"";position:absolute;inset:3px 9px;clip-path:polygon(50% 0,100% 80%,50% 65%,0 80%);background:linear-gradient(90deg,#285c49 49%,#103827 50%);transform:rotate(var(--angle))}
+#pad button:not(:disabled){background:radial-gradient(#fffdf1 8%,#fff2bc 54%,#bc985c 61%,transparent 65%);z-index:1}
+#pad button:disabled{opacity:.23}
+#pad button:disabled:before{background:#74542a}
+#pad button:active{box-shadow:inset 0 0 12px #956422}
 #actions{grid-template-columns:1fr}
-#hedgeMode{border:1px solid #dbc89a;box-shadow:inset 0 1px white,0 2px 3px #031e19;font-size:14px;padding:4px}
-#hedgeMode:before{content:"";width:48px;height:32px;background:url(assets/rosier.webp) left center/32px 32px no-repeat,url(assets/rosier.webp) right center/32px 32px no-repeat}
-#hedgeMode.here{background:#f6dfa0;color:#24442b}
+#hedgeMode{border:1px solid #d5b77a;box-shadow:inset 0 0 0 3px #fffae7, inset 0 0 0 4px #d6c8a4,0 2px 5px #06171366;background:linear-gradient(160deg,#fffdf1,#ece3c7);color:#244830;padding:6px 9px;gap:5px;min-width:0;min-height:58px}
+#hedgeMode>*{pointer-events:none}
+#hedgeMode canvas{width:min(62%,125px);height:auto;min-width:0;filter:drop-shadow(1px 2px 1px #47351c48)}
+#hedgeMode strong{font: bold 32px/1 Georgia,serif}
+#hedgeMode small{font-size:11px;white-space:nowrap}
+#hedgeMode:disabled{opacity:.9}
+.player{background:linear-gradient(135deg,#fffdf4,#f1ebd6);border:1px solid #c5ae79;gap:4px;padding:4px 6px}
+.player.active{background:#fff9dd;box-shadow:inset 0 0 0 1px var(--pc),0 0 6px #ffeaac85}
+.player .parasol{width:34px;height:34px;flex:none;filter:drop-shadow(1px 2px 1px #4d351f52)}
+.player .count{display:flex;align-items:center;gap:2px;color:#304b32;font-family:Georgia,serif}
+.player .sprig{width:23px;height:23px}
+.player.team{border-bottom:3px solid var(--team)}
+.player.team small{color:var(--team);font-weight:bold}
+.players.dense .player{gap:2px;padding:3px}
+.players.dense .parasol{width:26px;height:26px}
+.players.dense .sprig{width:15px;height:15px}
+.players.dense .count{font-size:14px}
+.players.dense b{font-size:10px}
+.players.dense small{font-size:9px}
+@media(max-width:390px){.players.dense .sprig{display:none}.players.dense .parasol{width:23px;height:23px}}
+.bottom{border:1px solid #bfa77688;background:linear-gradient(120deg,#1e493be8,#102d24f5)}
+.top button,.prefs .sound,.prefs .music{background:linear-gradient(#fffdf3,#ede5ce);border:1px solid #cab681;color:#1c4535}
 .options{gap:0;flex-wrap:wrap}.options button{padding:2px 4px}
 .bottom .status{gap:2px}.bottom .status small{max-width:45%}
 .confirmation button{padding:3px;font-size:12px}
@@ -64,8 +87,8 @@ body.victory .winner button{min-height:38px}
 <div class="app">
 <header class="top"><div class="brand"><span class="leaf">✿</span><div><h1>HORTUS</h1><small>庭園の小径</small></div></div><button class="sound">庭の音</button><button class="music">曲 OFF</button><button id="menu">庭園設定</button></header>
 <div id="players" class="players"></div>
-<div class="board-wrap" id="boardWrap"><canvas id="board" aria-label="庭園の対戦盤" tabindex="0"></canvas><div id="hint" class="hint">石畳か右下の矢印で移動</div><button class="gallery-exit" id="galleryExit">対局結果に戻る</button></div>
-<div class="bottom"><div id="pad" role="group" aria-label="方向を選んで移動"></div><div class="status"><b id="turnLabel">庭園を準備中</b><small id="turnInfo"></small></div><div id="actions" class="actions"><button id="hedgeMode" title="ドラッグで植える・タップで境目を選ぶ">生垣を植える</button></div><div id="confirm" class="confirmation" hidden><button id="cancel">戻る</button><button id="commit" class="primary">生垣を植える</button></div><div class="options"><button id="pathToggle">道筋を表示</button><button id="undo">一手戻す</button><button id="pass" hidden>手番を譲る</button><button id="help">遊び方</button></div></div>
+<div class="board-wrap" id="boardWrap"><canvas id="board" aria-label="庭園の対戦盤" tabindex="0"></canvas><div id="hint" class="hint">石畳か方位磁針で移動</div><button class="gallery-exit" id="galleryExit">対局結果に戻る</button></div>
+<div class="bottom"><div id="pad" role="group" aria-label="方向を選んで移動"></div><div class="status"><b id="turnLabel">庭園を準備中</b><small id="turnInfo"></small></div><div id="actions" class="actions"><button id="hedgeMode" title="苗を目地へドラッグ"><canvas id="nursery" width="300" height="84"></canvas><strong id="stock"></strong><small>苗</small></button></div><div id="confirm" class="confirmation" hidden><button id="cancel">戻る</button><button id="commit" class="primary">生垣を植える</button></div><div class="options"><button id="pathToggle">道筋を表示</button><button id="undo">一手戻す</button><button id="pass" hidden>手番を譲る</button><button id="help">遊び方</button></div></div>
 </div>
 <div id="setup" class="veil"><div class="dialog"><div class="tea"><h1>HORTUS</h1><p>庭園の小径</p><i></i><i></i></div><div class="prefs"><div class="titleline"><h2>対局の準備</h2><button class="sound">庭の音</button><button class="music">曲 OFF</button><button id="closeSetup" class="close" hidden aria-label="設定を閉じる">×</button></div>
 <div class="section"><span class="section-label">対戦人数（人間・CPUの合計）</span><div class="seg" id="nSeg"><button data-v="2" class="here">2人</button><button data-v="3">3人</button><button data-v="4">4人</button><button data-v="6">6人</button></div></div>
@@ -75,7 +98,7 @@ body.victory .winner button{min-height:38px}
 <div class="section"><span class="section-label">対戦形式</span><div class="seg" id="teamSeg"></div></div>
 <div class="section"><span class="section-label">プレイヤー</span><div id="seatSetup" class="seats"></div><p class="setup-note">人間1人から遊べます。CPUの強さは弱・中・強。</p></div>
 <label style="display:block;margin-top:10px;font-size:13px"><input id="pruning" type="checkbox"> 生垣の剪定を許可する（各自2回）</label></div><div class="footer"><button class="primary launch" id="start">庭園を開く</button><button class="rule-btn" id="setupHelp">遊び方</button></div></div></div>
-<div id="rules" class="veil" hidden><div class="dialog rules"><h2>庭園の小径</h2><p>一手につき、歩くか、生垣を植えるかを選びます。すべての人のゴールへの道を残しながら、目的の庭園を目指しましょう。</p><ul><li>日傘を移動先へドラッグ、または明るい石畳をタップ。操作ボタンの切替は不要です。駒は辺を共有する石畳へ移動。隣の駒とは生垣を越えずにすれ違えます。四角盤は真後ろへ。盤端・生垣・障害物・別の駒で進めないときだけ相手の左右へ。三角マスは相手の残り2辺から出られる空きマスへ。連続では越せません。</li><li>「生垣を植える」から境目へドラッグすれば一手で配置。境目を直接タップしてプレビューし、同じ場所をもう一度タップしても配置できます。生垣は一直線に2辺分です。中央にしたい交点から少し植える方向にずらして選びます。折り曲げ・重なり・交差はできません。すべての未到達の駒にゴールまでの道が残る場所のみ有効です。</li><li>剪定を有効にした場合のみ、自分の生垣は1対局につき2回まで剪定できます。1手使いますが、植えられる生垣を1つ回収します。</li><li>自分の日傘と同じ色・紋様の目的地を目指します。到達したマスでお茶会が始まります。個人戦は最初に到達した人が勝ち、チーム戦は全員の到達で勝ちです。</li><li>チーム戦で到達した人も、残った生垣で仲間を助けられます。</li></ul><button id="closeRules" class="primary rule-btn">閉じる</button></div></div>
+<div id="rules" class="veil" hidden><div class="dialog rules"><h2>庭園の小径</h2><p>一手につき、歩くか、生垣を植えるかを選びます。すべての人のゴールへの道を残しながら、目的の庭園を目指しましょう。</p><ul><li>日傘を移動先へドラッグ、または明るい石畳をタップ。右下の方位磁針でも移動できます。駒は辺を共有する石畳へ移動。隣の駒とは生垣を越えずにすれ違えます。四角盤は真後ろへ。盤端・生垣・障害物・別の駒で進めないときだけ相手の左右へ。三角マスは相手の残り2辺から出られる空きマスへ。連続では越せません。</li><li>下の苗を境目へドラッグすれば一手で配置。境目を直接タップしてプレビューし、同じ場所をもう一度タップしても配置できます。生垣は一直線に2辺分です。中央にしたい交点から少し植える方向にずらして選びます。折り曲げ・重なり・交差はできません。すべての未到達の駒にゴールまでの道が残る場所のみ有効です。</li><li>剪定を有効にした場合のみ、自分の生垣は1対局につき2回まで剪定できます。1手使いますが、植えられる生垣を1つ回収します。</li><li>自分の日傘と同じ色・紋様の目的地を目指します。到達したマスでお茶会が始まります。個人戦は最初に到達した人が勝ち、チーム戦は全員の到達で勝ちです。</li><li>チーム戦で到達した人も、残った生垣で仲間を助けられます。</li></ul><button id="closeRules" class="primary rule-btn">閉じる</button></div></div>
 <div id="garland" hidden aria-hidden="true"></div><div id="result" class="veil" hidden><div class="dialog winner"><div class="flower">✿</div><h2 id="winnerText"></h2><p id="winnerDetail"></p><button id="viewGarden" class="primary">お茶会を眺める</button><button id="again">もう一度遊ぶ</button><button id="newGame">別の庭園を作る</button></div></div><div class="toast" id="toast"></div>
 <script>
 'use strict';
@@ -279,7 +302,7 @@ function createGame(c){
  const players=side.map((s,i)=>{
    const goal=(s+(c.shape==='hex'?3:2))%(c.shape==='hex'?6:4),sc=board.sideCenters[s],valid=board.sideCells[s].filter(id=>!used.has(id));
    valid.sort((a,b)=>dist(board.allCells[a],sc)-dist(board.allCells[b],sc)||a-b);const pos=valid[0];used.add(pos);
-   return {id:i,side:s,goal,goals:[...new Set(board.sideCells[goal])],pos,wall:wallCount(c),team:tm[i],color:c.teams==='solo'?COLORS[i]:TEAMCOLORS[tm[i]],symbol:SYMBOLS[i],type:c.seats[i],finished:false,prunes:c.pruning?2:0,prevPos:-1};
+   return {id:i,side:s,goal,goals:[...new Set(board.sideCells[goal])],pos,wall:wallCount(c),team:tm[i],color:COLORS[i],symbol:SYMBOLS[i],type:c.seats[i],finished:false,prunes:c.pruning?2:0,prevPos:-1};
  });
  return {cfg:structuredClone(c),board,players,hedges:new Map(),blockedBy:new Map(),turn:0,round:1,steps:0,winner:null,log:[],last:null};
 }
@@ -384,7 +407,7 @@ function scheduleCPU(){if(arrival)return;clearTimeout(cpuTimer);if(stroll?.g===g
 function showToast(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',1900)}
 const cv=$('board'),ctx=cv.getContext('2d',{alpha:false});
 const textures=Object.fromEntries(['gazebo','teatime','parasol','lime','rosier','rose','grass','stone','tree','paving','roof','water','leaves','white-bloom','periwinkle','cream-bloom','planter'].map(k=>[k,new Image()]));
-for(const [name,img] of Object.entries(textures)){img.onload=()=>{silks.clear();baseDirty=true;foliageCache.clear();requestDraw()};img.src='assets/'+name+'.webp'+(name==='rose'?'?v=4':'')}
+for(const [name,img] of Object.entries(textures)){img.onload=()=>{silks.clear();baseDirty=true;foliageCache.clear();if(['parasol','rose','leaves','rosier','white-bloom'].includes(name))paintTools();requestDraw()};img.src='assets/'+name+'.webp'+(name==='rose'?'?v=4':'')}
 function ready(k){return textures[k]?.complete&&textures[k].naturalWidth>0}
 function sprite(c,k,x,y,w,h,angle=0){if(!ready(k))return false;c.save();c.translate(x,y);c.rotate(angle);c.drawImage(textures[k],-w/2,-h/2,w,h);c.restore();return true}
 function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453123;return x-Math.floor(x)}
@@ -824,22 +847,38 @@ function renderPad(){
  pad.textContent='移動';
  for(const [a,id] of dirs){
   const b=document.createElement('button'),rad=a*Math.PI/180;
-  b.textContent='↑';b.disabled=id===null;
+  b.textContent='';b.disabled=id===null;
   b.style.cssText='left:'+(68+(square&&a%90?63:46)*Math.cos(rad))+'px;top:'+(68+(square&&a%90?63:46)*Math.sin(rad))+'px;--angle:'+(a+90)+'deg';
   b.setAttribute('aria-label',['右','右下','下','左下','左','左上','上','右上'][Math.round(a/45)%8]+'へ移動');
   b.onclick=()=>{if(!humanTurn()||actor()!==p||id===null)return;mode='move';selected=null;applyAction({kind:'move',to:id})};
   pad.appendChild(b)
  }
 }
+function paintTools(){
+ if(!game)return;
+ const p=walking()?game.players[stroll.id]:actor();
+ for(const q of game.players){
+  const icon=$('silk'+q.id),bud=$('bud'+q.id);if(!icon||!bud)continue;
+  icon.width=100;icon.getContext('2d').drawImage(canopy(q),0,0,100,100);
+  bud.width=80;bloom(bud.getContext('2d'),q.id,40,40,80,0,true)
+ }
+ const tray=$('nursery'),c=tray.getContext('2d');
+ tray.width=300;c.setTransform(116,0,0,116,34,42);
+ hedge(c,{id:0,x:1,y:0,a:{x:0,y:0},b:{x:2,y:0}},p.id,{hedges:new Map()});
+ $('stock').textContent=p.wall;
+ $('hedgeMode').setAttribute('aria-label','残り'+p.wall+'苗。目地にドラッグして植える')
+}
 function update(){
  if(!game)return;const p=walking()?game.players[stroll.id]:actor(),human=!walking()&&p.type==='human'&&game.winner===null,canPrune=p.prunes>0&&[...game.hedges.values()].includes(p.id),team=game.cfg.teams!=='solo';
  $('players').style.setProperty('--cols',game.players.length===2?'2':game.players.length===3?'3':game.players.length===4?'2':'3');
- $('players').innerHTML=game.players.map(q=>'<div class="player '+(q.id===p.id&&game.winner===null?'active ':'')+(q.finished?'finished':'')+'" style="--pc:'+q.color+'"><span class="chip">'+q.symbol+'</span><div><b style="color:'+q.color+'">'+(q.type==='human'?'P':'CPU')+(q.id+1)+'</b><small>'+(q.finished?'到着済み':team?'チーム '+(q.team+1):q.type==='human'?'人間':{easy:'弱',normal:'中',strong:'強'}[q.type])+'</small></div><span class="count"><span style="color:'+flowerDyes[q.id]+';text-shadow:0 1px 2px #655844;font-size:14px">✿</span> '+q.wall+'<sub> 苗</sub></span></div>').join('');
+ $('players').classList.toggle('dense',game.players.length>=4);
+ $('players').innerHTML=game.players.map(q=>`<div class="player ${team?'team':''} ${q.id===p.id&&game.winner===null?'active':''} ${q.finished?'finished':''}" style="--pc:${q.color};--team:${TEAMCOLORS[q.team]||q.color}"><canvas class="parasol" id="silk${q.id}" width="100" height="100"></canvas><div><b>${q.type==='human'?'P':'CPU'}${q.id+1}</b><small>${q.finished?'到着済み':team?'組 '+(q.team+1):q.type==='human'?'人間':{easy:'弱',normal:'中',strong:'強'}[q.type]}</small></div><span class="count" aria-label="残り${q.wall}苗"><canvas class="sprig" id="bud${q.id}" width="80" height="80"></canvas>${q.wall}</span></div>`).join('');
+ paintTools();
  $('turnLabel').textContent=game.winner===-1?'引き分け':game.winner!==null?'庭園が完成':(p.type==='human'?'P':'CPU')+(p.id+1)+' の手番';
  $('turnLabel').style.color=game.winner===null?p.color:'#32664a';$('turnInfo').textContent=game.winner!==null?game.steps+' 手':p.type!=='human'?'庭園を考えています…':p.finished?'仲間を援護しよう':game.round+' 巡目'+(game.cfg.pruning?' · 剪定 '+p.prunes:'');
  renderPad();$('hedgeMode').disabled=!human||(!p.wall&&!canPrune);$('hedgeMode').classList.toggle('here',mode==='hedge');
  $('actions').hidden=selected!==null;$('confirm').hidden=selected===null;$('commit').textContent=selected!==null&&game.hedges.has(selected)?'生垣を剪定する':'ここに植える';$('commit').disabled=!human||selected===null;$('undo').disabled=!history.length||game.winner!==null||game.players.every(x=>x.type!=='human');
- $('pass').hidden=!human||(!p.finished&&walkOptions(game,p).length>0);$('pathToggle').textContent=showPath?'道筋を隠す':'道筋を表示';$('hint').textContent=game.winner!==null?'完成した庭園':!human?'CPUの手番':selected!==null?'同じ境目をもう一度タップで確定':mode==='move'?'石畳か右下の矢印で移動':'交点の少し横か上下をタップして2辺を選択';if(walking()){$('turnInfo').textContent='散策中';$('hint').textContent=stroll.via?'すれ違っています':'散策中'}if(arrival){$('hint').textContent='庭園に到着！';$('turnLabel').textContent='お茶会が始まります';$('turnInfo').textContent='';}for(const id of ['menu','help','pass','undo','hedgeMode']){if(arrival)$(id).disabled=true;else if(['menu','help','pass'].includes(id))$(id).disabled=false}requestDraw()
+ $('pass').hidden=!human||(!p.finished&&walkOptions(game,p).length>0);$('pathToggle').textContent=showPath?'道筋を隠す':'道筋を表示';$('hint').textContent=game.winner!==null?'完成した庭園':!human?'CPUの手番':selected!==null?'同じ境目をもう一度タップで確定':mode==='move'?'石畳か方位磁針で移動':'交点の少し横か上下をタップして2辺を選択';if(walking()){$('turnInfo').textContent='散策中';$('hint').textContent=stroll.via?'すれ違っています':'散策中'}if(arrival){$('hint').textContent='庭園に到着！';$('turnLabel').textContent='お茶会が始まります';$('turnInfo').textContent='';}for(const id of ['menu','help','pass','undo','hedgeMode']){if(arrival)$(id).disabled=true;else if(['menu','help','pass'].includes(id))$(id).disabled=false}requestDraw()
 }
 function showResult(){$('result').style.alignItems=game.winner>=0&&game.board.allCells[game.players[game.last.player].pos].y>0?'flex-start':'';const w=game.winner;if(w===-1){$('winnerText').textContent='引き分け';$('winnerDetail').textContent='庭園の手入れを600手で終了しました。'}else{const t=game.players.filter(p=>p.team===w),solo=game.cfg.teams==='solo';$('winnerText').textContent=solo?(t[0].type==='human'?'P':'CPU')+(t[0].id+1)+' の勝ち！':'チーム '+(w+1)+' の勝ち！';$('winnerDetail').textContent=game.steps+' 手で '+t.length+' 人の庭園が完成しました。'}$('result').hidden=false}
 function syncSetup(){
@@ -849,7 +888,7 @@ function syncSetup(){
  if(!choices.some(x=>x[0]===config.teams))config.teams='solo';
  $('teamSeg').innerHTML=choices.map(([v,t])=>'<button data-v="'+v+'" class="'+(v===config.teams?'here':'')+'">'+t+'</button>').join('');
  const tm=teamsOf(config);
- $('seatSetup').innerHTML=Array.from({length:config.n},(_,i)=>'<label class="seat"><i style="background:'+(config.teams==='solo'?COLORS[i]:TEAMCOLORS[tm[i]])+'"></i><span>'+SYMBOLS[i]+' '+(i+1)+(config.teams==='solo'?'':' / T'+(tm[i]+1))+'</span><select data-seat="'+i+'" aria-label="プレイヤー '+(i+1)+'"><option value="human">人間</option><option value="easy">CPU 弱</option><option value="normal">CPU 中</option><option value="strong">CPU 強</option></select></label>').join('');
+ $('seatSetup').innerHTML=Array.from({length:config.n},(_,i)=>'<label class="seat"><i style="background:'+(COLORS[i])+'"></i><span>'+SYMBOLS[i]+' '+(i+1)+(config.teams==='solo'?'':' / T'+(tm[i]+1))+'</span><select data-seat="'+i+'" aria-label="プレイヤー '+(i+1)+'"><option value="human">人間</option><option value="easy">CPU 弱</option><option value="normal">CPU 中</option><option value="strong">CPU 強</option></select></label>').join('');
  for(const s of $('seatSetup').querySelectorAll('select')){s.value=config.seats[Number(s.dataset.seat)];s.onchange=()=>config.seats[Number(s.dataset.seat)]=s.value}
 }
 for(const [id,key] of [['nSeg','n'],['shapeSeg','shape'],['mapSeg','map'],['sizeSeg','size'],['wallSeg','walls'],['teamSeg','teams']])$(id).onclick=e=>{const btn=e.target.closest('button[data-v]');if(!btn||btn.disabled)return;config[key]=key==='n'?Number(btn.dataset.v):btn.dataset.v;if(key==='shape')config.preferred=config.shape;config.shape=[3,6].includes(config.n)?'hex':config.preferred;syncSetup()};
@@ -861,7 +900,7 @@ function startGame(c=config){game?.partySound?.stop();endFlowers();arrival=null;
 $('pruning').onchange=e=>config.pruning=e.target.checked;
 $('start').onclick=()=>startGame();
 
-$('hedgeMode').onclick=()=>{if(Date.now()<ignoreTrayClickUntil)return;mode=mode==='hedge'?'move':'hedge';selected=null;update()};
+$('hedgeMode').onclick=()=>{if(Date.now()<ignoreTrayClickUntil)return;showToast(actor().wall?'苗を目地へドラッグ、または目地をタップ':'自分の生垣をタップして剪定')};
 $('cancel').onclick=()=>{selected=null;mode='move';update()};
 $('commit').onclick=()=>{if(selected===null)return;const action=game.hedges.has(selected)?{kind:'prune',edge:selected}:{kind:'plant',edge:selected};if(!applyAction(action))showToast('ここには植えられません')};
 $('pass').onclick=()=>applyAction({kind:'pass'});
