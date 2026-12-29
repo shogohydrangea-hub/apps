@@ -25,3 +25,5 @@ Unsplash photographs, cropped and graded for this game, under https://unsplash.c
 - https://unsplash.com/photos/NcG1QDFJHP8 (tea.webp)
 - https://unsplash.com/photos/vH10cNqrhJg (roses.webp)
 - garden.mp3 — original generated bird and breeze ambience, Sound.
+
+White rose detail cropped from https://unsplash.com/photos/xDnQEIJTQe4 (Unsplash License). f0–f2 are original Sound-generated stone footsteps, leaf rustle and fountain effects.
