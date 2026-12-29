@@ -1788,15 +1788,19 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
     const cv=BLOOM.cv, d=Math.min(1.5,window.devicePixelRatio||1); cv.style.display='';
     if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){ cv.width=Math.round(w*d); cv.height=Math.round(h*d); }
     const b=wrap.getBoundingClientRect(), cx=b.left+b.width/2, cy=b.top+b.height/2, half=b.width/2, wide=Math.max(1,w*.36/half);
-    if(!BLOOM.list){ const sum=TOP.shown[1]+TOP.shown[2], shareA=sum?TOP.shown[1]/sum:.5, n=22; BLOOM.list=[]; BLOOM.dust=[];
-      const turn0=Math.random(), side=u=>{ const v=(u+turn0)%1; return v<shareA?A:B; };
-      for(let i=0;i<n;i++){ const u=i/n, an=u*6.283+(Math.random()-.5)*.25, col=side(u); BLOOM.list.push({an,col,far:.92+Math.random()*.75,size:(resultWinner===E||resultWinner===col?1.25:.82)*(.85+Math.random()*.5),t:Math.random()*900,sp:(Math.random()-.5)*.00005,rot:Math.random()*6.283}); }
-      for(let i=0;i<230;i++){ const u=Math.random(),r=.75+1.5*Math.sqrt(Math.random()); BLOOM.dust.push({an:u*6.283,r,rgb:dustRGB(side(u)),t:r*900+Math.random()*1500,s:Math.random(),k:Math.random()*40}); }
+    if(!BLOOM.list){ // 盤に残った空を、そのまま外側へ延ばす：その方角に空が広いほど、大きく濃くあふれる
+      const own=analysisCache.ana.terr.owner, mid=(N-1)/2, sky=[], n=30; BLOOM.list=[]; BLOOM.dust=[];
+      for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(isActive(r,c)&&own[r][c]!==E&&g[r][c]===E&&!settlementCleared.has(r+','+c)) sky.push([Math.atan2(r-mid,c-mid),Math.hypot(r-mid,c-mid)/mid,own[r][c]]);
+      const full=activeCount*.075; // その方角いっぱいに空があるときの目安
+      const spill=an=>{ const v={1:0,2:0}; for(const [a,r,o] of sky){ const q=Math.abs(Math.atan2(Math.sin(a-an),Math.cos(a-an))); v[o]+=Math.exp(-((q/.42)**2))*Math.min(1,.25+r); } const col=v[1]>=v[2]?A:B; return {col,k:Math.min(1,v[col]/full)}; };
+      for(let i=0;i<n;i++){ const an=i/n*6.283+(Math.random()-.5)*.12, {col,k}=spill(an); if(k<.05) continue; BLOOM.list.push({an,col,k,far:.80+(.25+Math.random()*.75)*k,size:(.50+.72*k)*(.88+Math.random()*.36),t:Math.random()*800,sp:(Math.random()-.5)*.00003,rot:Math.random()*6.283}); }
+      if(wide>1.25) for(let i=0;i<n;i++){ const an=(i+.5)/n*6.283, {col,k}=spill(an); if(k<.05) continue; BLOOM.list.push({an,col,k:k*.9,far:.56+Math.random()*.16,size:(.40+.42*k)*(.9+Math.random()*.3),t:Math.random()*400,sp:(Math.random()-.5)*.00003,rot:Math.random()*6.283}); } // 横長の画面では、盤との間も埋める
+      for(let i=0;i<260;i++){ const an=Math.random()*6.283, {col,k}=spill(an); if(Math.random()>.10+.90*k) continue; const r=.75+(.35+1.25*k)*Math.sqrt(Math.random()); BLOOM.dust.push({an,r,rgb:dustRGB(k<.05?E:col),t:r*900+Math.random()*1500,s:Math.random(),k:Math.random()*40}); }
     }
     const x=cv.getContext('2d'), t=now-LK.overAt; x.setTransform(d,0,0,d,0,0); x.clearRect(0,0,w,h); x.globalCompositeOperation='lighter';
     const at=(an,r)=>[cx+Math.cos(an)*r*half*.92*wide,cy+Math.sin(an)*r*half*1.12];
     for(const q of BLOOM.list){ const u=calm?1:sstep(0,1,(t-q.t)/2600); if(u<=0) continue; const breathe=calm?1:1+.05*Math.sin(now*.0006+q.rot*3), [X,Y]=at(q.an+(calm?0:t*q.sp),.55+(q.far-.55)*u), Z=half*1.35*(.5+.5*wide)*q.size*(.45+.55*u)*breathe;
-      x.globalAlpha=.54*u; x.save(); x.translate(X,Y); x.rotate(q.rot+(calm?0:t*q.sp*2)); x.drawImage(cloudSprite(sideKey(q.col)),-Z/2,-Z/2,Z,Z); x.restore(); }
+      x.globalAlpha=(.24+.34*q.k)*u; x.save(); x.translate(X,Y); x.rotate(q.rot+(calm?0:t*q.sp*2)); x.drawImage(cloudSprite(sideKey(q.col)),-Z/2,-Z/2,Z,Z); x.restore(); }
     for(const q of BLOOM.dust){ const u=calm?1:sstep(0,1,(t-q.t)/900); if(u<=0) continue; const [X,Y]=at(q.an,q.r*(.86+.14*u)), R=1.8+q.s*q.s*4.2, tw=calm?.7:.35+.65*Math.pow(.5+.5*Math.sin(now*(.0009+q.s*.0014)+q.k),1.5); x.globalAlpha=u*tw*(.5+.45*q.s); x.drawImage(speck(q.rgb),X-R,Y-R,R*2,R*2); }
     x.globalAlpha=1; x.globalCompositeOperation='source-over';
   }
@@ -2491,7 +2495,7 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
     for(let r=0;r<N;r++)for(let c=0;c<N-1;c++)if(r<N-1){const col=g[r][c];if(col!==E&&same(r+1,c,col)&&same(r,c+1,col)&&same(r+1,c+1,col))seg(col===A?f.tdA:f.tdB,col===A?f.tfA:f.tfB,[r+.5,c+.42],[r+.5,c+.58],1,.92,.36);}
     // 空：マスの和をなめらかに広げて、縁を霧にする
     const mist=new Map((ana.terr.held||[]).map(q=>[q.r+','+q.c,q.by]));
-    const cellAt=(r,c,col)=>isActive(r,c)&&((own[r][c]===col&&g[r][c]===E)||mist.get(r+','+c)===col)?1:0;
+    const cellAt=(r,c,col)=>isActive(r,c)&&((own[r][c]===col&&g[r][c]===E)||mist.get(r+','+c)===col)&&!settlementCleared.has(r+','+c)?1:0;
     for(const [col,T] of [[A,f.tsA],[B,f.tsB]]){
       const cells=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(cellAt(r,c,col))cells.push([r,c,1,.46]);
       const edge=new Map(); for(const [r,c] of cells)for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(same(r+a,c+b,col)&&!mist.has((r+a)+','+(c+b))){ const k=(r+a)*50+c+b, near=a&&b?.52:.80; edge.set(k,Math.max(edge.get(k)||0,near)); }
@@ -2553,8 +2557,8 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
       for(let r=-1;r<=N;r++)for(let c=-1;c<=N;c++)for(let i=0;i<per;i++){ const a=rnd(r*7.3+i*3.1,c*5.9+i),b=rnd(r*2.7+i*8.7,c*9.1+i*2); const vs=sway(r,c); if(Math.hypot(a-.5-vs[0],b-.5-vs[1])<.27) continue; DUST.list.push({r,c,x:c+a,y:r+b,o:(i+rnd(r+i,c))/per,z:rnd(i*4.4+r,c*3.3),k:rnd(i+r*11,c*13+i*5),a:0}); } }
     const own=analysisCache.ana.terr.owner, held=new Map((analysisCache.ana.terr.held||[]).map(q=>[q.r+','+q.c,q.by])), most=N<=9?.62:.8;
     for(const q of DUST.list){
-      const inb=isActive(q.r,q.c); let o=inb?(own[q.r][q.c]||held.get(q.r+','+q.c)||E):E, want=o!==E&&now>=(LK.f.at[((q.r+.5+LK.m)*LK.px|0)*LK.G+((q.c+.5+LK.m)*LK.px|0)]||0)?most:.022;
-      if(resultMode&&LK.over&&resultWinner!==E){ if(o===E){ o=resultWinner; want=inb?.34:.16; } else want=o===resultWinner?1:.4; }
+      const inb=isActive(q.r,q.c); let o=inb&&!settlementCleared.has(q.r+','+q.c)?(own[q.r][q.c]||held.get(q.r+','+q.c)||E):E, want=o!==E&&now>=(LK.f.at[((q.r+.5+LK.m)*LK.px|0)*LK.G+((q.c+.5+LK.m)*LK.px|0)]||0)?most:.022;
+      if(resultMode&&LK.over) want=o===E?(inb?.12:.05):1;
       const on=q.o<want?1:0; q.a+=(on-q.a)*(1-Math.exp(-dt/(on?1500+q.z*2200:900))); if(on) q.w=o; if(q.a<.02) continue;
       const w=q.w||E, rgb=q.k<(w===E?.12:.50)?partRGB(w):q.k<.70?'226,238,255':q.k<.86?'150,205,255':'255,228,160';
       const tw=calm?.7:.42+.58*Math.pow(.5+.5*Math.sin(now*(.0007+q.z*.0013)+q.k*40),1.6), R=Math.max(2.1,s*(.040+.062*q.z*q.z));
@@ -2641,7 +2645,8 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
     drawPoints(x,now,s,sf);
     drawDust(x,now,dt,s);
     // 終局で還ってきた星：相手の空の中に、同じ光のまま灯る
-    for(const [k,b] of LK.back){ const [r,c]=k.split(',').map(Number),[X,Y]=at(r,c),u=Math.min(1,(now-b.t)/900),Z=s*2.0*(.6+.4*sstep(0,1,u)+.25*Math.sin(u*Math.PI)); x.globalCompositeOperation='source-over'; x.globalCompositeOperation='lighter'; x.globalAlpha=(LK.over?.62:.95)*sstep(0,1,u); x.drawImage(starSprite(sideKey(b.col),(r*3+c)%6),X-Z/2,Y-Z/2,Z,Z); } x.globalAlpha=1;
+    for(const [k,b] of LK.back){ const [r,c]=k.split(',').map(Number),[X,Y]=at(r,c),u=Math.min(1,(now-b.t)/900),rest=sstep(700,2300,now-b.t),Z=s*2.0*(.6+.4*sstep(0,1,u)+.25*Math.sin(u*Math.PI))*(1-.42*rest); x.globalCompositeOperation='lighter'; x.globalCompositeOperation='source-over'; x.globalCompositeOperation='lighter'; x.globalAlpha=(LK.over?.80:.95)*sstep(0,1,u)*(1-.52*rest); // 着いた瞬間だけ灯り、そのあと小さく静まる
+      x.drawImage(starSprite(sideKey(b.col),(r*3+c)%6),X-Z/2,Y-Z/2,Z,Z); } x.globalAlpha=1;
     for(const q of LK.info){ // 星
       if(g[q.r]?.[q.c]!==q.col)continue;const dk=q.r+','+q.c+q.col,was=LK.dn.get(dk)??Math.min(q.d,.0);q.v=q.d>=1?1:was+(q.d-was)*k2;LK.dn.set(dk,q.v>=1?.68:q.v);const [X,Y]=at(q.r,q.c),e=rnd(q.r+3,q.c+7),ph=e*6.28,z=now*.001;
       const calmly=calm?0:.62*Math.sin(z*(.55+e*.5)+ph)+.38*Math.sin(z*(1.25+e*.7)+ph*2.7); let al=.87+.13*calmly,sz=2.45*(.92+.16*e)*(1+.045*calmly); // 元気な星は、ゆったりと、星ごとに別々の間合いでまたたく
