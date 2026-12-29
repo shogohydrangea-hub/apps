@@ -123,7 +123,7 @@ function sound(i,foot=0){
  }
  if(!fx[i])return;
  const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=fx[i];src.playbackRate.value=i===0?1:.96+Math.random()*.08;gain.gain.value=i===3?1.45:i===2?1:i===0?.95:.57;gain.connect(ac.destination);
- if(i!==0){if(i===4)game.partySound=src;src.connect(gain);src.start();return}
+ if(i!==0){if(i===4)game.partySound=src;if(i===2)game.teaSound=src;src.connect(gain);src.start();return}
  const low=ac.createBiquadFilter(),click=ac.createBiquadFilter();
  low.type='highpass';low.frequency.value=320;
  click.type='peaking';click.frequency.value=2450;click.Q.value=1.15;click.gain.value=5;
@@ -154,7 +154,7 @@ function arrive(p){
  game.partyAt=event.time+delay;game.quiet=event.quiet;
  setTimeout(()=>{if(game===event.g&&$('setup').hidden)sound(4)},event.quiet?500:delay+2450)
  }
- clearTimeout(cpuTimer);setTimeout(()=>{if(arrival===event)sound(2)},delay+380);
+ clearTimeout(cpuTimer);setTimeout(()=>{if(arrival===event&&event.g.winner===null)sound(2)},delay+380);
  setTimeout(()=>{if(arrival!==event||game!==event.g)return;arrival=null;update();if(game.winner!==null)showResult();else scheduleCPU()},event.quiet?1500:delay+(game.winner!==null?920:2730))
 }
 function teaTable(c,p,k,time,festive){
@@ -189,21 +189,49 @@ function teaTable(c,p,k,time,festive){
  }
  c.restore()
 }
-function visitors(c,p,elapsed){
+function teaSeats(p){
  const {sc,nx,ny}=sideGeometry(game.board,p.goal),d=game.board.allCells[p.pos];
- const offset=(sc.x-d.x)*nx+(sc.y-d.y)*ny+.59;
- const colors=['#f9f1ce','#39beb7','#62334a','#747989'];
+ const offset=(sc.x-d.x)*nx+(sc.y-d.y)*ny+(game.board.shape==='square'?.55:.66);
+ const center={x:d.x+nx*offset,y:d.y+ny*offset},seats=[],{w,h}=layout.bounds;
+ const room=(x,y)=>Math.abs(x)<w/2-.45&&Math.abs(y)<h/2-.46;
+ for(const [a,b] of [[0,.86],[-.91,.15],[.91,.15],[-1.72,.04],[1.72,.04],[-.76,.84],[.76,.84],[-.87,-.46],[.87,-.46],[-1.68,-.58],[1.68,-.58],[-2.49,.14],[2.49,.14],[-3.26,.14],[3.26,.14],[-4,.14],[4,.14]]){
+  if(seats.length===5)break;
+  const x=center.x+nx*b-ny*a,y=center.y+ny*b+nx*a;
+  if(!room(x,y)||seats.some(v=>Math.hypot(x-v.x,y-v.y)<.67))continue;
+  const length=Math.min(Math.abs(nx)>.001?(w/2+.53-Math.sign(nx)*x)/Math.abs(nx):Infinity,Math.abs(ny)>.001?(h/2+.53-Math.sign(ny)*y)/Math.abs(ny):Infinity);
+  seats.push({x,y,length})
+ }
+ return {center,seats,nx,ny}
+}
+function visitors(c,p,elapsed){
+ const {center,seats,nx,ny}=teaSeats(p);
+ const colors=['#618668','#39beb7','#62334a','#747989'];
  const speed=(game.board.shape==='hex'?Math.sqrt(3)/3:1)/1.215;
- colors.forEach((color,i)=>{
-  const sign=i%2?1:-1,a=sign*(i<2?.89:1.73),b=i<2?.19:-.06;
-  const fit=(v,w)=>Math.max(-w/2+.46,Math.min(w/2-.46,v));
-  const ax=d.x+nx*(offset+b),ay=d.y+ny*(offset+b);
-  const x=fit(ax-ny*a,layout.bounds.w),y=fit(ay+nx*a,layout.bounds.h);
-  const length=Math.min(Math.abs(nx)>.001?(layout.bounds.w/2+.52-Math.sign(nx)*x)/Math.abs(nx):Infinity,Math.abs(ny)>.001?(layout.bounds.h/2+.52-Math.sign(ny)*y)/Math.abs(ny):Infinity);
-  const time=Math.max(0,elapsed-.18-i*.48),left=Math.max(0,length-time*speed);
+ if(!game.entrance)game.entrance=seats.map(v=>v.length/speed);
+ seats.forEach(({x,y,length},i)=>{
+  const time=Math.max(0,elapsed-i*.42),duration=game.entrance[i]||length/speed;
+  const left=length*Math.max(0,1-time/duration),t=time-duration;
   if(left>0)requestDraw();
-  c.save();c.translate(x+nx*left,y+ny*left);c.rotate(left>0?.045*Math.sin(time*Math.PI/.405):0);
-  drawPawn(c,{id:10+i,color,symbol:'',gait:left>0?Math.sin(time*Math.PI/.405):0},false,{x:0,y:0});c.restore()
+  c.save();c.translate(x+nx*left,y+ny*left);
+  if(i===0){
+   const bow=t>0&&t<.9?Math.sin(t*Math.PI/.9):0;
+   const pour=Math.min(1,Math.max(0,(t-.9)*3),Math.max(0,(3.7-t)*3));
+   const back=Math.min(1,Math.max(0,(t-3.7)*2));
+   if(t<4.3)requestDraw();
+   if(t>=.9&&!game.served){game.served=true;if((game.quiet||t<2)&&$('setup').hidden)sound(2)}
+   const dx=center.x-x,dy=center.y-y,n=Math.hypot(dx,dy);
+   const lean=.17*pour+.08*bow-.09*back;
+   c.translate(dx/n*lean,dy/n*lean);
+   ellipse(c,.055,.27,.3,.115,'#25170755');
+   const step=left>0?Math.sin(time*Math.PI/.405):0;
+   c.translate(0,.35-.023*Math.abs(step));c.scale(dx<0?-1:1,1-.14*bow-.06*pour);
+   c.rotate(.036*step+.075*pour);
+   sprite(c,'butler',.095,-.36,.77,.77)
+  }else{
+   c.rotate(left>0?.045*Math.sin(time*Math.PI/.405):0);
+   drawPawn(c,{id:9+i,color:colors[i-1],symbol:'',gait:left>0?Math.sin(time*Math.PI/.405):0},false,{x:0,y:0})
+  }
+  c.restore()
  })
 }
 function reveal(c){
@@ -233,7 +261,7 @@ function playGarden(){if(ac){if(!audible||document.hidden)ac.suspend();else ac.r
 for(const b of document.querySelectorAll('.sound'))b.onclick=()=>{audible=!audible;if(audible)prime();try{localStorage.hortusSound=audible?'on':'off'}catch{}audioUI();playGarden()};
 document.addEventListener('click',e=>{if(!started&&!e.target.closest('.sound'))playGarden()});
 document.addEventListener('visibilitychange',()=>{if(started)playGarden()});audioUI();
-const COLORS=['#c95758','#3b83b6','#c49b25','#3d8f67','#8c64b3','#d28542'],TEAMCOLORS=['#c95758','#3b83a8','#c49b25'],SYMBOLS=['●','◆','✚','▲','✿','■'];
+const COLORS=['#c95758','#3b83b6','#c49b25','#fff6df','#8c64b3','#d28542'],TEAMCOLORS=['#c95758','#3b83a8','#c49b25'],SYMBOLS=['●','◆','✚','▲','✿','■'];
 const config={n:2,shape:'square',preferred:'square',pruning:false,map:'open',size:'normal',walls:'normal',teams:'solo',seats:['human','normal','normal','normal','normal','normal']};
 const descriptions={open:'余白のある、自由な庭園。',pond:'中央の池を回り込む庭園。',beds:'点在する花壇の間を抜ける庭園。',terrace:'角を庭木で覆った、変形庭園。'};
 const SQ=[7,9,11],HX=[3,4,5],SZ={small:0,normal:1,large:2};
@@ -423,7 +451,7 @@ function chooseCPU(g){
 function scheduleCPU(){if(arrival)return;clearTimeout(cpuTimer);if(stroll?.g===game){const left=stroll.duration-(performance.now()-stroll.time);if(left>0){cpuTimer=setTimeout(scheduleCPU,left+5);return}}if(!game||game.winner!==null||!$('setup').hidden||!$('rules').hidden||!$('result').hidden)return;const p=actor();if(p.type==='human'){if(!p.finished&&walkOptions(game,p).length===0&&!p.wall&&!(p.prunes>0&&[...game.hedges.values()].includes(p.id))){cpuTimer=setTimeout(()=>applyAction({kind:'pass'},true),700)}return}cpuTimer=setTimeout(()=>{if(game?.winner===null&&actor().type!=='human'){let a=chooseCPU(game);if(!applyAction(a,true)){const p=actor(),m=walkOptions(game,p);if(m.length)applyAction({kind:'move',to:m[0]},true);else applyAction({kind:'pass'},true)}}},game.last?.kind==='move'?150:game.last?.kind==='plant'?950:p.type==='strong'?460:360)}
 function showToast(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',1900)}
 const cv=$('board'),ctx=cv.getContext('2d',{alpha:false});
-const textures=Object.fromEntries(['gazebo','teatime','parasol','lime','rosier','rose','grass','stone','tree','paving','roof','water','leaves','white-bloom','periwinkle','cream-bloom','planter'].map(k=>[k,new Image()]));
+const textures=Object.fromEntries(['butler','gazebo','teatime','parasol','lime','rosier','rose','grass','stone','tree','paving','roof','water','leaves','white-bloom','periwinkle','cream-bloom','planter'].map(k=>[k,new Image()]));
 for(const [name,img] of Object.entries(textures)){img.onload=()=>{silks.clear();baseDirty=true;foliageCache.clear();if(['parasol','rose','leaves','rosier','white-bloom'].includes(name))paintTools();requestDraw()};img.src='assets/'+name+'.webp'+(name==='rose'?'?v=4':'')}
 function ready(k){return textures[k]?.complete&&textures[k].naturalWidth>0}
 function sprite(c,k,x,y,w,h,angle=0){if(!ready(k))return false;c.save();c.translate(x,y);c.rotate(angle);c.drawImage(textures[k],-w/2,-h/2,w,h);c.restore();return true}
@@ -677,7 +705,7 @@ function drawGoal(c,p){
   teaTable(c,p,1,2,game.winner!==null);
   return;
  }
- ellipse(c,outer.x,outer.y,.33,.27,'#9ea68470');ellipse(c,outer.x,outer.y,.275,.217,'#e8e0c4');ellipse(c,outer.x,outer.y,.208,.168,p.color);ellipse(c,outer.x,outer.y,.165,.13,'#faf1db');c.fillStyle=p.color;c.font='bold .20px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(p.symbol,outer.x,outer.y+.005)
+ ellipse(c,outer.x,outer.y,.33,.27,'#9ea68470');ellipse(c,outer.x,outer.y,.275,.217,'#e8e0c4');ellipse(c,outer.x,outer.y,.208,.168,p.color);ellipse(c,outer.x,outer.y,.165,.13,'#faf1db');c.fillStyle=p.id===3?'#725834':p.color;c.font='bold .20px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(p.symbol,outer.x,outer.y+.005)
 }
 const silks=new Map();
 function canopy(p){
@@ -689,10 +717,20 @@ function canopy(p){
   for(let i=0;i<v.length;i+=4){
    if(v[i]>v[i+1]*1.55&&v[i+2]>v[i+1]*.83){
     const l=v[i]/176,w=v[i+1]*.55;
+    if(p.id===3){const value=Math.min(255,52+v[i]*.99+v[i+1]*.26);v[i]=value;v[i+1]=value*.974;v[i+2]=value*.896;continue}
     v[i]=(col>>16)*l+w;v[i+1]=(col>>8&255)*l+w;v[i+2]=(col&255)*l+w
    }
   }
-  g.putImageData(img,0,0);silks.set(key,m);return m
+  g.putImageData(img,0,0);
+  if(p.id===3){
+   g.save();g.globalCompositeOperation='source-atop';
+   for(let j=0;j<16;j++){
+    const a=j*Math.PI/8;g.strokeStyle='#ae843a9c';g.lineWidth=1.6;g.beginPath();g.moveTo(112,112);g.lineTo(112+99*Math.cos(a),112+99*Math.sin(a));g.stroke();
+   }
+   for(let j=0;j<64;j++){const a=j*Math.PI/32;g.strokeStyle='#fffdf3';g.lineWidth=2;g.beginPath();g.arc(112+96*Math.cos(a),112+96*Math.sin(a),4.7,0,Math.PI*2);g.stroke()}
+   g.restore()
+  }
+  silks.set(key,m);return m
  }
  const c=m.getContext('2d'),im=c.createImageData(224,224),z=parseInt(p.color.slice(1),16),dye=[z>>16,z>>8&255,z&255];
  // Shade a domed cloth with tension folds between the ribs.
@@ -935,10 +973,10 @@ function update(){
  if(!game)return;const p=walking()?game.players[stroll.id]:actor(),human=!walking()&&p.type==='human'&&game.winner===null,canPrune=p.prunes>0&&[...game.hedges.values()].includes(p.id),team=game.cfg.teams!=='solo';
  $('players').style.setProperty('--cols',game.players.length===2?'2':game.players.length===3?'3':game.players.length===4?'2':'3');
  $('players').classList.toggle('dense',game.players.length>=4);
- $('players').innerHTML=game.players.map(q=>`<div class="player ${team?'team':''} ${q.id===p.id&&game.winner===null?'active':''} ${q.finished?'finished':''}" style="--pc:${q.color};--team:${TEAMCOLORS[q.team]||q.color}"><canvas class="parasol" id="silk${q.id}" width="100" height="100"></canvas><div><b>${q.type==='human'?'P':'CPU'}${q.id+1}</b><small>${q.finished?'到着済み':team?'組 '+(q.team+1):q.type==='human'?'人間':{easy:'弱',normal:'中',strong:'強'}[q.type]}</small></div><span class="count" aria-label="残り${q.wall}苗"><canvas class="sprig" id="bud${q.id}" width="80" height="80"></canvas>${q.wall}</span></div>`).join('');
+ $('players').innerHTML=game.players.map(q=>`<div class="player ${team?'team':''} ${q.id===p.id&&game.winner===null?'active':''} ${q.finished?'finished':''}" style="--pc:${q.id===3?'#ae8849':q.color};--team:${TEAMCOLORS[q.team]||q.color}"><canvas class="parasol" id="silk${q.id}" width="100" height="100"></canvas><div><b>${q.type==='human'?'P':'CPU'}${q.id+1}</b><small>${q.finished?'到着済み':team?'組 '+(q.team+1):q.type==='human'?'人間':{easy:'弱',normal:'中',strong:'強'}[q.type]}</small></div><span class="count" aria-label="残り${q.wall}苗"><canvas class="sprig" id="bud${q.id}" width="80" height="80"></canvas>${q.wall}</span></div>`).join('');
  paintTools();
  $('turnLabel').textContent=game.winner===-1?'引き分け':game.winner!==null?'庭園が完成':(p.type==='human'?'P':'CPU')+(p.id+1)+' の手番';
- $('turnLabel').style.color=game.winner===null?p.color:'#32664a';$('turnInfo').textContent=game.winner!==null?game.steps+' 手':p.type!=='human'?'庭園を考えています…':p.finished?'仲間を援護しよう':game.round+' 巡目'+(game.cfg.pruning?' · 剪定 '+p.prunes:'');
+ $('turnLabel').style.color=game.winner===null?(p.id===3?'#795d30':p.color):'#32664a';$('turnInfo').textContent=game.winner!==null?game.steps+' 手':p.type!=='human'?'庭園を考えています…':p.finished?'仲間を援護しよう':game.round+' 巡目'+(game.cfg.pruning?' · 剪定 '+p.prunes:'');
  renderPad();$('hedgeMode').disabled=!human||(!p.wall&&!canPrune);$('hedgeMode').classList.toggle('here',mode==='hedge');
  $('actions').hidden=selected!==null;$('confirm').hidden=selected===null;$('commit').textContent=selected!==null&&game.hedges.has(selected)?'生垣を剪定する':'ここに植える';$('commit').disabled=!human||selected===null;$('undo').disabled=!history.length||game.winner!==null||game.players.every(x=>x.type!=='human');
  $('pass').hidden=!human||(!p.finished&&walkOptions(game,p).length>0);$('pathToggle').textContent=showPath?'道筋を隠す':'道筋を表示';$('hint').textContent=game.winner!==null?'完成した庭園':!human?'CPUの手番':selected!==null?'同じ境目をもう一度タップで確定':mode==='move'?'石畳か方位磁針で移動':'交点の少し横か上下をタップして2辺を選択';if(walking()){$('turnInfo').textContent='散策中';$('hint').textContent=stroll.via?'すれ違っています':'散策中'}if(arrival){$('hint').textContent='庭園に到着！';$('turnLabel').textContent='お茶会が始まります';$('turnInfo').textContent='';}for(const id of ['menu','help','pass','undo','hedgeMode']){if(arrival)$(id).disabled=true;else if(['menu','help','pass'].includes(id))$(id).disabled=false}requestDraw()
@@ -955,7 +993,7 @@ function syncSetup(){
  for(const s of $('seatSetup').querySelectorAll('select')){s.value=config.seats[Number(s.dataset.seat)];s.onchange=()=>config.seats[Number(s.dataset.seat)]=s.value}
 }
 for(const [id,key] of [['nSeg','n'],['shapeSeg','shape'],['mapSeg','map'],['sizeSeg','size'],['wallSeg','walls'],['teamSeg','teams']])$(id).onclick=e=>{const btn=e.target.closest('button[data-v]');if(!btn||btn.disabled)return;config[key]=key==='n'?Number(btn.dataset.v):btn.dataset.v;if(key==='shape')config.preferred=config.shape;config.shape=[3,6].includes(config.n)?'hex':config.preferred;syncSetup()};
-function startGame(c=config){game?.partySound?.stop();endFlowers();arrival=null;stroll=null;
+function startGame(c=config){game?.partySound?.stop();game?.teaSound?.stop();endFlowers();arrival=null;stroll=null;
  clearTimeout(cpuTimer);if(!c.seats.slice(0,c.n).includes('human')){showToast('人間のプレイヤーを1人以上選んでね');return}
  game=createGame(c);if(game.players.some(p=>p.pos===undefined||!Number.isFinite(shortest(game,p)))){showToast('この盤面では道がつながりません。別の庭園を選んでね。');game=null;return}
  gesture=null;dragTo=null;history=[];mode='move';selected=null;showPath=false;baseDirty=true;$('setup').hidden=true;$('result').hidden=true;document.body.classList.remove('gallery');$('closeSetup').hidden=false;update();scheduleCPU();
@@ -974,7 +1012,7 @@ $('closeSetup').onclick=()=>{$('setup').hidden=true;scheduleCPU()};
 $('help').onclick=$('setupHelp').onclick=()=>{cancelGesture();clearTimeout(cpuTimer);$('rules').hidden=false};
 $('closeRules').onclick=()=>{$('rules').hidden=true;scheduleCPU()};
 $('again').onclick=()=>startGame(game.cfg);
-$('newGame').onclick=()=>{game?.partySound?.stop();endFlowers();$('result').hidden=true;$('setup').hidden=false;syncSetup()};
+$('newGame').onclick=()=>{game?.partySound?.stop();game?.teaSound?.stop();endFlowers();$('result').hidden=true;$('setup').hidden=false;syncSetup()};
 $('viewGarden').onclick=()=>{$('garland').hidden=true;$('result').hidden=true;document.body.classList.add('gallery');baseDirty=true;requestDraw()};
 $('galleryExit').onclick=()=>{$('garland').hidden=false;document.body.classList.remove('gallery');$('result').hidden=false;baseDirty=true;requestDraw()};
 syncSetup();
