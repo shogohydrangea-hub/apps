@@ -427,6 +427,8 @@ body{background:#03070c}
 /* 終局：空が盤の外へあふれる */
 #bloomCv{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;mix-blend-mode:screen}
 .resultOverlay{background:radial-gradient(circle at 50% 46%,rgba(3,10,16,.20),rgba(0,0,0,.16) 70%)}.resultCenter h1,.resultCenter p,.skyReview{text-shadow:0 1px 14px rgba(2,8,14,.9),0 0 34px rgba(2,8,14,.7)}
+/* NEW FIELDは、知らせや結果が出ている間も1回で押せる。VOYAGEとガイドの結果では、記録が飛ばないようCONTINUEだけにする */
+.actions{z-index:19}body.resultOpen .actions{z-index:41}body.resultFixed .actions{visibility:hidden}
 /* 画面いっぱいの夜空 */
 html{background:#03070c}body{background:none}.amb{position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 #neb{display:none}.app{overflow:visible}
@@ -2254,7 +2256,7 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
           LK.over=true; LK.overAt=performance.now(); BLOOM.list=null;
           if(soundChk.checked) resultSound(winA);
           if(!isDraw) resultOverlay.classList.add(winA?'winA':'winB');
-          setTimeout(()=>{ if(token===roundId){ resultOverlay.classList.add('show'); resultOverlay.setAttribute('aria-hidden','false'); } },900);
+          setTimeout(()=>{ if(token===roundId){ resultOverlay.classList.add('show'); document.body.classList.add('resultOpen'); document.body.classList.toggle('resultFixed',playMode!=='free'); resultOverlay.setAttribute('aria-hidden','false'); } },900);
         }
       }
     });
@@ -2688,7 +2690,7 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
   }
 
   function hideResult(){
-    resultOverlay.classList.remove('show','winA','winB');
+    resultOverlay.classList.remove('show','winA','winB'); document.body.classList.remove('resultOpen','resultFixed');
     resultOverlay.setAttribute('aria-hidden','true');
   }
   function reset(){
