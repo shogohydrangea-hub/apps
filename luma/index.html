@@ -151,7 +151,7 @@ body{
 
 .finishPanel{margin-top:9px;width:140px;text-align:center}
 .finishPanel button{width:100%;border:1px solid rgba(190,231,247,.34);background:rgba(12,28,39,.9);color:#eaf8ff;border-radius:13px;padding:10px 6px;font-size:12px;font-weight:800;letter-spacing:.03em;box-shadow:inset 0 0 14px rgba(255,255,255,.025);transition:.35s ease}
-.finishPanel small{display:block;margin-top:5px;color:#94adba;font-size:8px;line-height:1.3;letter-spacing:.01em}
+.finishPanel small[hidden]{display:none!important}.finishPanel small{display:block;margin-top:5px;color:#94adba;font-size:8px;line-height:1.3;letter-spacing:.01em}
 .finishPanel.ready button{background:linear-gradient(180deg,#2f708f,#183e53);border-color:#c9f7ff;color:white;box-shadow:0 0 0 1px rgba(214,252,255,.34),0 0 24px rgba(112,220,255,.58);animation:finishPulse 1.1s ease-in-out infinite}
 .finishPanel.ready small{color:#c8eaf5}
 .noticeShield{position:fixed;inset:0;z-index:17;display:none;background:rgba(0,0,0,.08);touch-action:manipulation}.noticeShield.show{display:block}
@@ -423,6 +423,45 @@ body{background:#03070c}
 .boardWrap .meteorLayer,.boardWrap .sideSparkles{clip-path:none!important;overflow:visible}
 .boardWrap:not(.classic) .hint{border:0;background:radial-gradient(circle,rgba(190,255,236,.75),rgba(120,240,210,.22) 40%,transparent 70%);animation:hintGlow 1.7s ease-in-out both}
 @keyframes hintGlow{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.7)}45%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}}
+
+/* 終局：空が盤の外へあふれる */
+#bloomCv{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;mix-blend-mode:screen}
+.resultOverlay{background:radial-gradient(circle at 50% 46%,rgba(3,10,16,.20),rgba(0,0,0,.16) 70%)}.resultCenter h1,.resultCenter p,.skyReview{text-shadow:0 1px 14px rgba(2,8,14,.9),0 0 34px rgba(2,8,14,.7)}
+/* 上の表示 */
+.returnPhase{top:auto;bottom:-46px;background:none;backdrop-filter:none;padding:0;transform:translate(-50%,6px)}.returnPhase.show{transform:translate(-50%,0)}.returnPhase b{font-weight:600}.returnPhase span{font-size:11px}
+.orb .glow,.neutralHaze{display:none}
+.balance{min-height:124px}
+#topCv{position:absolute;left:-16px;right:-16px;top:-84px;width:calc(100% + 32px);height:calc(100% + 250px);pointer-events:none;z-index:0}
+.orbWrap,.midZone{z-index:1}
+.orbText .skyN{display:flex;justify-content:center;align-items:baseline;gap:5px;opacity:1}
+.orbText .skyN small{font-size:12px;font-weight:600;color:#a9c3d1;letter-spacing:0}
+.orbText .skyN span{display:inline-block;min-width:1ch;font-variant-numeric:tabular-nums;opacity:1;color:#fff}
+.gear{background:rgba(120,170,200,.10);border-radius:50%;color:#d5e6ef}
+.midZone{width:158px}.stability,.finishPanel{width:158px;margin-top:0}
+.finishPanel button#stabilize{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;min-height:44px;padding:8px 0;border:0;border-radius:999px;background:radial-gradient(closest-side,rgba(130,175,220,.15),rgba(110,155,205,.06) 60%,transparent);color:#b9ccd9;font-size:13px;font-weight:600;letter-spacing:.04em;box-shadow:none;animation:none;transition:color 1.6s ease,text-shadow 1.6s ease}
+.lamp{--st:0;flex:none;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,#fff 0,#fff 11%,rgba(196,224,255,.75) 24%,rgba(150,195,255,.26) 46%,transparent 70%);opacity:calc(.25 + var(--st)*.6);transform:scale(calc(.6 + var(--st)*.45));transition:opacity 1.6s ease,transform 1.6s ease}
+.finishPanel small#stabilityText{margin-top:3px;font-size:11px;color:#8fa9b8;letter-spacing:.02em;transition:color 1.6s ease}
+.finishPanel button#stabilize{position:relative}
+.finishPanel button#stabilize::before{content:"";position:absolute;inset:-16px -22px;z-index:-1;opacity:0;transition:opacity 1.8s ease;background:radial-gradient(closest-side,rgba(160,200,255,.34),rgba(165,185,255,.15) 48%,transparent)}
+.finishPanel.ready button#stabilize{background:radial-gradient(closest-side,rgba(170,205,245,.18),rgba(140,175,230,.07) 60%,transparent);color:#fff;text-shadow:0 0 14px rgba(180,215,255,.75);box-shadow:none;border:0;animation:none}
+.finishPanel.ready button#stabilize::before{opacity:1;animation:readyBreath 4.2s ease-in-out infinite}
+.finishPanel.ready .lamp{opacity:1;transform:scale(1.25)}
+.finishPanel.ready small#stabilityText{color:#cfe2f2}.finishPanel small#finishHelp{margin-top:1px;font-size:12px;color:#eaf4ff;letter-spacing:.03em}
+@keyframes readyBreath{50%{opacity:.55}}
+.bankRow{position:relative;z-index:3;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;min-height:36px;margin-top:-2px}
+.bankCell{display:flex;flex-direction:column;align-items:center;gap:1px;opacity:0;transition:opacity .6s ease}.bankCell.has{opacity:1}
+.bankCell small{font-size:10px;color:#93adbb;line-height:1.3}
+.captureBank{height:18px;margin:0;gap:0;opacity:1;justify-content:center}
+.captureBank i,i.flying{width:16px;height:16px;border-radius:50%;box-shadow:none;background:radial-gradient(circle,#fff 0,#fff 13%,currentColor 27%,color-mix(in srgb,currentColor 28%,transparent) 46%,transparent 70%)}
+.captureBank i{margin:0 -3px;animation:bankIn .5s ease-out}
+@keyframes bankIn{0%{opacity:0;transform:scale(.3)}60%{transform:scale(1.35)}}
+i.a{color:var(--a)}i.b{color:var(--b)}
+.captureBank i.soon{background:radial-gradient(circle,currentColor 0,color-mix(in srgb,currentColor 55%,transparent) 24%,color-mix(in srgb,currentColor 16%,transparent) 48%,transparent 70%);opacity:.72}
+.captureBank i.soon{transition:opacity .3s ease,transform .3s ease}.captureBank i.soon.on{opacity:1;transform:scale(1.35);background:radial-gradient(circle,#fff 0,#fff 13%,currentColor 27%,color-mix(in srgb,currentColor 28%,transparent) 46%,transparent 70%)}
+.captureBank .more{font-size:11px;color:#cfe1ec;margin-left:4px}
+i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
+.passNotice{border-color:transparent;border-radius:26px;background:rgba(9,20,32,.9);box-shadow:0 18px 60px #000c,0 0 50px rgba(150,205,240,.10)}
+@media (max-height:720px){.balance{min-height:112px}.bankRow{min-height:32px}}
 </style>
 </head>
 <body>
@@ -456,7 +495,7 @@ body{background:#03070c}
       <div><b>02　つなぐ</b><span>近くのVEGAの星は光をつなぎ、ひとつのまとまりになる。</span></div>
       <div><b>03　逃げ道</b><span>星のまわりに残る空きが、その星の逃げ道。</span></div>
       <div><b>04　迷子星</b><span>NOVAの星の逃げ道をなくしたら、迷子星としてつかまえよう。</span></div>
-      <div><b>05　自分の空</b><span>自分の光で包んだ場所が、自分の空になる。上の割合は、いま出来ているふたりの空の広さ。</span></div>
+      <div><b>05　自分の空</b><span>自分の光で包んだ場所が、自分の空になる。上の数は、いま出来ている空の広さ。</span></div>
       <div><b>06　空の完成</b><span>ふたりが灯し終えたら、迷子星が還り、空が完成する。</span></div>
     </div>
     <button class="panelStart" id="guidePractice" type="button">小さな空で試してみる</button>
@@ -498,7 +537,7 @@ body{background:#03070c}
   <div class="balance">
     <div class="orbWrap">
       <div class="orb a" id="orbA"><span class="glow influence"></span><span class="glow secured"></span><span class="glow core"></span></div>
-      <div class="orbText"><b id="labelA">VEGA</b><span id="pctA">50%</span></div><div class="captureBank" id="captureBankA" aria-label="VEGAが集めた星"></div>
+      <div class="orbText"><b id="labelA">VEGA</b><span class="skyN"><small>空</small><span id="pctA">0</span></span></div>
     </div>
     <div class="midZone">
       <div class="neutralHaze" id="neutralHaze"></div>
@@ -507,19 +546,24 @@ body{background:#03070c}
         <b id="stateMain">ACTIVE</b>
         <span class="turnLine" id="turnText">YOUR MOVE</span>
         <div class="stability" id="stabilityBox">
-          <div class="stabilityTop"><span>STABILITY</span><strong id="stabilityText">まだ揺れてる</strong></div>
-          <div class="stabilityTrack"><i class="stabilityFill" id="stabilityFill"></i></div>
-          <div class="finishPanel" id="finishPanel">
-            <button id="stabilize" type="button">灯すのを終える</button>
-            <small id="finishHelp">相手も灯すのを終えれば、結果へ</small>
+                    <div class="finishPanel" id="finishPanel">
+            <button id="stabilize" type="button"><i class="lamp" id="stabilityFill"></i><span id="stabilizeTxt">灯すのを終える</span><i class="lamp" id="lampRight"></i></button>
+            <small id="stabilityText">まだ揺れてる</small><small id="finishHelp" hidden></small>
           </div>
         </div>
       </div>
     </div>
     <div class="orbWrap">
       <div class="orb b" id="orbB"><span class="glow influence"></span><span class="glow secured"></span><span class="glow core"></span></div>
-      <div class="orbText"><b id="labelB">NOVA</b><span id="pctB">50%</span></div><div class="captureBank" id="captureBankB" aria-label="NOVAが集めた星"></div>
+      <div class="orbText"><b id="labelB">NOVA</b><span class="skyN"><small>空</small><span id="pctB">0</span></span></div>
     </div>
+  </div>
+
+  <div class="bankRow">
+    <div class="bankCell outer"><span class="captureBank" id="captureBankA" aria-label="VEGAがつかまえた星"></span><small>つかまえた</small></div>
+    <div class="bankCell inner"><span class="captureBank" id="soonBankA" aria-label="VEGAがもうすぐつかまえる星"></span><small>もうすぐ</small></div>
+    <div class="bankCell inner"><span class="captureBank" id="soonBankB" aria-label="NOVAがもうすぐつかまえる星"></span><small>もうすぐ</small></div>
+    <div class="bankCell outer"><span class="captureBank" id="captureBankB" aria-label="NOVAがつかまえた星"></span><small>つかまえた</small></div>
   </div>
 
   <div id="noticeShield" class="noticeShield" aria-hidden="true"></div><div id="passNotice" class="passNotice" aria-live="polite"><b id="passTitle"></b><span id="passBody"></span></div>
@@ -602,11 +646,11 @@ body{background:#03070c}
     {title:'最初の光',task:'好きな場所に星を1つ灯してみよう。',clear:'ひとつ灯すと、暗かった空に最初の光が生まれる。'},
     {title:'光をつなぐ',task:'光っている「ここ」に灯して、VEGAの星どうしをつなげよう。',clear:'となり合う星は光をつなぎ、ひとつのまとまりになる。'},
     {title:'迷子星をつかまえる',task:'NOVAの星には逃げ道があと1つ。最後の逃げ道をふさいで、つかまえよう。',clear:'対戦中、迷子星はいったん上に預けておく。ゲーム終了時、NOVAの空へ還ってその場所を埋め、NOVAの空を小さくする。'},
-    {title:'自分の空をつくる',task:'囲い方を3つ見てみよう。番号の場所を順番に閉じて、空が生まれる瞬間と上の割合の変化を見よう。',clear:'囲いが閉じるまではただの暗がり。閉じた場所だけがVEGAの空になり、そのぶん上の割合も大きくなる。'},
+    {title:'自分の空をつくる',task:'囲い方を3つ見てみよう。番号の場所を順番に閉じて、空が生まれる瞬間と上の数の変化を見よう。',clear:'囲いが閉じるまではただの暗がり。閉じた場所だけがVEGAの空になり、そのぶん上の数も大きくなる。'},
     {title:'迷子にならないように',task:'囲いを作る星も、逃げ道がなくなると迷子星になってしまう。NOVAの一手を見て、光っている場所へ灯して逃げ道を増やそう。',clear:'囲っただけでは終わりじゃない。囲いを作る星にも逃げ道を残しておくと、迷子星になりにくい。'},
     {title:'同じ景色をくり返さない',task:'まず、同じ場所を行き来し続けると終わらない様子を見る。そのあと、NOVAが別の場所へ進んだ隙に、戻り道を自分の光で満たす流れを体験する。',clear:'同じ2つの景色をくり返し続けてしまうので、すぐには元の場所へ戻れない。相手が別の場所へ進んだら、戻り道を自分の光で満たして、迷子にならない形にできる。'},
     {title:'灯すのを終える',task:'この空でよければ「灯すのを終える」を押してみよう。',clear:'ふたりとも灯し終えると、迷子星が還り、空の完成へ進む。'},
-    {title:'小さな一戦',task:'最後はやさしいNOVAと自由に一戦。NOVAがVEGAの空へ迷い込むのは一度だけ。あとは静かな場所だけを灯す。',clear:'GUIDE COMPLETE\nここからは、自分の星空を自由に広げていこう。'}
+    {title:'小さな一戦',task:'最後はやさしいNOVAと自由に一戦。NOVAがVEGAの空へ迷い込むのは一度だけ。あとは自分の空を広げにいく。',clear:'GUIDE COMPLETE\nここからは、自分の星空を自由に広げていこう。'}
   ];
 
   const VOYAGE=[
@@ -644,7 +688,7 @@ body{background:#03070c}
   const orbA=document.getElementById('orbA');
   const orbB=document.getElementById('orbB');
   const neutralHaze=document.getElementById('neutralHaze');
-  const stabilizeBtn=document.getElementById('stabilize');
+  const stabilizeBtn=document.getElementById('stabilize'), stabilizeTxt=document.getElementById('stabilizeTxt');
   const displaySel=document.getElementById('display');
   const introOverlay=document.getElementById('introOverlay');
   const introHome=document.getElementById('introHome'), freePanel=document.getElementById('freePanel'), guidePanel=document.getElementById('guidePanel'), voyagePanel=document.getElementById('voyagePanel');
@@ -783,7 +827,7 @@ body{background:#03070c}
 
   /* いまの盤から何百回も最後まで打ってみた結果。own=各地点がどちらの空になりそうか、live=各星の生き残る見込み。
      同じ盤なら必ず同じ答えになり、1つの盤につき1度だけ計算する */
-  let judged={key:'',res:null}, finalCount=false;
+  let judged={key:'',res:null}, finalCount=false, heldBefore=new Set(), novaResting=false;
   function judgeNow(){
     const key=stageShapeSel.value+N+hashGrid(g);
     if(judged.key!==key) judged={key,res:LumaBrain.judge({n:N,grid:g,mask:activeMask})};
@@ -800,8 +844,9 @@ body{background:#03070c}
   function exactTerritory(){
     const owner=Array.from({length:N},()=>Array(N).fill(E)); let terrA=0, terrB=0;
     let any=false; for(let r=0;r<N&&!any;r++) for(let c=0;c<N;c++) if(g[r][c]!==E){ any=true; break; }
-    if(!any) return {owner,terrA,terrB};
-    const j=judgeNow(), dead=(r,c)=>!finalCount&&g[r][c]!==E&&j.live[r][c]<.27;
+    if(!any) return {owner,terrA,terrB,held:[]};
+    // 霧で包むのは、助かる見込みがごく低い星だけ。一度包んだら、少し持ち直したくらいでは晴らさない（ちらつき防止）
+    const j=judgeNow(), held=[], lost=(r,c)=>j.live[r][c]<(heldBefore.has(r+','+c+g[r][c])?.27:.20), dead=(r,c)=>!finalCount&&g[r][c]!==E&&j.live[r][c]<.27;
     const open=(r,c)=>g[r][c]===E||dead(r,c), seen=new Set();
     for(let r0=0;r0<N;r0++) for(let c0=0;c0<N;c0++){
       if(!isActive(r0,c0)||!open(r0,c0)||seen.has(r0+','+c0)) continue;
@@ -820,9 +865,15 @@ body{background:#03070c}
         const sure=sum/comp.length>=(comp.length>edge.size*4?.86:.66), snug=comp.length<=edge.size*1.5&&Math.min(...edge.values())>=.4;
         if(!sure&&!snug) continue;
       }
-      for(const [r,c] of comp) if(g[r][c]===E){ owner[r][c]=colors; if(colors===A) terrA++; else terrB++; }
+      for(const [r,c] of comp){
+        if(g[r][c]===E) owner[r][c]=colors;
+        else if(g[r][c]!==colors&&lost(r,c)) held.push({r,c,col:g[r][c],by:colors});
+        else continue;
+        if(colors===A) terrA++; else terrB++;
+      }
     }
-    return {owner,terrA,terrB};
+    heldBefore=new Set(held.map(q=>q.r+','+q.c+q.col));
+    return {owner,terrA,terrB,held};
   }
 
   function analyzeField(grid=g){
@@ -1154,7 +1205,7 @@ body{background:#03070c}
       analysisCache=assessState();
       updateBalanceUI();
       const openingShare=currentTerritoryShare(analysisCache.ana,false);
-      showMessage(`まず①へ。番号の場所にVEGAの星を灯して、光の輪を閉じよう。いま出来ている空の割合は ${pctText(openingShare.a)} — ${pctText(openingShare.b)}。`,0);
+      showMessage(`まず①へ。番号の場所にVEGAの星を灯して、光の輪を閉じよう。いま出来ている空は、${skyWords(openingShare)}。`,0);
     }else if(guideStageIndex===4){
       // First show a nearly safe VEGA chain. NOVA then plays one forcing move,
       // leaving the chain with one escape. The player must extend to save it.
@@ -1190,7 +1241,7 @@ body{background:#03070c}
       // NOVA will enter it only once; after that the CPU remains passive.
       seedGuideBoard([[2,3,A],[3,2,A],[4,3,A]]);
       showMessage('最後はやさしいNOVAと自由に一戦。好きな場所に星を灯してみよう。',0);
-      guideTask.textContent='NOVAがVEGAの空へ迷い込むのは一度だけ。あとは遠くの静かな場所だけを灯すよ。';
+      guideTask.textContent='NOVAがVEGAの空へ迷い込むのは一度だけ。あとは自分の空をつくりに、よそへ灯していくよ。';
     }
   }
 
@@ -1206,36 +1257,10 @@ body{background:#03070c}
     return false;
   }
 
-  function placeReturnedStar(captor,r,c){
-    if(!meteorLayer) return;
-    const key=`${captor}:${r},${c}`;
-    if(meteorLayer.querySelector(`[data-return-key="${key}"]`)) return;
-    const el=document.createElement('i');
-    el.className='returnedFillStar';
-    el.dataset.returnKey=key;
-    // The star keeps the color of its original owner.
-    el.style.color=captor===A?'var(--b)':'var(--a)';
-    el.style.left=((c+.5)/N*100)+'%';
-    el.style.top=((r+.5)/N*100)+'%';
-    meteorLayer.appendChild(el);
-  }
+  function placeReturnedStar(captor,r,c){ LK.back.set(r+','+c,{t:performance.now(),col:captor===A?B:A}); }
 
-  function guideMeteorToCell(captor,r,c,token){
-    const rect=meteorLayer.getBoundingClientRect();
-    const sxPct=captor===A?8:92, syPct=2;
-    const txPct=((c+.5)/N)*100, tyPct=((r+.5)/N)*100;
-    const sx=rect.width*sxPct/100, sy=rect.height*syPct/100;
-    const tx=rect.width*txPct/100, ty=rect.height*tyPct/100;
-    const m=document.createElement('i');
-    m.className='meteor fly';
-    m.style.color=captor===A?'var(--b)':'var(--a)';
-    m.style.left=sxPct+'%'; m.style.top=syPct+'%';
-    m.style.setProperty('--sx','0px'); m.style.setProperty('--sy','0px');
-    m.style.setProperty('--ex',(tx-sx)+'px'); m.style.setProperty('--ey',(ty-sy)+'px');
-    m.style.setProperty('--dur','1150ms');
-    meteorLayer.appendChild(m);
-    setTimeout(()=>{ if(m.isConnected) m.remove(); },1350);
-  }
+  // 列にあった光が、ほどけずにそのまま盤へ還っていく
+  function guideMeteorToCell(captor,r,c){ flyLight(midPoint(bankEl[captor]),cellPoint(r,c),captor===A?B:A,1050); }
 
   function readyGuideClear(label='できた！ 次へ'){
     waitGuide(label,()=>{
@@ -1287,7 +1312,7 @@ body{background:#03070c}
         analysisCache=assessState();
         updateBalanceUI();
         const capturedShare=currentTerritoryShare(analysisCache.ana,false);
-        showMessage(`つかまえた！ NOVAの迷子星が上に集まった。いま盤上に出来ている空は ${pctText(capturedShare.a)} — ${pctText(capturedShare.b)}。`,0);
+        showMessage(`つかまえた！ NOVAの迷子星が上に集まった。いま盤上に出来ている空は、${skyWords(capturedShare)}。`,0);
 
         // Prepare the real opponent-territory queue after the capture.
         analysisCache=assessState();
@@ -1331,11 +1356,10 @@ body{background:#03070c}
                 const landed=eraseOneTerritoryPoint(A);
                 if(landed) placeReturnedStar(A,landed[0],landed[1]);
                 analysisCache=assessState();
-                const beforeA=parseFloat(pctA.textContent)||50;
-                const beforeB=parseFloat(pctB.textContent)||50;
+                const before=parseInt(pctB.textContent,10)||0;
                 const share=animateBalanceToActualTerritory(analysisCache.ana,true,850);
-                showMessage(`還った迷子星が、NOVAの空をひとつ小さくした。上の割合も ${pctText(beforeA)} — ${pctText(beforeB)} から ${pctText(share.a)} — ${pctText(share.b)} へ変わる。`,0);
-                if(captureBankA) captureBankA.innerHTML='';
+                showMessage(`還った迷子星が、NOVAの空をひとつ小さくした。上の数も ${before} から ${share.bTerr} へ減る。`,0);
+                fillBank(captureBankA,0,B);
 
                 waitGuide('できた！ 次へ',()=>{
                   if(token!==roundId) return;
@@ -1365,10 +1389,10 @@ body{background:#03070c}
         const share=currentTerritoryShare(analysisCache.ana,false);
         if(guideAreaDone>=guideAreaTargets.length){
           locked=true;
-          showMessage(`3つとも完成。光で包んだ場所だけがVEGAの空になった。いま出来ている空の割合は ${pctText(share.a)} — ${pctText(share.b)}。`,0);
+          showMessage(`3つとも完成。光で包んだ場所だけがVEGAの空になった。いま出来ている空は、${skyWords(share)}。`,0);
           readyGuideClear();
         }else{
-          showMessage(`${target.label}、完成。内側がVEGAの空になった。上の割合も、いま出来ている空だけで ${pctText(share.a)} — ${pctText(share.b)}。次は ${['①','②','③'][guideAreaDone]}。`,0);
+          showMessage(`${target.label}、完成。内側がVEGAの空になった。上の数は、${skyWords(share)}。次は ${['①','②','③'][guideAreaDone]}。`,0);
           locked=false; turn=A;
         }
       }
@@ -1474,15 +1498,16 @@ body{background:#03070c}
   function updateStateLabels(){
     analysisCache=assessState();
     const st=analysisCache.stability;
-    stabilityFill.style.width=(st*100).toFixed(0)+'%';
-    const ready=analysisCache.stableSuggested;
+    for(const q of finishPanel.querySelectorAll('.lamp')) q.style.setProperty('--st',st.toFixed(2));
+    const ready=analysisCache.stableSuggested&&!LK.info.some(q=>q.d>=1&&!q.held); // 次の一手で取られる星があるうちは、まだ勧めない
     stabilityBox.classList.toggle('ready',ready);
     finishPanel.classList.toggle('ready',ready);
     if(st<0.22) stabilityText.textContent='まだたくさん灯せそう';
     else if(st<0.46) stabilityText.textContent='空の形が見えてきた';
     else if(st<0.68) stabilityText.textContent='そろそろ終盤';
     else if(st<0.82) stabilityText.textContent='終えてもよさそう';
-    else stabilityText.textContent='ほぼ決まりそう';
+    else stabilityText.textContent='もう決まりそう';
+    finishHelp.hidden=!ready;
 
     if(gameEnded || cleanupRunning) return;
 
@@ -1490,55 +1515,20 @@ body{background:#03070c}
     if(ready){
       stateMain.textContent='SETTLING';
       turnText.textContent=isPvP() ? (turn===A?'VEGAの番':'ALTAIRの番') : (turn===A?'終わりを選べる':'光が静まっていく…');
-      stabilizeBtn.textContent='灯すのを終える';
-      finishHelp.textContent=`${opponentKey()}も終えれば、この空で結果へ`;
+      stabilizeTxt.textContent='灯すのを終える';
+      finishHelp.textContent='終わっても大丈夫';
       if(!locked && !/CAPTURE|眠|ほどけ|NOVA|結果|終わり/i.test(msgEl.textContent)) msgEl.textContent='ざわつきがほとんど消えた。ここで終わりにしても、ちゃんと勝負になりそう。';
     }else{
       stateMain.textContent=(analysisCache.ana.stonesA+analysisCache.ana.stonesB)===0 ? 'ACTIVE' : (analysisCache.ana.uncertainty>0.48 ? 'CONTESTED' : 'ACTIVE');
       turnText.textContent=isPvP() ? (turn===A?'VEGAの番':'ALTAIRの番') : (turn===A?'VEGAの番':'NOVAが星空を見渡してる…');
-      stabilizeBtn.textContent='灯すのを終える';
+      stabilizeTxt.textContent='灯すのを終える';
       finishHelp.textContent='相手も灯すのを終えれば、結果へ';
       if(!locked && !/CAPTURE|眠|ほどけ|NOVA|結果|終わり/i.test(msgEl.textContent)) msgEl.textContent=defaultFlavor();
     }
     const cpuWaiting=!isPvP() && turn===B && locked && !gameEnded && !cleanupRunning;
     stabilizeBtn.classList.toggle('waitingCpu',cpuWaiting);
-    stabilizeBtn.textContent=queuedStabilize?'終える予約済み':(cpuWaiting?'NOVAの思考後に終える':'灯すのを終える');
+    stabilizeTxt.textContent=queuedStabilize?'終える予約済み':(cpuWaiting?'NOVAのあとで終える':'灯すのを終える');
 
-  }
-
-  function pctText(v){
-    const n=Math.round((Number(v)||0)*10)/10;
-    return (Math.abs(n-Math.round(n))<.001?Math.round(n):n.toFixed(1))+'%';
-  }
-
-  function setBalancePercents(aPct,bPct,writeText=true){
-    aPct=Math.max(0,Math.min(100,Number(aPct)||0));
-    bPct=Math.max(0,Math.min(100,Number(bPct)||0));
-    if(writeText){
-      pctA.textContent=pctText(aPct);
-      pctB.textContent=pctText(bPct);
-    }
-    const normA=aPct/100, normB=bPct/100;
-    const dominance=Math.abs(normA-normB);
-    const easedA=Math.pow(normA,1.35), easedB=Math.pow(normB,1.35);
-    const infA=28 + easedA*176 + (normA>=normB?dominance*26:0);
-    const infB=28 + easedB*176 + (normB>normA?dominance*26:0);
-    const secA=18 + easedA*106, secB=18 + easedB*106;
-    const coreA=7 + easedA*24, coreB=7 + easedB*24;
-    orbA.style.setProperty('--influence',infA.toFixed(1)+'px');
-    orbB.style.setProperty('--influence',infB.toFixed(1)+'px');
-    orbA.style.setProperty('--secured',secA.toFixed(1)+'px');
-    orbB.style.setProperty('--secured',secB.toFixed(1)+'px');
-    orbA.style.setProperty('--core',coreA.toFixed(1)+'px');
-    orbB.style.setProperty('--core',coreB.toFixed(1)+'px');
-    orbA.style.setProperty('--influenceOpacity',(normA<=0?0:(.008+Math.pow(normA,1.6)*.34)).toFixed(3));
-    orbB.style.setProperty('--influenceOpacity',(normB<=0?0:(.008+Math.pow(normB,1.6)*.34)).toFixed(3));
-    orbA.style.setProperty('--securedOpacity',(normA<=0?0:(.015+Math.pow(normA,1.45)*.42)).toFixed(3));
-    orbB.style.setProperty('--securedOpacity',(normB<=0?0:(.015+Math.pow(normB,1.45)*.42)).toFixed(3));
-    orbA.style.setProperty('--coreOpacity',(normA<=0?0:(.10+Math.pow(normA,1.2)*.90)).toFixed(3));
-    orbB.style.setProperty('--coreOpacity',(normB<=0?0:(.10+Math.pow(normB,1.2)*.90)).toFixed(3));
-    orbA.style.setProperty('--coreGlow',(normA<=0?0:(3+Math.pow(normA,1.3)*32)).toFixed(1)+'px');
-    orbB.style.setProperty('--coreGlow',(normB<=0?0:(3+Math.pow(normB,1.3)*32)).toFixed(1)+'px');
   }
 
   function territoryShareFromCounts(aTerr,bTerr){
@@ -1569,32 +1559,17 @@ body{background:#03070c}
     return territoryShareFromCounts(aTerr,bTerr);
   }
 
-  function animateBalanceToActualTerritory(ana,includeReturned=false,duration=850){
+  function animateBalanceToActualTerritory(ana,includeReturned=false){
     const target=currentTerritoryShare(ana,includeReturned);
-    const fromA=parseFloat(pctA.textContent);
-    const startA=Number.isFinite(fromA)?fromA:target.a;
-    const startB=100-startA;
-    const t0=performance.now();
-
-    const tick=(now)=>{
-      const u=Math.min(1,(now-t0)/duration);
-      const e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
-      setBalancePercents(
-        startA+(target.a-startA)*e,
-        startB+(target.b-startB)*e,
-        true
-      );
-      if(u<1) requestAnimationFrame(tick);
-      else setBalancePercents(target.a,target.b,true);
-    };
-    requestAnimationFrame(tick);
+    setSky(target.aTerr,target.bTerr);
     return target;
   }
 
   function updateBalanceUI(){
     const a=analysisCache.ana;
     const share=currentTerritoryShare(a,false);
-    setBalancePercents(share.a,share.b,true);
+    setSky(share.aTerr,share.bTerr);
+    updateSoon();
     neutralHaze.style.width=(48 + a.uncertainty*94).toFixed(1)+'px';
     neutralHaze.style.opacity=(0.15 + a.uncertainty*0.74).toFixed(2);
   }
@@ -1741,20 +1716,102 @@ body{background:#03070c}
   }
 
 
-  function updateCaptureBanks(){
-    const fill=(el,n,capturedCol)=>{
-      if(!el) return;
-      el.innerHTML='';
-      // A bank belongs to the captor, but the lost stars keep the color
-      // they had before being captured.
-      el.style.color=capturedCol===A?'var(--a)':'var(--b)';
-      const dots=Math.min(n,8);
-      for(let i=0;i<dots;i++){ const q=document.createElement('i'); el.appendChild(q); }
-      if(n>8){ const q=document.createElement('span'); q.className='more'; q.textContent='+'+(n-8); el.appendChild(q); }
-    };
-    fill(captureBankA,captures[A],B);
-    fill(captureBankB,captures[B],A);
+  /* ===== 上の表示：ふたつの大きな星・空の広さ・つかまえた星の列 ===== */
+  const TOP={cv:null,x:null,cur:{1:0,2:0},shown:{1:0,2:0},cloud:{},lights:[],seen:new Map(),bank:{1:0,2:0},soon:{1:[],2:[]}};
+  const bankEl={1:captureBankA,2:captureBankB}, soonEl={1:document.getElementById('soonBankA'),2:document.getElementById('soonBankB')};
+
+  // 数字は、相手との割合ではなく、自分の空の広さそのもの
+  function setSky(a,b){
+    for(const [col,n,el] of [[A,a,pctA],[B,b,pctB]]){
+      const v=Math.max(0,Math.round(n)), was=TOP.shown[col]; TOP.shown[col]=v;
+      if(el.textContent!==String(v)) el.textContent=v;
+      if(v>was&&!calm) el.animate([{transform:'scale(1)'},{transform:'scale(1.22)'},{transform:'scale(1)'}],{duration:620,easing:'ease-out'});
+    }
   }
+  const skyWords=q=>`VEGA ${q.aTerr}、${opponentKey()} ${q.bTerr}`;
+
+  function cloudSprite(key){ // 大きな星のまわりにたまる、淡い星雲
+    if(TOP.cloud[key]) return TOP.cloud[key];
+    const Z=220,c=document.createElement('canvas'); c.width=c.height=Z; const q=c.getContext('2d'),im=q.createImageData(Z,Z);
+    for(let y=0;y<Z;y++)for(let x=0;x<Z;x++){
+      const dx=(x-Z/2)/(Z/2),dy=(y-Z/2)/(Z/2),wx=dx+(nz(x*.3+9,y*.3)-.5)*.6,wy=dy+(nz(x*.3+120,y*.3+60)-.5)*.6,r=Math.hypot(wx,wy),edge=1-sstep(.55,1,Math.hypot(dx,dy));
+      const v=Math.exp(-r*r*3.4)*(.30+.9*nz(x*.24+30,y*.24+80))*edge,p=(y*Z+x)*4; const T=skyTint(key,nz(x*.2+70,y*.2+10),nz(x*.3+150,y*.3+40)); im.data[p]=T[0]*255;im.data[p+1]=T[1]*255;im.data[p+2]=T[2]*255;im.data[p+3]=Math.min(255,v*165+Math.random()-.5);
+    }
+    q.putImageData(im,0,0); return TOP.cloud[key]=c;
+  }
+  function topStar(x,X,Y,col,now){
+    // 星雲の差し渡しが、空の数に比例する。差がひと目で分かるように
+    const f=Math.min(1,TOP.cur[col]/Math.max(4,activeCount*.45)), key=sideKey(col), cl=cloudSprite(key), t=calm?0:now*.00005*(col===A?1:-1);
+    x.globalCompositeOperation='lighter';
+    for(let i=0;i<4;i++){
+      const Z=(30+f*280)*(1+(i-1.5)*.10), a=i*1.7+t*(1+i*.35), d=f*20*(i?1:0);
+      x.globalAlpha=(.20+.015*f)*(LK.over?1.3:1); x.save(); x.translate(X+Math.cos(a*2.1)*d,Y+Math.sin(a*2.1)*d*.6); x.rotate(a); x.drawImage(cl,-Z/2,-Z/2,Z,Z); x.restore();
+    }
+    const br=calm?1:1+.03*Math.sin(now*.0013+col*2), Z=(74+f*88)*br; x.globalAlpha=.86+.14*f; x.drawImage(starSprite(key,col),X-Z/2,Y-Z/2,Z,Z);
+    x.globalAlpha=1;
+    if(!calm&&Math.random()<.004+f*.03){ const a=Math.random()*6.28,d=18+Math.random()*(12+f*72); TOP.lights.push({t:now,d:800+Math.random()*900,x:X+Math.cos(a)*d,y:Y+Math.sin(a)*d*.8,r:3+Math.random()*4,rgb:dustRGB(col)}); }
+  }
+  function drawTop(now,dt){
+    if(!TOP.cv){ TOP.cv=document.createElement('canvas'); TOP.cv.id='topCv'; TOP.cv.setAttribute('aria-hidden','true'); balanceEl.insertBefore(TOP.cv,balanceEl.firstChild); TOP.x=TOP.cv.getContext('2d'); }
+    const w=TOP.cv.clientWidth,h=TOP.cv.clientHeight,d=Math.min(2,window.devicePixelRatio||1); if(!w) return;
+    if(TOP.cv.width!==Math.round(w*d)||TOP.cv.height!==Math.round(h*d)){ TOP.cv.width=Math.round(w*d); TOP.cv.height=Math.round(h*d); }
+    const x=TOP.x,R=TOP.cv.getBoundingClientRect(); x.setTransform(d,0,0,d,0,0); x.clearRect(0,0,w,h);
+    for(const [col,el] of [[A,orbA],[B,orbB]]){ TOP.cur[col]+=(TOP.shown[col]-TOP.cur[col])*(1-Math.exp(-dt/650)); const q=el.getBoundingClientRect(); topStar(x,q.left+q.width/2-R.left,q.top+q.height/2-R.top,col,now); }
+    // 終えていい頃になったら、ボタンの近くで、ときどきそっとまたたく
+    if(!calm&&finishPanel.classList.contains('ready')&&!gameEnded&&!cleanupRunning&&Math.random()<dt*.0009){ const q=stabilizeBtn.getBoundingClientRect(); TOP.lights.push({t:now,d:1500+Math.random()*900,x:q.left-R.left+Math.random()*q.width,y:q.top-R.top+(Math.random()<.5?-3-Math.random()*7:q.height+3+Math.random()*7),r:2.5+Math.random()*2.5,rgb:dustRGB(E)}); }
+    TOP.lights=TOP.lights.filter(q=>now<q.t+q.d); for(const q of TOP.lights) glimmer(x,q.x,q.y,q.r*1.6,.95*Math.pow(Math.sin((now-q.t)/q.d*Math.PI),1.4),q.rgb);
+    x.globalCompositeOperation='source-over';
+    drawBloom(now);
+  }
+
+  /* 終局：空が盤からあふれて、画面いっぱいの星雲になる。
+     色の配分は、ふたりの空の広さのとおり。勝ったほうが、ひとまわり大きく広がる */
+  const BLOOM={cv:null,list:null,dust:null};
+  function drawBloom(now){
+    if(!LK.over){ if(BLOOM.cv) BLOOM.cv.style.display='none'; return; }
+    const app=document.querySelector('.app'), w=app.clientWidth, h=app.clientHeight;
+    if(!BLOOM.cv){ BLOOM.cv=document.createElement('canvas'); BLOOM.cv.id='bloomCv'; BLOOM.cv.setAttribute('aria-hidden','true'); app.appendChild(BLOOM.cv); }
+    const cv=BLOOM.cv, d=Math.min(1.5,window.devicePixelRatio||1); cv.style.display='';
+    if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){ cv.width=Math.round(w*d); cv.height=Math.round(h*d); }
+    const a0=app.getBoundingClientRect(), b=wrap.getBoundingClientRect(), cx=b.left-a0.left+b.width/2, cy=b.top-a0.top+b.height/2, half=b.width/2;
+    if(!BLOOM.list){ const sum=TOP.shown[1]+TOP.shown[2], shareA=sum?TOP.shown[1]/sum:.5, n=22; BLOOM.list=[]; BLOOM.dust=[];
+      const turn0=Math.random(), side=u=>{ const v=(u+turn0)%1; return v<shareA?A:B; };
+      for(let i=0;i<n;i++){ const u=i/n, an=u*6.283+(Math.random()-.5)*.25, col=side(u); BLOOM.list.push({an,col,far:.92+Math.random()*.75,size:(resultWinner===E||resultWinner===col?1.25:.82)*(.85+Math.random()*.5),t:Math.random()*900,sp:(Math.random()-.5)*.00005,rot:Math.random()*6.283}); }
+      for(let i=0;i<230;i++){ const u=Math.random(),r=.75+1.5*Math.sqrt(Math.random()); BLOOM.dust.push({an:u*6.283,r,rgb:dustRGB(side(u)),t:r*900+Math.random()*1500,s:Math.random(),k:Math.random()*40}); }
+    }
+    const x=cv.getContext('2d'), t=now-LK.overAt; x.setTransform(d,0,0,d,0,0); x.clearRect(0,0,w,h); x.globalCompositeOperation='lighter';
+    const at=(an,r)=>[cx+Math.cos(an)*r*half*.92,cy+Math.sin(an)*r*half*1.12];
+    for(const q of BLOOM.list){ const u=calm?1:sstep(0,1,(t-q.t)/2600); if(u<=0) continue; const breathe=calm?1:1+.05*Math.sin(now*.0006+q.rot*3), [X,Y]=at(q.an+(calm?0:t*q.sp),.55+(q.far-.55)*u), Z=half*1.35*q.size*(.45+.55*u)*breathe;
+      x.globalAlpha=.54*u; x.save(); x.translate(X,Y); x.rotate(q.rot+(calm?0:t*q.sp*2)); x.drawImage(cloudSprite(sideKey(q.col)),-Z/2,-Z/2,Z,Z); x.restore(); }
+    for(const q of BLOOM.dust){ const u=calm?1:sstep(0,1,(t-q.t)/900); if(u<=0) continue; const [X,Y]=at(q.an,q.r*(.86+.14*u)), R=1.8+q.s*q.s*4.2, tw=calm?.7:.35+.65*Math.pow(.5+.5*Math.sin(now*(.0009+q.s*.0014)+q.k),1.5); x.globalAlpha=u*tw*(.5+.45*q.s); x.drawImage(speck(q.rgb),X-R,Y-R,R*2,R*2); }
+    x.globalAlpha=1; x.globalCompositeOperation='source-over';
+  }
+
+  /* つかまえた星の列。外側＝もう取った星、中央寄り＝もうすぐ取れる星（盤の上で霧に包まれている星） */
+  const slotStar=(col,cls)=>{ const e=document.createElement('i'); e.className=(col===A?'a':'b')+(cls?' '+cls:''); return e; };
+  const cellPoint=(r,c)=>{ const q=boardEl.getBoundingClientRect(); return [q.left+(c+.5)*q.width/N,q.top+(r+.5)*q.height/N]; };
+  const midPoint=el=>{ const q=el.getBoundingClientRect(); return [q.left+q.width/2,q.top+q.height/2]; };
+  function flyLight(from,to,col,ms,done){ // 光の粒が、弧を描いて渡っていく
+    const e=slotStar(col,'flying'); document.body.appendChild(e); const tail=calm?[]:[1,2,3,4,5].map(i=>{ const q=slotStar(col,'flying'); q.style.opacity=0; document.body.appendChild(q); return q; }); const [x1,y1]=from,[x2,y2]=to,mx=(x1+x2)/2+(y1-y2)*.16,my=(y1+y2)/2-22, P=u=>[(1-u)**2*x1+2*u*(1-u)*mx+u*u*x2,(1-u)**2*y1+2*u*(1-u)*my+u*u*y2];
+    const k=[];for(let i=0;i<=12;i++){const [x,y]=P(i/12);k.push({transform:`translate(${x}px,${y}px) scale(${1.25-.25*i/12})`,opacity:i?1:.4});}
+    tail.forEach((q,i)=>{ q.animate(k.map(f=>({transform:f.transform+` scale(${.86-i*.12})`,opacity:.42-i*.075})),{duration:ms,delay:26*(i+1),easing:'cubic-bezier(.4,.05,.3,1)'}).onfinish=()=>q.remove(); });
+    const an=e.animate(k,{duration:calm?1:ms,easing:'cubic-bezier(.4,.05,.3,1)'}); an.onfinish=()=>{ e.remove(); if(done) done(); };
+  }
+  const SHOWN=9;
+  function fillBank(el,n,col,cls){ if(!el) return; const k=Math.min(n,SHOWN); let have=[...el.querySelectorAll('i')]; while(have.length>k) have.pop().remove(); for(let i=have.length;i<k;i++) el.insertBefore(slotStar(col,cls),el.querySelector('.more')); let m=el.querySelector('.more'); if(n>SHOWN){ if(!m){ m=document.createElement('span'); m.className='more'; el.appendChild(m); } m.textContent='+'+(n-SHOWN); } else if(m) m.remove(); el.parentElement.classList.toggle('has',n>0); }
+  function updateCaptureBanks(){ fillBank(captureBankA,captures[A],B); fillBank(captureBankB,captures[B],A); }
+  function takenFrom(cells,captor){ // 取った瞬間：ほどけた星の光が、列へ飛んでいく
+    const col=captor===A?B:A, token=roundId, el=bankEl[captor];
+    cells.forEach(([r,c],i)=>setTimeout(()=>{ if(token!==roundId) return; flyLight(cellPoint(r,c),midPoint(el),col,900,()=>{ if(token===roundId) updateCaptureBanks(); }); },260+i*90));
+  }
+  function updateSoon(){
+    const held=analysisCache.ana.terr.held||[], keys=new Set();
+    for(const q of held){ const k=q.r+','+q.c+','+q.col; keys.add(k); if(!TOP.seen.has(k)&&!TOP.quiet&&TOP.seen.size<60) flyLight(cellPoint(q.r,q.c),midPoint(soonEl[q.by]),q.col,1000); TOP.seen.set(k,1); }
+    for(const k of [...TOP.seen.keys()]) if(!keys.has(k)) TOP.seen.delete(k);
+    TOP.quiet=false;
+    for(const by of [A,B]) fillBank(soonEl[by],held.filter(q=>q.by===by).length,by===A?B:A,'soon');
+  }
+  function resetTop(){ TOP.seen.clear(); TOP.lights=[]; TOP.quiet=true; for(const c of [A,B]){ TOP.shown[c]=0; fillBank(soonEl[c],0,c); fillBank(bankEl[c],0,c); } }
 
   function flyCaptureMeteors(done){
     const flowToken=roundId;
@@ -1764,23 +1821,6 @@ body{background:#03070c}
     if(!jobs.length){ done(); return; }
 
     if(returnPhase) returnPhase.classList.add('show');
-
-    const fadeStoredStars=(bank,baseDelay)=>{
-      if(!bank) return;
-      bank.classList.add('returning');
-      [...bank.querySelectorAll('i')].forEach((star,i)=>{
-        setTimeout(()=>{ if(flowToken===roundId) star.classList.add('returningStar'); },baseDelay+i*125);
-      });
-      const more=bank.querySelector('.more');
-      if(more) setTimeout(()=>{
-        if(flowToken!==roundId) return;
-        more.style.transition='opacity .6s ease';
-        more.style.opacity='0';
-      },baseDelay+Math.min(8,bank.querySelectorAll('i').length)*125);
-    };
-
-    fadeStoredStars(captureBankA,120);
-    fadeStoredStars(captureBankB,210);
 
     let delay=420;
 
@@ -1792,6 +1832,7 @@ body{background:#03070c}
 
         setTimeout(()=>{
           if(flowToken!==roundId) return;
+          fillBank(bankEl[captor],Math.max(0,count-i-1),captor===A?B:A);
           guideMeteorToCell(captor,r,c,flowToken);
           if(soundChk.checked){
             const ac=ensureAudio();
@@ -1804,7 +1845,7 @@ body{background:#03070c}
         setTimeout(()=>{
           if(flowToken!==roundId) return;
           const landed=eraseOneTerritoryPoint(captor);
-          if(landed) placeReturnedStar(captor,landed[0],landed[1]);
+          if(landed){ placeReturnedStar(captor,landed[0],landed[1]); const left=currentTerritoryShare(analysisCache.ana,true); setSky(left.aTerr,left.bTerr); }
         },d+1050);
       });
 
@@ -1814,8 +1855,7 @@ body{background:#03070c}
     setTimeout(()=>{
       if(flowToken!==roundId) return;
       if(returnPhase) returnPhase.classList.remove('show');
-      if(captureBankA){ captureBankA.innerHTML=''; captureBankA.classList.remove('returning'); }
-      if(captureBankB){ captureBankB.innerHTML=''; captureBankB.classList.remove('returning'); }
+      fillBank(captureBankA,0,B); fillBank(captureBankB,0,A);
       setTimeout(done,420);
     },delay+250);
   }
@@ -1827,7 +1867,7 @@ body{background:#03070c}
     const capturedColor=col===A?B:A;
     const connected=neighbors(r,c).some(([x,y])=>g[x][y]===col);
     g=lm.grid;
-    if(lm.caps>0){ captures[col]+=lm.caps; lostDust(lm.captured,capturedColor); updateCaptureBanks(); }
+    if(lm.caps>0){ captures[col]+=lm.caps; lostDust(lm.captured,capturedColor); takenFrom(lm.captured,col); }
     moveCounter++;
     history.push(hashGrid(g));
     if(history.length>10) history.shift();
@@ -2009,54 +2049,17 @@ body{background:#03070c}
       guideFinalInvaded=true;
     }
 
-    // After that one invasion, NOVA never attacks VEGA again.
-    // It only lights remote, non-adjacent points and soon prefers to stop.
-    if(guideFinalCpuMoves>=4){
-      stabilizeChain++;
-      lastMove=null;
-      turn=A; locked=true; renderEverything();
-      showPassNotice('NOVAは灯すのを終えた。','NOVAは静かな場所だけを灯して、この空で十分だと思ったみたい。VEGAも終えれば結果へ。',0,()=>{
-        locked=false; renderEverything();
-      });
-      return true;
-    }
-
-    const passiveCandidates=[];
-    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
-      if(g[r][c]!==E || !isActive(r,c)) continue;
-      // Never play adjacent to VEGA and never capture anything.
-      if(neighbors(r,c).some(([x,y])=>g[x][y]===A)) continue;
-      const lm=legalMove(r,c,B,g,false);
-      if(!lm || lm.caps>0) continue;
-      // Favor far edge/corner points away from center and VEGA.
-      let minA=99;
-      for(let x=0;x<N;x++) for(let y=0;y<N;y++) if(g[x][y]===A){
-        minA=Math.min(minA,Math.abs(r-x)+Math.abs(c-y));
-      }
-      const edge=Math.min(r,c,N-1-r,N-1-c);
-      passiveCandidates.push({r,c,lm,score:minA*10-edge});
-    }
-    passiveCandidates.sort((a,b)=>b.score-a.score);
-
-    if(passiveCandidates.length){
-      const p=passiveCandidates[0];
-      applyMove(p.r,p.c,B,p.lm);
-      guideFinalCpuMoves++;
-      renderEverything();
-      showMessage('NOVAは遠くの静かな場所に星を灯した。',900);
-      setTimeout(()=>{ if(token===roundId){ turn=A; locked=false; renderEverything(); } },450);
-    }else{
-      guideFinalCpuMoves=4;
-      turn=A; locked=false; renderEverything();
-    }
-    return true;
+    // そのあとは、いちばんやさしい強さで普通に打つ（VEGAの空に入る手と、星を取る手だけは選ばない）
+    return false;
   }
 
   async function cpuTurn(){
     if(guideFinalCpuTurn()) return;
     if(gameEnded || cleanupRunning || isPvP()) return;
     const token=roundId;
-    const res=await brain('choose',{...brainView(B),level:+difficultySel.value});
+    const view={...brainView(B),level:+difficultySel.value};
+    if(playMode==='guide'&&guidePracticeMode){ const own=analysisCache.ana.terr.owner; for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(isActive(r,c)&&g[r][c]===E){ const lm=legalMove(r,c,B); if(lm&&(own[r][c]===A||lm.caps>0)) view.ban.push([r,c]); } }
+    const res=playMode==='guide'&&guidePracticeMode&&stabilizeChain>0?{pass:true}:await brain('choose',view); // ガイドでは、VEGAが終えたらNOVAも終える
     if(token!==roundId || gameEnded || cleanupRunning || isPvP() || turn!==B) return;
     const lm=res&&!res.pass&&res.move ? legalMove(res.move[0],res.move[1],B) : null;
 
@@ -2069,13 +2072,15 @@ body{background:#03070c}
           ()=>{ beginCleanupAndResult(); });
         return;
       }
+      if(novaResting){ turn=A; locked=false; renderEverything(); showMessage('NOVAは、この空のままでいいみたい。',1600); return; }
+      novaResting=true;
       turn=A; locked=true; renderEverything();
       showPassNotice('NOVAは灯すのを終えた。', reason+' VEGAも終えれば結果へ。まだ続けるなら、そのまま星を灯せます。',0,
         ()=>{ locked=false; renderEverything(); });
       return;
     }
 
-    applyMove(res.move[0],res.move[1],B,lm);
+    novaResting=false; applyMove(res.move[0],res.move[1],B,lm);
     setTimeout(()=>{ if(token===roundId) returnToVega(); },Math.max(40,(LK.holdUntil||0)-performance.now()-1500));
   }
 
@@ -2096,27 +2101,40 @@ body{background:#03070c}
   function beginCleanupAndResult(){
     if(cleanupRunning || gameEnded) return;
     cleanupRunning=true; locked=true; balanceEl.classList.add('ended'); passNotice.classList.remove('show'); stateMini.textContent='FIELD FLOW'; stateMain.textContent='SETTLING'; turnText.textContent='ほどけた光を整理中…';
-    const dead=findDeadStones(g);
-    if(dead.length){
-      addDissolveGhosts(dead);
-      showMessage(dead.length===1?'最後に、ほどけきった光をひとつだけ静かに消していく。':`最後に、ほどけきった${dead.length}つの光を静かに消していく。`,1900);
-      { const token=roundId;
-        setTimeout(()=>{
-          if(token!==roundId) return;
-          dead.forEach(d=>{
-            g[d.r][d.c]=E;
-            captures[d.col===A?B:A]++;
-          });
-          updateCaptureBanks();
-          history.push(hashGrid(g));
-          renderEverything();
-        },280);
-        setTimeout(()=>{ if(token===roundId) endGame(); },1550);
-      }
-    }else{
+    const dead=findDeadStones(g), token=roundId;
+    if(!dead.length){
       showMessage('盤面の光が、すうっと静まっていく。',1300);
-      { const token=roundId; setTimeout(()=>{ if(token===roundId) endGame(); },950); }
+      setTimeout(()=>{ if(token===roundId) endGame(); },950);
+      return;
     }
+    // もうすぐの列に、これからほどける星をそろえてから、1つずつ外の列へ移す
+    const left={1:dead.filter(d=>d.col===B).length,2:dead.filter(d=>d.col===A).length};
+    for(const by of [A,B]) fillBank(soonEl[by],left[by],by===A?B:A,'soon');
+    showMessage('霧に包まれた星が、ひとつずつほどけていく。',0);
+    const step=Math.max(150,Math.min(640,5200/dead.length));
+    const goal={1:captures[A]+left[A],2:captures[B]+left[B]};
+    dead.forEach((d,i)=>setTimeout(()=>{
+      if(token!==roundId) return;
+      const by=d.col===A?B:A, slot=soonEl[by].querySelector('i:not(.lit)')||soonEl[by];
+      if(slot!==soonEl[by]) slot.classList.add('lit');
+      lostDust([[d.r,d.c]],d.col);
+      g[d.r][d.c]=E; lastMove=null; TOP.quiet=true;
+      analysisCache=assessState(); lookTargets(); renderBoard();
+      const now=currentTerritoryShare(analysisCache.ana,false); setSky(now.aTerr,now.bTerr);
+      const ring=(k,v)=>{ if(!soundChk.checked) return; const ac=ensureAudio(); if(!ac) return; const out=ac.createGain(); out.gain.value=v; out.connect(ac.destination); chimeVoice(ac,out,ac.currentTime+.02,[1046.5,1174.66,1318.51,1567.98,1760,2093,2349.32,2637.02][Math.min(7,k)],.8,1.9,1.1); };
+      ring(i,.32);
+      // 盤からほどけた光は、まず「もうすぐ」に灯り、ひと呼吸おいて「つかまえた」へ移る
+      flyLight(cellPoint(d.r,d.c),midPoint(slot),d.col,760,()=>{
+        if(token!==roundId) return; slot.classList.add('on');
+        setTimeout(()=>{
+          if(token!==roundId) return; const from=midPoint(slot); left[by]--;
+          if(slot!==soonEl[by]&&left[by]<SHOWN) slot.remove(); else slot.classList.remove('lit','on');
+          fillBank(soonEl[by],left[by],d.col,'soon');
+          flyLight(from,midPoint(bankEl[by]),d.col,560,()=>{ if(token===roundId){ captures[by]=Math.min(goal[by],captures[by]+1); updateCaptureBanks(); ring(i+1,.5); } });
+        },300);
+      });
+    },900+i*step));
+    setTimeout(()=>{ if(token===roundId){ captures={1:goal[A],2:goal[B]}; updateCaptureBanks(); history.push(hashGrid(g)); endGame(); } },900+(dead.length-1)*step+2900);
   }
 
 
@@ -2146,41 +2164,6 @@ body{background:#03070c}
     if(Math.max(ana.pctControlA,ana.pctControlB)>=82) return ['光に染まる星空','ひとつの色が大きく広がり、夜空をやわらかく染めた。'];
     if(regions>=7) return ['星雲のような空','光のかたまりがあちこちに浮かぶ、表情豊かな星空になった。'];
     return ['澄んだ星空','光の輪郭がきれいに残る、すっきりとした星空になった。'];
-  }
-
-  function launchSideSparkles(winA){
-    sideSparkles.innerHTML='';
-    const winnerSide=winA?'left':'right';
-    const specs=[];
-    const hash=(i,k)=>{
-      const x=Math.sin((i+1)*12.9898+k*78.233)*43758.5453;
-      return x-Math.floor(x);
-    };
-    const make=(side,count,kind)=>{
-      for(let i=0;i<count;i++){
-        const rx=hash(i,kind==='winner'?1.7:5.3);
-        const ry=hash(i,kind==='winner'?3.1:8.9);
-        const x=side==='left' ? 2+rx*46 : 52+rx*46;
-        const y=2+ry*96;
-        const size=(kind==='winner'?6:5)+hash(i,11.2)*(kind==='winner'?12:9);
-        const opacity=(kind==='winner'?.48:.38)+hash(i,14.7)*(kind==='winner'?.46:.38);
-        const blur=.18+hash(i,19.4)*1.05;
-        specs.push([x,y,kind,i,size,opacity,blur]);
-      }
-    };
-    make(winnerSide,48,'winner');
-    make(winnerSide==='left'?'right':'left',14,'loser');
-    specs.forEach(([x,y,kind,i,size,opacity,blur])=>{
-      const el=document.createElement('i');
-      el.className=kind;
-      el.style.left=x+'%'; el.style.top=y+'%';
-      el.style.width=el.style.height=size+'px';
-      // One hue per player; only luminance/density varies.
-      el.style.color=kind==='winner' ? (winA?'var(--a)':'var(--b)') : (winA?'var(--b)':'var(--a)');
-      el.style.animationDelay=(.18+hash(i,23.8)*1.15)+'s';
-      el.style.setProperty('--finalOpacity',opacity.toFixed(2));
-      sideSparkles.appendChild(el);
-    });
   }
 
   function launchResultSparkles(){
@@ -2218,11 +2201,6 @@ body{background:#03070c}
     prepareSettlementQueues(ana);
     const score=finalScoreData(ana);
 
-    // Keep exactly what the player was seeing until all lost stars have returned.
-    const shownA=parseInt(pctA.textContent,10);
-    const startPctA=Number.isFinite(shownA)?shownA:ana.pctTerritoryA;
-    const startPctB=100-startPctA;
-
     resultMode=true; resultWinner=score.winner; resultStart=performance.now();
     balanceEl.classList.add('ended');
     stateMini.textContent='FIELD STABLE'; stateMain.textContent='SETTLED';
@@ -2230,22 +2208,12 @@ body{background:#03070c}
     msgEl.textContent='';
     stabilizeBtn.classList.remove('activeSuggest'); wrap.classList.add('resulting');
     resultOverlay.classList.remove('show','winA','winB'); resultOverlay.setAttribute('aria-hidden','true');
-    setBalancePercents(startPctA,startPctB,true);
+    setSky(ana.terr.terrA,ana.terr.terrB); for(const by of [A,B]) fillBank(soonEl[by],0,by);
 
     flyCaptureMeteors(()=>{
       if(token!==roundId) return;
-      // Only after all returned stars finish do the percentages softly settle
-      // to the actual Japanese-score share.
-      const t0=performance.now(), dur=1250;
-      const tick=(now)=>{
-        if(token!==roundId) return;
-        const u=Math.min(1,(now-t0)/dur), e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
-        const curA=startPctA+(score.pctFinalA-startPctA)*e;
-        const curB=startPctB+(score.pctFinalB-startPctB)*e;
-        setBalancePercents(curA,curB,true);
-        if(u<1) requestAnimationFrame(tick);
-        else{
-          setBalancePercents(score.pctFinalA,score.pctFinalB,true);
+      {
+        {
           const isDraw=score.winner===E;
           const winA=score.winner===A;
           lastFinalWinner=score.winner;
@@ -2257,20 +2225,20 @@ body{background:#03070c}
             ? (winA?(voyageStageIndex===VOYAGE.length-1?'VOYAGE COMPLETE':`SECTOR ${String(voyageStageIndex+1).padStart(2,'0')} CLEAR`):`SECTOR ${String(voyageStageIndex+1).padStart(2,'0')}`)
             :'FIELD STABLE';
           resultTitle.textContent=isDraw?'DRAW':(winA?'VEGA WIN':(isPvP()?'ALTAIR WIN':'NOVA WIN'));
-          resultScore.textContent=`${pctText(score.pctFinalA)} — ${pctText(score.pctFinalB)}`;
+          const rawA=ana.terr.terrA-captures[B], rawB=ana.terr.terrB-captures[A]; let endA=Math.max(0,rawA), endB=Math.max(0,rawB); if(endA===endB&&rawA!==rawB){ if(rawA>rawB) endA=rawA-rawB; else endB=rawB-rawA; }
+          setSky(endA,endB); resultScore.textContent=`空 ${endA} — ${endB}`;
           if(playMode==='voyage') resultCloseBtn.textContent=winA?(voyageStageIndex<VOYAGE.length-1?'NEXT SECTOR':'SECTOR MAP'):'RETRY';
-          else if(playMode==='guide' && guideStageIndex===7) resultCloseBtn.textContent=winA?'GUIDE CLEAR':'RETRY';
+          else if(playMode==='guide' && guideStageIndex===7) resultCloseBtn.textContent='GUIDE CLEAR';
           else resultCloseBtn.textContent='CONTINUE';
           const sky=describeSky(ana); skyTitle.textContent=sky[0]; skyComment.textContent=sky[1];
           wrap.classList.remove('result-win-a','result-win-b');
           if(!isDraw) wrap.classList.add(winA?'result-win-a':'result-win-b');
-          if(isDraw) sideSparkles.innerHTML=''; else launchSideSparkles(winA);
+          LK.over=true; LK.overAt=performance.now(); BLOOM.list=null;
           if(soundChk.checked) resultSound(winA);
           if(!isDraw) resultOverlay.classList.add(winA?'winA':'winB');
-          setTimeout(()=>{ if(token===roundId){ resultOverlay.classList.add('show'); resultOverlay.setAttribute('aria-hidden','false'); } },500);
+          setTimeout(()=>{ if(token===roundId){ resultOverlay.classList.add('show'); resultOverlay.setAttribute('aria-hidden','false'); } },900);
         }
-      };
-      requestAnimationFrame(tick);
+      }
     });
   }
 
@@ -2421,7 +2389,7 @@ body{background:#03070c}
   }
 
   /* ===== 光の描き方：石・つながり・空・またたき ===== */
-  const LK={cv:null,x:null,w:0,cell:0,m:0,px:14,G:0,f:null,lo:document.createElement('canvas'),spr:{},parts:[],info:[],last:0,owner:null,ownN:0,stoneFade:1,sig:'',dn:new Map()};
+  const LK={cv:null,x:null,w:0,cell:0,m:0,px:14,G:0,f:null,lo:document.createElement('canvas'),spr:{},parts:[],info:[],last:0,owner:null,ownN:0,stoneFade:1,sig:'',dn:new Map(),back:new Map(),over:false};
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const RGB={VEGA:[.20,1,.74],NOVA:[1,.20,.50],ALTAIR:[.50,.34,1]};
   const rnd=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};
@@ -2481,8 +2449,8 @@ body{background:#03070c}
     for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(isActive(r,c)&&g[r][c]!==E){
       const k=r+','+c;if(!seen.has(k)){const gi=groupInfo(r,c),d=groupDanger(gi),lib=d===1?[...gi.libs][0].split(',').map(Number):null;
         let home=false;for(const l of gi.libs){const [a,b]=l.split(',').map(Number);if(own[a][b]===g[r][c])home=true;}
-        gi.stones.forEach(([a,b])=>seen.set(a+','+b,{d,lib,home}));}
-      LK.info.push({r,c,col:g[r][c],...seen.get(k)});
+        const root=Math.min(...gi.stones.map(([a,b])=>a*50+b)); gi.stones.forEach(([a,b])=>seen.set(a+','+b,{d,lib,home,root}));}
+      const under=(ana.terr.held||[]).find(q=>q.r===r&&q.c===c); LK.info.push({r,c,col:g[r][c],...seen.get(k),held:!!under});
     }
     for(const k of ['tdA','tdB','tfA','tfB','tsA','tsB'])f[k].fill(0);
     const same=(r,c,col)=>isActive(r,c)&&g[r][c]===col;
@@ -2500,7 +2468,7 @@ body{background:#03070c}
         const pr=dc,pc=dr;let sq=0;for(const q of [1,-1])if(same(r+pr*q,c+pc*q,col)&&same(r+dr+pr*q,c+dc+pc*q,col))sq++;
         const deg=(a,b)=>neighbors(a,b).filter(([y,x])=>g[y][x]===col).length;
         let str=.16+sq*.32+Math.min(3,deg(r,c)+deg(r+dr,c+dc)-2)*.10+(s.home?.16:0)-s.d*.3;str=Math.max(.05,Math.min(1,str));
-        seg(D,F,[r,c],[r+dr,c+dc],str,(.34+.62*str)*(1-s.d*.78));
+        seg(D,F,[r,c],[r+dr,c+dc],str,(.34+.62*str)*(1-s.d*.78)*(s.held?.25:1));
       }
       for(const dc of [1,-1])if(same(r+1,c+dc,col)&&!same(r+1,c,col)&&!same(r,c+dc,col)){ // ななめ：切られていなければ、かすかに引き合う
         const x=isActive(r+1,c)?g[r+1][c]:col,y=isActive(r,c+dc)?g[r][c+dc]:col;if((x===E||x===col)&&(y===E||y===col))seg(D,F,[r,c],[r+1,c+dc],.10,.20);
@@ -2508,12 +2476,15 @@ body{background:#03070c}
     }
     for(let r=0;r<N;r++)for(let c=0;c<N-1;c++)if(r<N-1){const col=g[r][c];if(col!==E&&same(r+1,c,col)&&same(r,c+1,col)&&same(r+1,c+1,col))seg(col===A?f.tdA:f.tdB,col===A?f.tfA:f.tfB,[r+.5,c+.42],[r+.5,c+.58],1,.92,.36);}
     // 空：マスの和をなめらかに広げて、縁を霧にする
-    const cellAt=(r,c,col)=>isActive(r,c)&&own[r][c]===col&&g[r][c]===E&&!settlementCleared.has(r+','+c)?1:0;
+    const mist=new Map((ana.terr.held||[]).map(q=>[q.r+','+q.c,q.by]));
+    const cellAt=(r,c,col)=>isActive(r,c)&&((own[r][c]===col&&g[r][c]===E)||mist.get(r+','+c)===col)?1:0;
     for(const [col,T] of [[A,f.tsA],[B,f.tsB]]){
-      const cells=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(cellAt(r,c,col))cells.push([r,c]);
-      for(const [r,c] of cells){const cx=(c+.5+m)*px,cy=(r+.5+m)*px,R=px*1.6;
+      const cells=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(cellAt(r,c,col))cells.push([r,c,1,.46]);
+      const edge=new Map(); for(const [r,c] of cells)for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(same(r+a,c+b,col)&&!mist.has((r+a)+','+(c+b))){ const k=(r+a)*50+c+b, near=a&&b?.52:.80; edge.set(k,Math.max(edge.get(k)||0,near)); }
+      for(const [k,w] of edge)cells.push([Math.floor(k/50),k%50,w,.37]);
+      for(const [r,c,w,sg] of cells){const cx=(c+.5+m)*px,cy=(r+.5+m)*px,R=px*1.6;
         for(let y=Math.max(0,cy-R|0);y<Math.min(G,cy+R);y++)for(let x=Math.max(0,cx-R|0);x<Math.min(G,cx+R);x++){
-          const i=y*G+x,wx=x+.5+(nz(x*26/px+20,y*26/px+60)-.5)*px*.55-cx,wy=y+.5+(nz(y*26/px+150,x*26/px+10)-.5)*px*.55-cy;T[i]+=Math.exp(-(wx*wx+wy*wy)/(2*(px*.46)**2))*.755;}}
+          const i=y*G+x,wx=x+.5+(nz(x*26/px+20,y*26/px+60)-.5)*px*.55-cx,wy=y+.5+(nz(y*26/px+150,x*26/px+10)-.5)*px*.55-cy;T[i]+=w*Math.exp(-(wx*wx+wy*wy)/(2*(px*sg)**2))*.755;}}
       for(let i=0;i<T.length;i++)T[i]=sstep(.06,.92,T[i]);
     }
     // 新しく空になった場所を見つけて、閉じた星から光を満たす
@@ -2533,7 +2504,7 @@ body{background:#03070c}
     if(soundChk.checked){const ac=ensureAudio();if(ac)skySound(ac,col,cells.length);}
     const [r0,c0]=lastMove;
     for(const [r,c] of cells){const t=now+500+Math.hypot(r-r0,c-c0)*230;
-      for(let i=0;i<9;i++)LK.parts.push({t:t+Math.random()*2300,d:900+Math.random()*1100,x:c+.5+(Math.random()-.5)*.95,y:r+.5+(Math.random()-.5)*.95,vx:(Math.random()-.5)*.10,vy:-.05-Math.random()*.22,s:.10+Math.random()*.13,a:.95,col});}
+      for(let i=0;i<9;i++)LK.parts.push({t:t+Math.random()*2300,d:900+Math.random()*1100,x:c+.5+(Math.random()-.5)*.95,y:r+.5+(Math.random()-.5)*.95,vx:(Math.random()-.5)*.10,vy:-.05-Math.random()*.22,s:.10+Math.random()*.13,a:.95,col,rgb:dustRGB(col)});}
   }
 
   // ほわわー（下で満ちる音）＋しゃらら（上で散る音）。鈴の音は今のLUMAと同じ声
@@ -2553,29 +2524,59 @@ body{background:#03070c}
   // 取られた星は、ほどけて粒になって漂う
   function lostDust(captured,col){const now=performance.now();captured.forEach(([r,c],k)=>{for(let i=0;i<22;i++){const a=Math.random()*6.28,q=Math.random()*.16;LK.parts.push({t:now+k*35+Math.random()*380,d:1100+Math.random()*1300,x:c+.5+Math.cos(a)*q,y:r+.5+Math.sin(a)*q,vx:Math.cos(a)*.28*Math.random(),vy:Math.sin(a)*.22*Math.random()-.16,s:.07+Math.random()*.10,a:.9,col});}});}
 
+  const SOFT={};
+  function softDot(id,stops){ if(SOFT[id]) return SOFT[id]; const c=document.createElement('canvas'); c.width=c.height=64; const q=c.getContext('2d'),h=q.createRadialGradient(32,32,0,32,32,32); for(const [o,v] of stops) h.addColorStop(o,v); q.fillStyle=h; q.fillRect(0,0,64,64); return SOFT[id]=c; }
+  // 白く飛ばさず、持ち主の色がいちばん濃く出る残り火
+  function embers(key,v=0){ const id='e'+key+v; if(SOFT[id]) return SOFT[id]; const Z=128,c=document.createElement('canvas'); c.width=c.height=Z; const q=c.getContext('2d'),im=q.createImageData(Z,Z),[m,d]={VEGA:[[150,255,222],[30,206,150]],NOVA:[[255,140,182],[255,38,112]],ALTAIR:[[200,178,255],[124,84,255]]}[key];
+    for(let y=0;y<Z;y++)for(let x=0;x<Z;x++){ const dx=(x-Z/2+.5)/(Z/2),dy=(y-Z/2+.5)/(Z/2),r0=Math.hypot(dx,dy),wx=dx+(nz(x*.3+v*37,y*.3)-.5)*.34*sstep(.12,.6,r0),wy=dy+(nz(x*.3+90,y*.3+v*53)-.5)*.34*sstep(.12,.6,r0),r=Math.hypot(wx,wy),k=Math.exp(-((r/.17)**2)),al=(.80*Math.exp(-((r/.25)**2))+.36*Math.exp(-((r/.52)**2)))*(1-sstep(.6,1,r0)),o=(y*Z+x)*4; for(let i=0;i<3;i++) im.data[o+i]=d[i]+(m[i]-d[i])*k; im.data[o+3]=Math.min(255,al*255+Math.random()-.5); }
+    q.putImageData(im,0,0); return SOFT[id]=c; }
+  const speck=rgb=>softDot('s'+rgb,[[0,'rgba(255,255,255,1)'],[.16,`rgba(${rgb},.95)`],[.42,`rgba(${rgb},.28)`],[1,`rgba(${rgb},0)`]]);
+
+  /* 星屑：はじめはごくまばら。だれかの空になった場所だけ、だんだん増えていく */
+  const DUST={key:'',list:[]};
+  function drawDust(x,now,dt,s){
+    const key=stageShapeSel.value+N; if(DUST.key!==key){ DUST.key=key; DUST.list=[]; const per=N<=9?16:N<=13?9:5;
+      for(let r=-1;r<=N;r++)for(let c=-1;c<=N;c++)for(let i=0;i<per;i++){ const a=rnd(r*7.3+i*3.1,c*5.9+i),b=rnd(r*2.7+i*8.7,c*9.1+i*2); if(Math.hypot(a-.5,b-.5)<.17) continue; DUST.list.push({r,c,x:c+a,y:r+b,o:(i+rnd(r+i,c))/per,z:rnd(i*4.4+r,c*3.3),k:rnd(i+r*11,c*13+i*5),a:0}); } }
+    const own=analysisCache.ana.terr.owner, held=new Map((analysisCache.ana.terr.held||[]).map(q=>[q.r+','+q.c,q.by])), most=N<=9?.62:.8;
+    for(const q of DUST.list){
+      const inb=isActive(q.r,q.c); let o=inb?(own[q.r][q.c]||held.get(q.r+','+q.c)||E):E, want=o!==E&&now>=(LK.f.at[((q.r+.5+LK.m)*LK.px|0)*LK.G+((q.c+.5+LK.m)*LK.px|0)]||0)?most:.022;
+      if(resultMode&&LK.over&&resultWinner!==E){ if(o===E){ o=resultWinner; want=inb?.34:.16; } else want=o===resultWinner?1:.4; }
+      const on=q.o<want?1:0; q.a+=(on-q.a)*(1-Math.exp(-dt/(on?1500+q.z*2200:900))); if(on) q.w=o; if(q.a<.02) continue;
+      const w=q.w||E, rgb=q.k<(w===E?.12:.50)?partRGB(w):q.k<.70?'226,238,255':q.k<.86?'150,205,255':'255,228,160';
+      const tw=calm?.7:.42+.58*Math.pow(.5+.5*Math.sin(now*(.0007+q.z*.0013)+q.k*40),1.6), R=Math.max(2.1,s*(.040+.062*q.z*q.z));
+      x.globalAlpha=q.a*tw*(.42+.40*q.z); x.drawImage(speck(rgb),(q.x+LK.m)*s-R,(q.y+LK.m)*s-R,R*2,R*2);
+    }
+    x.globalAlpha=1;
+  }
+
   function glimmer(x,X,Y,R,a,rgb){ // 粒のまたたき。盤の目と違い、一瞬だけ灯って消える
     if(a<.01)return;const q=x.createRadialGradient(X,Y,0,X,Y,R);q.addColorStop(0,`rgba(255,253,246,${a})`);q.addColorStop(.16,`rgba(${rgb},${a*.72})`);q.addColorStop(.45,`rgba(${rgb},${a*.16})`);q.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=q;x.fillRect(X-R,Y-R,R*2,R*2);
   }
+  const TINT={VEGA:[[.12,.72,.98],[.80,1,.95]],NOVA:[[.78,.24,.86],[1,.80,.90]],ALTAIR:[[.20,.55,1],[1,.62,.80]]};
+  function skyTint(key,h,k){ const C=RGB[key],[u,v]=TINT[key],a=sstep(.45,.95,h)*.42,b=sstep(.46,.92,k)*.44,c=1-a; return [C[0]*c+u[0]*a+v[0]*b,C[1]*c+u[1]*a+v[1]*b,C[2]*c+u[2]*a+v[2]*b]; }
+  function dustRGB(col){ const p=Math.random(); return p<(col===E?.25:.52)?partRGB(col):p<.72?'228,240,255':p<.88?'150,198,255':'255,226,148'; }
   const partRGB=col=>col===E?'214,232,255':palette(col).mist;
 
   function drawField(now){
     requestAnimationFrame(drawField);
     if(!LK.cv||!analysisCache)return;
-    const classic=displaySel.value==='classic';LK.cv.style.display=classic?'none':'';if(classic||!lookLayout())return;
+    const classic=displaySel.value==='classic';LK.cv.style.display=classic?'none':'';if(classic||!lookLayout()){drawTop(now,16);return;}
     lookTargets();
     const dt=Math.min(60,Math.max(1,now-(LK.last||now)));LK.last=now;
     const f=LK.f,G=LK.G,px=LK.px,x=LK.x,s=LK.cell,k2=1-Math.exp(-dt/780);
     const ca=RGB[sideKey(A)],cb=RGB[sideKey(B)],im=LK.img.data,tt=calm?0:now*.0042,sc=30/px;
     LK.fr=(LK.fr||0)+1;const half=LK.fr%2===0;
-    const res=resultMode?1:0;LK.stoneFade+=((res?.0:1)-LK.stoneFade)*k2;const sf=LK.stoneFade;
+    const res=resultMode?1:0;LK.stoneFade+=((res?(LK.over?.55:.86):1)-LK.stoneFade)*k2;const sf=LK.stoneFade;
     if(half){const k1=1-Math.exp(-dt*2/520),k2=1-Math.exp(-dt*2/780);for(let y=0,i=0;y<G;y++)for(let X=0;X<G;X++,i++){
       f.dA[i]+=(f.tdA[i]-f.dA[i])*k1;f.dB[i]+=(f.tdB[i]-f.dB[i])*k1;f.fA[i]+=(f.tfA[i]-f.fA[i])*k1;f.fB[i]+=(f.tfB[i]-f.fB[i])*k1;
       if(now>=f.at[i]||f.tsA[i]<f.sA[i])f.sA[i]+=(f.tsA[i]-f.sA[i])*k2;if(now>=f.at[i]||f.tsB[i]<f.sB[i])f.sB[i]+=(f.tsB[i]-f.sB[i])*k2;
       const p=i*4;if(f.dA[i]+f.dB[i]+f.sA[i]+f.sB[i]<.004){im[p+3]=0;continue;}
       const u=X*sc,v=y*sc,n1=nz(u+tt,v-tt*.6),n2=nz(u*.55-tt*.5+70,v*.55+tt*.35+130),n=n1*.6+n2*.4;
-      const ga=f.dA[i]*sstep(.34*(1-f.fA[i])-.12,.34*(1-f.fA[i])+.52,n)*sf,gb=f.dB[i]*sstep(.34*(1-f.fB[i])-.12,.34*(1-f.fB[i])+.52,n)*sf;
-      const br=.20+.30*n,a=ga*.62+f.sA[i]*br,b=gb*.62+f.sB[i]*br;
-      const R=1-Math.exp(-(a*(ca[0]+.05)+b*(cb[0]+.05))*1.25),Gg=1-Math.exp(-(a*(ca[1]+.05)+b*(cb[1]+.05))*1.25),Bb=1-Math.exp(-(a*(ca[2]+.05)+b*(cb[2]+.05))*1.25),mx=Math.max(R,Gg,Bb,1e-4);
+      const ga=f.dA[i]*sstep(.34*(1-f.fA[i])-.12,.34*(1-f.fA[i])+.52,n),gb=f.dB[i]*sstep(.34*(1-f.fB[i])-.12,.34*(1-f.fB[i])+.52,n);
+      const br=.20+.30*n,a=ga*.62,b=gb*.62,sa=f.sA[i]*br,sb=f.sB[i]*br;
+      let r0=a*(ca[0]+.05)+b*(cb[0]+.05),g0=a*(ca[1]+.05)+b*(cb[1]+.05),b0=a*(ca[2]+.05)+b*(cb[2]+.05);
+      if(sa+sb>.004){ const h=nz(u*1.35-tt*.3+200,v*1.35+tt*.2+90),k=nz(u*.8+tt*.25+40,v*.8+170); if(sa>.002){ const T=skyTint(sideKey(A),h,k); r0+=sa*(T[0]+.05); g0+=sa*(T[1]+.05); b0+=sa*(T[2]+.05); } if(sb>.002){ const T=skyTint(sideKey(B),h,k); r0+=sb*(T[0]+.05); g0+=sb*(T[1]+.05); b0+=sb*(T[2]+.05); } }
+      const R=1-Math.exp(-r0*1.25),Gg=1-Math.exp(-g0*1.25),Bb=1-Math.exp(-b0*1.25),mx=Math.max(R,Gg,Bb,1e-4);
       im[p]=R/mx*255;im[p+1]=Gg/mx*255;im[p+2]=Bb/mx*255;im[p+3]=mx*255+rnd(X,y)-.5;
     }
     LK.lo.getContext('2d').putImageData(LK.img,0,0);}
@@ -2584,27 +2585,36 @@ body{background:#03070c}
     const at=(r,c)=>[(c+.5+LK.m)*s,(r+.5+LK.m)*s];
     // 盤の目：またたかない、にじまない、小さな点
     x.fillStyle=`rgba(150,176,196,${.50*sf})`;for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(isActive(r,c)&&g[r][c]===E){const [X,Y]=at(r,c);x.beginPath();x.arc(X,Y,Math.max(.8,s*.026),0,7);x.fill();}
+    drawDust(x,now,dt,s);
+    // 終局で還ってきた星：相手の空の中に、同じ光のまま灯る
+    for(const [k,b] of LK.back){ const [r,c]=k.split(',').map(Number),[X,Y]=at(r,c),u=Math.min(1,(now-b.t)/900),Z=s*2.0*(.6+.4*sstep(0,1,u)+.25*Math.sin(u*Math.PI)); x.globalCompositeOperation='source-over'; x.globalCompositeOperation='lighter'; x.globalAlpha=(LK.over?.62:.95)*sstep(0,1,u); x.drawImage(starSprite(sideKey(b.col),(r*3+c)%6),X-Z/2,Y-Z/2,Z,Z); } x.globalAlpha=1;
     for(const q of LK.info){ // 星
       if(g[q.r]?.[q.c]!==q.col)continue;const dk=q.r+','+q.c+q.col,was=LK.dn.get(dk)??Math.min(q.d,.0);q.v=q.d>=1?1:was+(q.d-was)*k2;LK.dn.set(dk,q.v>=1?.68:q.v);const [X,Y]=at(q.r,q.c),e=rnd(q.r+3,q.c+7),ph=e*6.28,z=now*.001;
-      let al=.93+.07*Math.sin(z*(.7+e*.6)+ph),sz=2.45*(.92+.16*e);
-      if(q.d>=1){ // 明滅：ふっと戻っては、消えかける。1秒強でひと呼吸
-        const u=(z/(1.15+e*.25)+e)%1,beat=calm?.45:Math.pow(sstep(0,.28,u)*sstep(1,.34,u),1.3);al=.17+.83*beat;sz*=.52+.24*beat;
-        if(q.lib&&!calm&&Math.random()<dt*.006)LK.parts.push({t:now,d:1500,x:q.c+.5,y:q.r+.5,vx:(q.lib[1]-q.c)*.62+(Math.random()-.5)*.12,vy:(q.lib[0]-q.r)*.62+(Math.random()-.5)*.12,s:.07+Math.random()*.05,a:.6,col:q.col});
+      const calmly=calm?0:.62*Math.sin(z*(.55+e*.5)+ph)+.38*Math.sin(z*(1.25+e*.7)+ph*2.7); let al=.87+.13*calmly,sz=2.45*(.92+.16*e)*(1+.045*calmly); // 元気な星は、ゆったりと、星ごとに別々の間合いでまたたく
+      if(q.held){ // もう相手の空に包まれた星：霧の奥で、うっすら透ける
+        al=.42+(calm?0:.06*Math.sin(z*.9+rnd(q.root,1)*6)); sz*=.62;
+      }else if(q.d>=1){ // 明滅：ふっと戻っては、消えかける。つながった星は、ひとかたまりで息をする
+        const eg=rnd(q.root,7),u=(z/(1.15+eg*.25)+eg)%1,beat=calm?.45:Math.pow(sstep(0,.28,u)*sstep(1,.34,u),1.3);al=.17+.83*beat;sz*=.52+.24*beat;
+        if(q.lib&&!calm&&Math.abs(q.lib[0]-q.r)+Math.abs(q.lib[1]-q.c)===1&&Math.random()<dt*.0032)LK.parts.push({t:now,d:1700,x:q.c+.5+(q.lib[1]-q.c)*.12,y:q.r+.5+(q.lib[0]-q.r)*.12,vx:(q.lib[1]-q.c)*.40+(Math.random()-.5)*.07,vy:(q.lib[0]-q.r)*.40+(Math.random()-.5)*.07,s:.06+Math.random()*.04,a:.5,col:q.col}); // 最後の逃げ道へ、すーっと漏れる
       }else if(q.v>0.01){al*=1-q.v*(.74+(calm?0:.16*Math.sin(z*1.5+ph)));sz*=1-q.v*.5;}
       const isNew=lastMove&&lastMove[0]===q.r&&lastMove[1]===q.c,age=now-lastMoveTime;
       if(isNew&&age<1500){const u=Math.min(1,age/620);al*=sstep(0,1,u);sz*=.55+.45*sstep(0,1,u)+.28*Math.sin(Math.min(1,age/1500)*Math.PI);}
-      x.globalAlpha=Math.max(0,Math.min(1,al*sf));const Z=s*sz;const vv=Math.floor(e*6),ga=x.globalAlpha,em=q.d>=1?1:Math.min(1,q.v*1.45);if(em<1){x.globalAlpha=ga*(1-em);x.drawImage(starSprite(sideKey(q.col),vv),X-Z/2,Y-Z/2,Z,Z);}if(em>0){x.globalAlpha=ga*em;x.drawImage(starSprite(sideKey(q.col),vv,true),X-Z/2,Y-Z/2,Z,Z);}
+      if(q.d>=1&&!q.held&&!gameEnded){ // 1手で取られる星：元気な星より暗く小さいまま、弱々しく息をする。白くは戻りきらない
+        const eg=rnd(q.root,7),b=calm?.5:Math.max(0,Math.min(1,.5+.34*Math.sin(z*2.9+eg*6)+.20*Math.sin(z*4.7+eg*11))),Q=s*(.78+.10*b),Z=s*(1.85+.25*b),v=Math.floor(e*6); x.globalCompositeOperation='source-over'; x.globalAlpha=(.50+.34*b)*sf; x.drawImage(embers(sideKey(q.col),Math.floor(e*4)),X-Q,Y-Q,Q*2,Q*2); x.globalCompositeOperation='lighter'; x.globalAlpha=(.10+.26*b)*sf; x.drawImage(starSprite(sideKey(q.col),v),X-Z/2,Y-Z/2,Z,Z); x.globalAlpha=1; continue; }
+      if(q.held||q.v>.3){ const w=q.held?1:Math.min(1,q.v*1.3), fa=(q.held?.74+(calm?0:.06*Math.sin(z*.9+rnd(q.root,1)*6)):.30+.65*al)*sf; x.globalCompositeOperation='source-over'; const Q=s*(q.held?.62+(calm?0:.035*Math.sin(z*.8+rnd(q.root,3)*6)):.66); x.globalAlpha=w*fa; x.drawImage(embers(sideKey(q.col),Math.floor(e*4)),X-Q,Y-Q,Q*2,Q*2); x.globalAlpha=1; x.globalCompositeOperation='lighter'; if(w>=1) continue; al*=1-w; }
+      x.globalAlpha=Math.max(0,Math.min(1,al*sf));const Z=s*sz;const vv=Math.floor(e*6),ga=x.globalAlpha,em=q.held||q.d>=1?1:Math.min(1,q.v*1.45);if(em<1){x.globalAlpha=ga*(1-em);x.drawImage(starSprite(sideKey(q.col),vv),X-Z/2,Y-Z/2,Z,Z);}if(em>0){x.globalAlpha=ga*em;x.drawImage(starSprite(sideKey(q.col),vv,true),X-Z/2,Y-Z/2,Z,Z);}
       if(isNew&&q.d<.3){x.globalAlpha=.22*sf;x.drawImage(starSprite(sideKey(q.col),1),X-Z*.75,Y-Z*.75,Z*1.5,Z*1.5);}
     }
     x.globalAlpha=1;
     if(!calm){ // またたき：盤の内外で時々、自分の空ではもっと
-      const spawn=(X,Y,col,a,sz)=>LK.parts.push({t:now,d:700+Math.random()*1000,x:X,y:Y,vx:0,vy:-.02,s:sz,a,col});
-      if(Math.random()<dt*.0016){const X=Math.random()*(N+2)-1,Y=Math.random()*(N+2)-1;if(Math.hypot(X%1-.5,Y%1-.5)>.27)spawn(X,Y,E,.55,.10+Math.random()*.06);}
-      for(let r=0;r<N;r++)for(let c=0;c<N;c++){const o=analysisCache.ana.terr.owner[r][c];if(o!==E&&g[r][c]===E&&now>LK.f.at[((r+.5+LK.m)*px|0)*G+((c+.5+LK.m)*px|0)]&&Math.random()<dt*.0010){let X,Y;do{X=Math.random();Y=Math.random();}while(Math.hypot(X-.5,Y-.5)<.24);spawn(c+X,r+Y,o,.85,.11+Math.random()*.09);}}
+      const spawn=(X,Y,col,a,sz)=>LK.parts.push({t:now,d:700+Math.random()*1000,x:X,y:Y,vx:0,vy:-.02,s:sz,a,col,rgb:dustRGB(col)});
+      if(Math.random()<dt*.0016){const X=Math.random()*(N+2)-1,Y=Math.random()*(N+2)-1;if(Math.hypot(X%1-.5,Y%1-.5)>.27)spawn(X,Y,E,.5,.07+Math.random()*.05);}
+      for(let r=0;r<N;r++)for(let c=0;c<N;c++){const o=analysisCache.ana.terr.owner[r][c];if(o!==E&&g[r][c]===E&&now>LK.f.at[((r+.5+LK.m)*px|0)*G+((c+.5+LK.m)*px|0)]&&Math.random()<dt*.0010){let X,Y;do{X=Math.random();Y=Math.random();}while(Math.hypot(X-.5,Y-.5)<.24);spawn(c+X,r+Y,o,.8,.07+Math.random()*.06);}}
     }
     LK.parts=LK.parts.filter(q=>now<q.t+q.d);
-    for(const q of LK.parts){const u=(now-q.t)/q.d;if(u<0)continue;const T=u*q.d*.001,X=(q.x+LK.m+q.vx*T*(1-u*.35))*s,Y=(q.y+LK.m+q.vy*T*(1-u*.35))*s,tw=.75+.25*Math.sin(now*.013+q.x*40);glimmer(x,X,Y,Math.max(3.2,q.s*s*1.35),q.a*Math.pow(Math.sin(u*Math.PI),1.4)*tw,partRGB(q.col));}
+    for(const q of LK.parts){const u=(now-q.t)/q.d;if(u<0)continue;const T=u*q.d*.001,X=(q.x+LK.m+q.vx*T*(1-u*.35))*s,Y=(q.y+LK.m+q.vy*T*(1-u*.35))*s,tw=.75+.25*Math.sin(now*.013+q.x*40);glimmer(x,X,Y,Math.max(3.2,q.s*s*1.35),q.a*Math.pow(Math.sin(u*Math.PI),1.4)*tw,q.rgb||partRGB(q.col));}
     x.globalCompositeOperation='source-over';
+    drawTop(now,dt);
   }
   function lookInit(){LK.cv=document.createElement('canvas');LK.cv.id='lookCv';LK.cv.setAttribute('aria-hidden','true');wrap.insertBefore(LK.cv,wrap.firstChild);LK.x=LK.cv.getContext('2d');const nb=document.createElement('div');nb.id='neb';wrap.insertBefore(nb,wrap.firstChild);}
 
@@ -2623,7 +2633,7 @@ body{background:#03070c}
   }
   function reset(){
     roundId++; if(messageTimer){ clearTimeout(messageTimer); messageTimer=null; }
-    captures={1:0,2:0}; settlementCleared.clear(); settlementQueues={1:[],2:[]}; if(captureBankA) captureBankA.innerHTML=''; if(captureBankB) captureBankB.innerHTML=''; if(meteorLayer) meteorLayer.innerHTML=''; if(returnPhase) returnPhase.classList.remove('show'); if(captureBankA) captureBankA.classList.remove('returning'); if(captureBankB) captureBankB.classList.remove('returning');
+    novaResting=false; resetTop(); LK.back.clear(); LK.over=false; captures={1:0,2:0}; settlementCleared.clear(); settlementQueues={1:[],2:[]}; if(meteorLayer) meteorLayer.innerHTML=''; if(returnPhase) returnPhase.classList.remove('show'); if(captureBankA) captureBankA.classList.remove('returning'); if(captureBankB) captureBankB.classList.remove('returning');
     wrap.classList.remove('result-win-a','result-win-b');
     if(sideSparkles) sideSparkles.innerHTML='';
     hideResult();
@@ -2664,8 +2674,7 @@ body{background:#03070c}
     }
     if(playMode==='guide' && guideStageIndex===7){
       hideResult();
-      if(lastFinalWinner===A) showGuideClear();
-      else setupGuideStage(7);
+      showGuideClear();
       return;
     }
     hideResult();
