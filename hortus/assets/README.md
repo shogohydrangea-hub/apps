@@ -27,3 +27,5 @@ Unsplash photographs, cropped and graded for this game, under https://unsplash.c
 - garden.mp3 — original generated bird and breeze ambience, Sound.
 
 White rose detail cropped from https://unsplash.com/photos/xDnQEIJTQe4 (Unsplash License). f0–f2 are original Sound-generated stone footsteps, leaf rustle and fountain effects.
+
+Generated overhead artwork for HORTUS (OpenAI ImageGen): parasol, teatime, rosier and lime. f0 is paired heels, f2 is now porcelain and pouring tea (Sound).
