@@ -2,16 +2,17 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ecede0"><title>HORTUS — 庭園の小径 | 初夏</title>
+<meta name="theme-color" content="#ecede0"><title>HORTUS — 庭園の小径 | 庭園散策</title>
 <style>
 :root{color-scheme:light;--paper:#f5f3e8;--ink:#273d31;--muted:#68786b;--line:#d4d8c6;--green:#32664a;--light:#e7eadb;--shadow:0 8px 32px #243c2915}*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:#e8ebdb;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%}body{overscroll-behavior:none}button,select{font:inherit;touch-action:manipulation}button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:12px;background:#fffdf4;color:var(--ink);font-weight:650;transition:background .15s,transform .1s}button:active:not(:disabled){transform:scale(.98)}button:disabled{opacity:.45;cursor:default}button.primary{background:var(--green);border-color:var(--green);color:white}button.here{background:#dce8d7;border-color:#7ea784;color:#244934}button:focus-visible,select:focus-visible{outline:3px solid #d2a550;outline-offset:2px}h1,h2,p{margin:0}h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(27px,5vw,39px);font-weight:400;letter-spacing:.11em;line-height:1.05}h2{font-size:18px}small{font-size:12px;color:var(--muted)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}[hidden]{display:none!important}.app{width:100%;max-width:1100px;height:100vh;height:100dvh;min-height:530px;margin:auto;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}.top{display:flex;align-items:center;justify-content:space-between;padding:3px 3px 5px}.brand{display:flex;align-items:center;gap:11px}.brand .leaf{font-family:Georgia,serif;font-size:27px;line-height:1;color:#3d7453}.top small{display:block;font-size:11px;letter-spacing:.14em}.top button{padding:0 14px;font-size:13px}.players{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:5px;flex:none}.player{min-width:0;display:flex;align-items:center;gap:7px;background:#f8f6eb;border:1px solid #d8dccd;border-radius:11px;padding:6px 7px;position:relative;overflow:hidden;min-height:45px}.player.active{border-color:var(--pc);box-shadow:inset 0 0 0 1px var(--pc)}.player.finished{opacity:.72}.chip{min-width:21px;width:21px;height:25px;display:grid;place-items:center;background:var(--pc);color:white;border-radius:55% 55% 43% 43%;font-size:11px;font-weight:800;border:1px solid #ffffff88;box-shadow:0 2px 2px #1f322533}.player b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.25}.player small{display:block;white-space:nowrap;font-size:10px;line-height:1.2}.player .count{margin-left:auto;font-size:17px;line-height:1;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.count sub{font-size:9px;color:var(--muted);font-weight:400}.board-wrap{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden;border-radius:20px;background:#c7d8af;box-shadow:inset 0 0 0 1px #9caa8b55;isolation:isolate}canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}.hint{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);background:#f7f6e9e8;border:1px solid #b8c8a7;border-radius:100px;padding:3px 9px;font-size:10px;max-width:96%;white-space:nowrap;pointer-events:none;box-shadow:0 2px 5px #38512f16}.bottom{flex:none;display:grid;gap:5px}.status{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px;min-height:24px;font-size:13px}.status b{font-weight:750}.status small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:57%;font-size:11px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.actions button{display:flex;align-items:center;justify-content:center;gap:6px}.actions .ico{font-size:19px;line-height:1}.confirmation{display:grid;grid-template-columns:1fr 2fr;gap:7px}.options{display:flex;gap:7px;justify-content:center}.options button{font-size:11px;min-height:29px;padding:3px 10px;border-color:transparent;background:transparent;color:#536c57}.options button:hover{background:#f6f4e9}.veil{position:fixed;inset:0;z-index:9;background:#2e4b3a75;backdrop-filter:blur(7px);display:flex;justify-content:center;align-items:center;padding:12px;overflow:auto}.dialog{width:min(100%,480px);max-height:calc(100dvh - 24px);overflow:auto;background:var(--paper);border:1px solid #fff9;border-radius:22px;padding:20px;box-shadow:0 24px 70px #172b2777}.titleline{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}.titleline h1{color:#2b6248}.close{width:40px;min-height:40px;padding:0}.section{margin-top:14px}.section-label{display:block;font-size:12px;font-weight:750;color:#60735f;margin-bottom:6px;letter-spacing:.025em}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}.seg button{min-height:42px;font-size:13px;padding:3px 5px}.seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.seat{display:flex;align-items:center;gap:7px;background:#e7eadc;border-radius:9px;padding:7px}.seat i{width:18px;height:18px;border-radius:50%;border:2px solid #fff;flex:none}.seat span{font-size:11px;font-weight:750;flex:1;white-space:nowrap}.seat select{min-height:35px;border:1px solid #c5d2bd;border-radius:7px;background:#fffdf4;font-size:12px;color:var(--ink);max-width:80px;padding:4px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:11px}.duo .section{min-width:0}.launch{width:100%;height:49px;margin-top:16px;font-size:16px}.setup-note{font-size:11px;color:var(--muted);margin-top:6px}.rules p{font-size:13px;margin:8px 0;color:#3c5343}.rules ul{padding-left:19px;font-size:13px;margin:10px 0}.rules li{margin:6px 0}.winner{text-align:center;padding:29px 23px}.winner .flower{font-size:50px;line-height:1;color:#c7a36f;margin:0 auto 12px}.winner h2{font-size:23px}.winner p{margin:10px 0 18px;color:#647460}.winner button{width:100%;margin-top:7px}.gallery .top,.gallery .players,.gallery .bottom{display:none}.gallery .board-wrap{border-radius:0}.gallery .hint{display:none}.gallery .app{padding:0;gap:0}.gallery-exit{position:absolute;bottom:14px;right:14px;z-index:3;padding:6px 14px;display:none;box-shadow:var(--shadow)}.gallery .gallery-exit{display:block}.toast{position:fixed;left:50%;bottom:max(25px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:9px 13px;max-width:90vw;background:#304d3df2;color:white;font-size:12px;z-index:20;border-radius:12px;box-shadow:var(--shadow);pointer-events:none}.toast:empty{display:none}.rule-btn{width:100%;margin-top:15px}.mode-desc{font-size:11px;color:var(--muted);margin-top:5px}.header-tag{margin:6px 0 0;font-size:12px;letter-spacing:.06em;color:var(--muted)}@media(min-width:760px) and (min-aspect-ratio:1/1){.app{display:grid;grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:auto auto 1fr auto;gap:10px;padding:13px}.top{grid-area:1/1/2/3}.players{grid-area:2/2/3/3;grid-template-columns:repeat(2,minmax(0,1fr));align-self:start}.board-wrap{grid-area:2/1/5/2}.bottom{grid-area:4/2/5/3}.gallery .app{display:flex}.gallery .board-wrap{flex:1}}@media(max-width:370px){.app{padding-left:6px;padding-right:6px}.player{gap:4px;padding:5px 4px}.player b{font-size:11px}.player small{font-size:9px}.player .count{font-size:15px}.chip{width:18px;min-width:18px}.dialog{padding:15px}.seat select{max-width:65px}}
+#board{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#board:active{cursor:grabbing}#hedgeMode{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:linear-gradient(#f9fcf0,#e1ebd7)}#hedgeMode:active{cursor:grabbing}.hint{font-size:11px;color:#33492c;bottom:6px}.actions .ico{color:#406b39}.board-wrap{background:#648d4d}
 </style></head>
 <body>
 <div class="app">
 <header class="top"><div class="brand"><span class="leaf">✿</span><div><h1>HORTUS</h1><small>庭園の小径</small></div></div><button id="menu">設定・新しい庭園</button></header>
 <div id="players" class="players"></div>
-<div class="board-wrap" id="boardWrap"><canvas id="board" aria-label="庭園の対戦盤" tabindex="0"></canvas><div id="hint" class="hint">駒か石畳をタップ</div><button class="gallery-exit" id="galleryExit">対局結果に戻る</button></div>
-<div class="bottom"><div class="status"><b id="turnLabel">庭園を準備中</b><small id="turnInfo"></small></div><div id="actions" class="actions"><button id="moveMode" class="here"><span class="ico">♟</span> 歩く</button><button id="hedgeMode"><span class="ico">♧</span> 生垣を植える</button></div><div id="confirm" class="confirmation" hidden><button id="cancel">戻る</button><button id="commit" class="primary">生垣を植える</button></div><div class="options"><button id="pathToggle">道筋を表示</button><button id="undo">一手戻す</button><button id="pass" hidden>手番を譲る</button><button id="help">遊び方</button></div></div>
+<div class="board-wrap" id="boardWrap"><canvas id="board" aria-label="庭園の対戦盤" tabindex="0"></canvas><div id="hint" class="hint">日傘をドラッグ・石畳をタップ</div><button class="gallery-exit" id="galleryExit">対局結果に戻る</button></div>
+<div class="bottom"><div class="status"><b id="turnLabel">庭園を準備中</b><small id="turnInfo"></small></div><div id="actions" class="actions"><button id="moveMode" class="here"><span class="ico">◉</span> 歩く</button><button id="hedgeMode"><span class="ico">▰</span> 生垣を植える</button></div><div id="confirm" class="confirmation" hidden><button id="cancel">戻る</button><button id="commit" class="primary">生垣を植える</button></div><div class="options"><button id="pathToggle">道筋を表示</button><button id="undo">一手戻す</button><button id="pass" hidden>手番を譲る</button><button id="help">遊び方</button></div></div>
 </div>
 <div id="setup" class="veil"><div class="dialog"><div class="titleline"><div><h1>HORTUS</h1><p class="header-tag">庭園の小径 · 対局準備</p></div><button id="closeSetup" class="close" hidden aria-label="設定を閉じる">×</button></div>
 <div class="section"><span class="section-label">対戦人数（人間・CPUの合計）</span><div class="seg" id="nSeg"><button data-v="2" class="here">2人</button><button data-v="3">3人</button><button data-v="4">4人</button><button data-v="6">6人</button></div></div>
@@ -21,7 +22,7 @@
 <div class="section"><span class="section-label">対戦形式</span><div class="seg" id="teamSeg"></div></div>
 <div class="section"><span class="section-label">プレイヤー</span><div id="seatSetup" class="seats"></div><p class="setup-note">人間1人から遊べます。CPUの強さは弱・中・強。</p></div>
 <button class="primary launch" id="start">庭園を開く</button><button class="rule-btn" id="setupHelp">遊び方</button></div></div>
-<div id="rules" class="veil" hidden><div class="dialog rules"><h2>庭園の小径</h2><p>一手につき、歩くか、生垣を植えるか、自分の生垣を剪定するかを選びます。すべての人のゴールへの道を残しながら、目的の庭園を目指しましょう。</p><ul><li>駒は辺を共有する石畳へ移動。ほかの駒が隣接している場合、その先の空いた隣接マスへすれ違うことができます。</li><li>生垣は石畳を区切る辺1本に植えます。すべての未到達の駒にゴールまでの道が残る場所のみ有効です。</li><li>自分の生垣は1対局につき2回まで剪定できます。1手使いますが、植えられる生垣を1つ回収します。</li><li>自分の日傘と同じ色・紋様の目的地を目指します。到達すると庭園が完成します。個人戦は最初に到達した人が勝ち、チーム戦は全員の到達で勝ちです。</li><li>チーム戦で到達した人も、残った生垣で仲間を助けられます。</li></ul><button id="closeRules" class="primary rule-btn">閉じる</button></div></div>
+<div id="rules" class="veil" hidden><div class="dialog rules"><h2>庭園の小径</h2><p>一手につき、歩くか、生垣を植えるか、自分の生垣を剪定するかを選びます。すべての人のゴールへの道を残しながら、目的の庭園を目指しましょう。</p><ul><li>日傘を移動先へドラッグ、または明るい石畳をタップ。操作ボタンの切替は不要です。駒は辺を共有する石畳へ移動。ほかの駒が隣接している場合、その先の空いた隣接マスへすれ違うことができます。</li><li>「生垣を植える」から境目へドラッグすれば一手で配置。境目を直接タップしてプレビューし、同じ場所をもう一度タップしても配置できます。生垣は石畳を区切る辺1本に植えます。すべての未到達の駒にゴールまでの道が残る場所のみ有効です。</li><li>自分の生垣は1対局につき2回まで剪定できます。1手使いますが、植えられる生垣を1つ回収します。</li><li>自分の日傘と同じ色・紋様の目的地を目指します。到達すると庭園が完成します。個人戦は最初に到達した人が勝ち、チーム戦は全員の到達で勝ちです。</li><li>チーム戦で到達した人も、残った生垣で仲間を助けられます。</li></ul><button id="closeRules" class="primary rule-btn">閉じる</button></div></div>
 <div id="result" class="veil" hidden><div class="dialog winner"><div class="flower">✿</div><h2 id="winnerText"></h2><p id="winnerDetail"></p><button id="viewGarden" class="primary">完成した庭園を眺める</button><button id="again">もう一度遊ぶ</button><button id="newGame">別の庭園を作る</button></div></div><div class="toast" id="toast"></div>
 <script>
 'use strict';
@@ -79,7 +80,7 @@ function buildBoard(shape,size,map,n){
 function placements(shape,n){if(shape==='square')return n===2?[0,2]:[0,1,2,3];return n===2?[0,3]:n===3?[0,2,4]:n===4?[0,1,3,4]:[0,1,2,3,4,5]}
 function teamsOf(c){return Array.from({length:c.n},(_,i)=>c.teams==='solo'?i:i%(c.teams==='three'?3:2))}
 function wallCount(c){const base=c.shape==='hex'?8:9,adjust=c.n===2?0:c.n===3?-2:c.n===4?-3:-4;return Math.max(3,base+adjust+(c.size==='small'?-1:c.size==='large'?2:0)+(c.walls==='low'?-2:c.walls==='high'?3:0))}
-let game=null,mode='move',selected=null,showPath=false,history=[],cpuTimer=null,toastTimer=null,frameTimer=null,layout=null,baseCanvas=document.createElement('canvas'),baseDirty=true,raf=0;
+let gesture=null,dragTo=null,game=null,mode='move',selected=null,showPath=false,history=[],cpuTimer=null,toastTimer=null,frameTimer=null,layout=null,baseCanvas=document.createElement('canvas'),baseDirty=true,raf=0;
 function createGame(c){
  const board=buildBoard(c.shape,c.size,c.map,c.n),side=placements(c.shape,c.n),tm=teamsOf(c),used=new Set();
  const players=side.map((s,i)=>{
@@ -124,7 +125,7 @@ function applyAction(a,byCPU=false){
  if(a.kind==='prune'){game.hedges.delete(a.edge);p.wall++;p.prunes--}
  game.last={...a,player:p.id};game.steps++;if(game.winner===null&&game.steps>=600){game.winner=-1;}
  if(game.winner===null)nextTurn(game);
- selected=null;mode=actor().finished?'hedge':'move';update();if(game.winner!==null){const ended=game;setTimeout(()=>{if(game===ended&&game.winner!==null)showResult()},430)}else scheduleCPU();return true
+ selected=null;mode='move';update();if(game.winner!==null){const ended=game;setTimeout(()=>{if(game===ended&&game.winner!==null)showResult()},430)}else scheduleCPU();return true
 }
 function chooseCPU(g){
  const p=actor(g),level=p.type,base=g.players.map(x=>shortest(g,x)),allies=g.players.map(x=>x.team===p.team),moves=walkOptions(g,p),choices=[];
@@ -146,8 +147,10 @@ function chooseCPU(g){
 function scheduleCPU(){clearTimeout(cpuTimer);if(!game||game.winner!==null||!$('setup').hidden||!$('rules').hidden||!$('result').hidden)return;const p=actor();if(p.type==='human'){if(!p.finished&&walkOptions(game,p).length===0&&!p.wall&&!(p.prunes>0&&[...game.hedges.values()].includes(p.id))){cpuTimer=setTimeout(()=>applyAction({kind:'pass'},true),700)}return}cpuTimer=setTimeout(()=>{if(game?.winner===null&&actor().type!=='human'){let a=chooseCPU(game);if(!applyAction(a,true)){const p=actor(),m=walkOptions(game,p);if(m.length)applyAction({kind:'move',to:m[0]},true);else applyAction({kind:'pass'},true)}}},p.type==='strong'?460:360)}
 function showToast(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',1900)}
 const cv=$('board'),ctx=cv.getContext('2d',{alpha:false});
-const textures={grass:new Image(),stone:new Image()};
-for(const [name,img] of Object.entries(textures)){img.onload=()=>{baseDirty=true;requestDraw()};img.src='assets/'+name+'.webp'}
+const textures=Object.fromEntries(['grass','stone','tree','paving','roof','water','leaves','white-bloom','periwinkle','planter'].map(k=>[k,new Image()]));
+for(const [name,img] of Object.entries(textures)){img.onload=()=>{baseDirty=true;foliageCache.clear();requestDraw()};img.src='assets/'+name+'.webp'}
+function ready(k){return textures[k]?.complete&&textures[k].naturalWidth>0}
+function sprite(c,k,x,y,w,h,angle=0){if(!ready(k))return false;c.save();c.translate(x,y);c.rotate(angle);c.drawImage(textures[k],-w/2,-h/2,w,h);c.restore();return true}
 function rnd(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453123;return x-Math.floor(x)}
 function ellipse(c,x,y,rx,ry,color,rot=0){c.beginPath();c.ellipse(x,y,rx,ry,rot,0,Math.PI*2);c.fillStyle=color;c.fill()}
 function line(c,a,b,color,w,cap='round'){c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.strokeStyle=color;c.lineWidth=w;c.lineCap=cap;c.stroke()}
@@ -171,10 +174,13 @@ function foliageSprite(seed,variant=0){
  const key=variant+':'+(seed%7);if(foliageCache.has(key))return foliageCache.get(key);
  const can=document.createElement('canvas');can.width=160;can.height=160;const c=can.getContext('2d');c.setTransform(145,0,0,145,80,80);
  const gr=c.createRadialGradient(-.15,-.2,.025,.025,.02,.48);gr.addColorStop(0,variant?'#a4ce63':'#85b453');gr.addColorStop(.45,variant?'#81b750':'#5d963f');gr.addColorStop(1,'#305a29');ellipse(c,0,0,.45,.37,gr,-.1);
- const colors=variant?['#b0d477','#a4ca63','#76ad4a','#8ebd57','#679b3a','#4e8036']:['#93bc62','#72a747','#5c933b','#397537','#82b14d','#b3cc76','#4b863d'];
- for(let j=0;j<154;j++){const a=j*2.399+seed*.27,r=Math.sqrt(rnd(j*3+seed*9))*.93,dx=Math.cos(a)*r*.43,dy=Math.sin(a)*r*.35;
-  let co=colors[Math.floor(rnd(j*11+seed*4)*colors.length)];if(dy>.15&&j%3===0)co='#376a33';leaf(c,dx,dy,.045+rnd(j*17+seed)*.05,a+rnd(j+12)*2.4,co)}
- for(let j=0;j<24;j++){let a=rnd(j+seed*88)*Math.PI*2,r=rnd(j*8+seed)*.33;ellipse(c,Math.cos(a)*r-.07,Math.sin(a)*r-.09,.013,.006,'#e2f5b459',a)}
+ const colors=variant?['#a2bb70','#70954e','#59763c']:['#547b36','#41632c','#74964b'];
+ if(ready('leaves')){
+  // Layer photo-derived complete leaves; avoid repeating a single outline.
+  for(let j=0;j<66;j++){const a=j*2.399+seed*.27,r=Math.sqrt((j+.5)/66)*.83,dx=Math.cos(a)*r*.42,dy=Math.sin(a)*r*.33,sz=.12+rnd(j*11+seed)*.095;
+   c.globalAlpha=.94;sprite(c,'leaves',dx+.012,dy+.014,sz*1.05,sz*1.04,a+1.1);c.globalAlpha=1;sprite(c,'leaves',dx,dy,sz,sz,a);
+  }
+ }else for(let j=0;j<130;j++){const a=j*2.399,r=Math.sqrt(rnd(j*3+seed))*.91;leaf(c,Math.cos(a)*r*.43,Math.sin(a)*r*.35,.065,a,colors[j%3])}
  foliageCache.set(key,can);return can
 }
 function bush(c,x,y,rx,ry,seed=0,variant=0,shadow=true){
@@ -182,15 +188,20 @@ function bush(c,x,y,rx,ry,seed=0,variant=0,shadow=true){
  c.drawImage(foliageSprite(seed,variant),x-rx*1.20,y-ry*1.25,rx*2.40,ry*2.50)
 }
 function tree(c,x,y,scale=1,seed=1){
- const px=x+.10*scale,py=y+.11*scale;ellipse(c,px+.2*scale,py+.14*scale,.40*scale,.26*scale,'#30512d35');ellipse(c,px+.05*scale,py,.31*scale,.21*scale,'#294a2a40');
- line(c,{x:x+.015*scale,y:y+.16*scale},{x:x+.012*scale,y:y+.34*scale},'#7f6742',.055*scale);
- const clusters=[[-.16,.02,.21,.18],[.12,.05,.24,.19],[.04,-.17,.25,.21],[-.16,-.12,.18,.19],[.22,-.12,.16,.14],[.00,-.02,.25,.22]];
- for(let j=0;j<clusters.length;j++){const [dx,dy,rx,ry]=clusters[j];bush(c,x+dx*scale,y+dy*scale,rx*scale,ry*scale,seed+j,j===2||j===3?1:0,false)}
- for(let i=0;i<9;i++){const a=rnd(seed+i+20)*6.28,rad=rnd(seed+i+91)*.24*scale;leaf(c,x+Math.cos(a)*rad,y+Math.sin(a)*rad,.065*scale,a,'#bfe09c9c')}
+ const a=seed*2.399,sz=1.10*scale;
+ ellipse(c,x+.22*scale,y+.22*scale,.47*scale,.29*scale,'#25432232');
+ if(ready('tree')){
+  c.save();c.translate(x,y);c.rotate(a);c.shadowColor='#233e236b';c.shadowBlur=5;c.shadowOffsetX=4;c.shadowOffsetY=5;
+  c.drawImage(textures.tree,-sz*.39,-sz*.50,sz*.78,sz);c.restore();
+ }else bush(c,x,y,.40*scale,.36*scale,seed,1);
 }
 function flowerbed(c,x,y,r=.34,seed=1){
- ellipse(c,x+.07,y+.08,r*1.08,r*.86,'#30542c38');ellipse(c,x,y,r,r*.83,'#b6a584');ellipse(c,x,y-r*.01,r*.92,r*.75,'#574d37');ellipse(c,x,y-r*.02,r*.81,r*.68,'#55763e');
- const n=12;for(let i=0;i<n;i++){const a=i*2.399,rad=Math.sqrt(rnd(seed+i))*.73*r;const xx=x+Math.cos(a)*rad,yy=y+Math.sin(a)*rad;leaf(c,xx,yy,.11+r*.06,a+1.1,'#83a95a');leaf(c,xx+.01,yy-.01,.10+r*.07,a-1,'#548a3c');if(i%2===0)rose(c,xx,yy,.034+r*.1,seed+i,seed%5===0&&i%4===0)}
+ ellipse(c,x+.065,y+.09,r*1.1,r*.90,'#26472150');ellipse(c,x,y,r,r*.89,'#b2a182');
+ ellipse(c,x,y,r*.94,r*.82,'#514a36');ellipse(c,x,y,r*.88,r*.77,'#486231');
+ const n=9;
+ for(let j=0;j<n;j++){const a=j*2.399+seed,r0=Math.sqrt((j+.4)/n)*.67*r,px=x+Math.cos(a)*r0,py=y+Math.sin(a)*r0,sz=r*(.79+rnd(seed+j)*.20);
+  if(!sprite(c,(seed+j)%4===0?'periwinkle':'white-bloom',px,py,sz,sz,a)){bush(c,px,py,sz*.35,sz*.32,seed+j);rose(c,px,py,.041,seed+j)}
+ }
 }
 function fountain(c,x,y,s=1,seed=0){
  ellipse(c,x+.12*s,y+.15*s,.61*s,.46*s,'#2145254d');ellipse(c,x,y,.61*s,.5*s,'#b8ae93');ellipse(c,x,y-.012*s,.56*s,.45*s,'#ded2b6');ellipse(c,x,y-.024*s,.50*s,.40*s,'#a1b4a5');const gr=c.createRadialGradient(x-.12*s,y-.09*s,.05*s,x,y,.45*s);gr.addColorStop(0,'#c9eae2');gr.addColorStop(.35,'#8bd1c5');gr.addColorStop(1,'#418f8c');ellipse(c,x,y,.45*s,.35*s,gr);
@@ -209,32 +220,40 @@ function building(c,x,y,s=1,flip=false){
  poly(c,[{x:x-w/2,y:y+h/2},{x:x+w/2,y:y+h/2},{x:x+w/2,y:y+h/2+off},{x:x-w/2,y:y+h/2+off}],'#f5e9c9','#c0ad88',.012*s);poly(c,[{x:x+w/2,y:y-h/2},{x:x+w/2+.10*s,y:y-h/2-.05*s},{x:x+w/2+.10*s,y:y+h/2+off-.05*s},{x:x+w/2,y:y+h/2+off}],'#cdbf9f');
  const roof=[{x:x-w/2-.07*s,y:y-h/2},{x:x+w/2+.07*s,y:y-h/2},{x:x+w/2+.07*s,y:y+h/2},{x:x-w/2-.07*s,y:y+h/2}],ridgeA={x:x-w/2+.12*s,y:y-.20*s},ridgeB={x:x+w/2-.12*s,y:y-.20*s};
  poly(c,[roof[0],roof[1],ridgeB,ridgeA],'#bc896d');poly(c,[roof[2],roof[3],ridgeA,ridgeB],'#a26c50');poly(c,[roof[0],roof[3],ridgeA],'#8d644c');poly(c,[roof[1],roof[2],ridgeB],'#aa775c');
- c.save();outline(c,[roof[2],roof[3],ridgeA,ridgeB]);c.clip();
- for(let j=0;j<8;j++){const yy=y-.16*s+j*.059*s;line(c,{x:x-w*.7,y:yy},{x:x+w*.7,y:yy},'#66463269',.013*s);for(let i=0;i<15;i++){const xx=x-w*.61+i*w*.087+(j%2)*.035*s;line(c,{x:xx,y:yy},{x:xx+.004*s,y:yy+.055*s},'#633f323e',.014*s);line(c,{x:xx+.012*s,y:yy+.003*s},{x:xx+.016*s,y:yy+.052*s},'#e6b79c4e',.011*s)}}
+ if(ready('roof')){
+  const facets=[[roof[0],roof[1],ridgeB,ridgeA],[roof[2],roof[3],ridgeA,ridgeB],[roof[0],roof[3],ridgeA],[roof[1],roof[2],ridgeB]];
+  for(let j=0;j<facets.length;j++){c.save();outline(c,facets[j]);c.clip();c.globalAlpha=.94;c.drawImage(textures.roof,x-w*.65,y-h*.6,w*1.3,h*1.4);c.globalAlpha=1;c.fillStyle=['#fff8d51a','#29270936','#45341463','#44331931'][j];c.fillRect(x-w,y-h,w*2,h*2);c.restore()}
+ }
+ c.save();
  c.restore();line(c,ridgeA,ridgeB,'#e0b29a',.028*s);
  line(c,{x:x-w/2,y:y+h/2+.015*s},{x:x+w/2,y:y+h/2+.015*s},'#6f5d3c59',.033*s);
  for(let j=0;j<3;j++){const xx=x-w*.30+j*w*.30;c.fillStyle='#b6a581';c.fillRect(xx-.067*s,y+h/2+.068*s,.134*s,.17*s);c.fillStyle='#497a75';c.fillRect(xx-.052*s,y+h/2+.08*s,.104*s,.139*s);c.fillStyle='#e8e5cf';c.fillRect(xx-.007*s,y+h/2+.08*s,.014*s,.139*s);c.fillRect(xx-.052*s,y+h/2+.14*s,.104*s,.01*s)}
  bush(c,x-w*.73,y+.25*s,.18*s,.16*s,7,1);bush(c,x+w*.74,y+.21*s,.19*s,.16*s,11,0);
 }
 function grass(c,bounds){
- const gr=c.createRadialGradient(-bounds.w*.18,-bounds.h*.15,.1,0,0,Math.max(bounds.w,bounds.h)*.75);gr.addColorStop(0,'#b7d88b');gr.addColorStop(.65,'#99bc73');gr.addColorStop(1,'#759d55');c.fillStyle=gr;c.fillRect(bounds.x,bounds.y,bounds.w,bounds.h);
- if(textures.grass.complete&&textures.grass.naturalWidth){c.save();c.globalAlpha=.70;const tile=2.4;for(let x=Math.floor(bounds.x/tile)*tile;x<bounds.x+bounds.w;x+=tile)for(let y=Math.floor(bounds.y/tile)*tile;y<bounds.y+bounds.h;y+=tile)c.drawImage(textures.grass,x,y,tile+.005,tile+.005);c.restore()}
- const sun=c.createRadialGradient(-bounds.w*.25,-bounds.h*.27,0,-bounds.w*.15,-bounds.h*.18,Math.max(bounds.w,bounds.h)*.85);sun.addColorStop(0,'#fff9c842');sun.addColorStop(.62,'#d7f0ad15');sun.addColorStop(1,'#184b2b22');c.fillStyle=sun;c.fillRect(bounds.x,bounds.y,bounds.w,bounds.h);
+ const gr=c.createRadialGradient(-bounds.w*.18,-bounds.h*.15,.1,0,0,Math.max(bounds.w,bounds.h)*.75);gr.addColorStop(0,'#a3c47e');gr.addColorStop(.65,'#7b9c55');gr.addColorStop(1,'#416c37');c.fillStyle=gr;c.fillRect(bounds.x,bounds.y,bounds.w,bounds.h);
+ if(textures.grass.complete&&textures.grass.naturalWidth){c.save();c.globalAlpha=.95;const tile=3.3;for(let x=Math.floor(bounds.x/tile)*tile;x<bounds.x+bounds.w;x+=tile)for(let y=Math.floor(bounds.y/tile)*tile;y<bounds.y+bounds.h;y+=tile)c.drawImage(textures.grass,x,y,tile+.005,tile+.005);c.restore()}
+ const sun=c.createRadialGradient(-bounds.w*.25,-bounds.h*.27,0,-bounds.w*.15,-bounds.h*.18,Math.max(bounds.w,bounds.h)*.85);sun.addColorStop(0,'#fff3b934');sun.addColorStop(.62,'#eef2cb0a');sun.addColorStop(1,'#153d2948');c.fillStyle=sun;c.fillRect(bounds.x,bounds.y,bounds.w,bounds.h);
  for(let i=0;i<130;i++){let x=bounds.x+rnd(i*3+1)*bounds.w,y=bounds.y+rnd(i*3+2)*bounds.h;const rr=.015+rnd(i)*.022;leaf(c,x,y,rr,rnd(i+11)*6.28,'#e6f4a936');if(i%10===0){ellipse(c,x,y,.015,.014,'#f5f9dbcc');ellipse(c,x+.003,y-.002,.005,.005,'#d1be77')}}
 }
 function drawStone(c,t){
- const color=rgb(219+rnd(t.id+3)*15,209+rnd(t.id+7)*15,185+rnd(t.id+11)*15),verts=shrink(t,.975);
- const gr=c.createLinearGradient(t.x-.35,t.y-.35,t.x+.46,t.y+.46);gr.addColorStop(0,'#f5edda');gr.addColorStop(.56,color);gr.addColorStop(1,'#c6baa0');poly(c,verts,gr,'#a2a086',.014);
- if(textures.stone.complete&&textures.stone.naturalWidth){c.save();outline(c,verts);c.clip();c.globalAlpha=.57;const d=t.vs.length===3?1.05:1.20,offx=(rnd(t.id*9)*.24-.12),offy=(rnd(t.id*13)*.24-.12);c.drawImage(textures.stone,t.x-d/2+offx,t.y-d/2+offy,d+.25,d+.25);c.restore()}
- for(let i=0;i<verts.length;i++){const a=verts[i],b=verts[(i+1)%verts.length];line(c,a,b,(a.x+b.x)/2+(a.y+b.y)/2<t.x+t.y?'#fffaea9c':'#8a826a71',.018)}
- for(let j=0;j<5;j++){let a=rnd(t.id*31+j*2)*6.28,r=Math.sqrt(rnd(t.id*41+j*3))*(t.vs.length===3?.14:.33);ellipse(c,t.x+Math.cos(a)*r,t.y+Math.sin(a)*r,.011+rnd(j+t.id)*.024,.007,j%2?'#faf1dd50':'#71634f42',a)}
+ const color=rgb(208+rnd(t.id+3)*21,203+rnd(t.id+7)*19,180+rnd(t.id+11)*20),verts=shrink(t,.963);
+ poly(c,verts,color,'#89826e',.010);
+ if(ready('paving')){
+  c.save();outline(c,verts);c.clip();c.globalAlpha=.88;
+  // Continuous stone photograph: its small physical joints are distinct from the game lattice.
+  const span=2.75,xx=Math.floor(t.x/span)*span,yy=Math.floor(t.y/span)*span;
+  for(let x=xx-span;x<xx+span*2;x+=span)for(let y=yy-span;y<yy+span*2;y+=span)c.drawImage(textures.paving,x,y,span+.002,span+.002);
+  c.globalAlpha=.30;c.fillStyle=color;c.fillRect(t.x-1,t.y-1,2,2);c.restore()
+ }else if(ready('stone')){c.save();outline(c,verts);c.clip();c.drawImage(textures.stone,t.x-.65,t.y-.65,1.3,1.3);c.restore()}
+ for(let i=0;i<verts.length;i++){const a=verts[i],b=verts[(i+1)%verts.length];line(c,a,b,(a.x+b.x)/2+(a.y+b.y)/2<t.x+t.y?'#f3e8cba0':'#544e3e9c',.019)}
 }
 function drawPond(c,t){const verts=shrink(t,1.002);poly(c,verts,'#70b4ac')}
 function drawPondSurface(c,b){
  const pool=b.allCells.filter(t=>t.kind==='pond');if(!pool.length)return;
  c.save();c.beginPath();for(const t of pool){c.moveTo(t.vs[0].x,t.vs[0].y);for(let i=1;i<t.vs.length;i++)c.lineTo(t.vs[i].x,t.vs[i].y);c.closePath()}c.clip();
- const gr=c.createRadialGradient(-.2,-.25,.05,.12,.12,1.5);gr.addColorStop(0,'#bfece1');gr.addColorStop(.45,'#7fc5bb');gr.addColorStop(1,'#326f70');c.fillStyle=gr;c.fillRect(-3,-3,6,6);
- for(let j=0;j<36;j++){let x=(rnd(j*3+1)-.5)*2.5,y=(rnd(j*3+8)-.5)*2.4;c.beginPath();c.moveTo(x-.1,y);c.quadraticCurveTo(x,y-.045,x+.16,y+.008);c.strokeStyle=j%2?'#e5ffef63':'#4fa7a287';c.lineWidth=.014;c.stroke()}
+ const gr=c.createRadialGradient(-.2,-.25,.05,.12,.12,1.5);gr.addColorStop(0,'#93b9a2');gr.addColorStop(.45,'#4d897f');gr.addColorStop(1,'#214b45');c.fillStyle=gr;c.fillRect(-3,-3,6,6);if(ready('water')){c.globalAlpha=.54;c.drawImage(textures.water,-1.55,-1.35,3.10,2.7);c.globalAlpha=1;}
+ for(let j=0;j<36;j++){let x=(rnd(j*3+1)-.5)*2.5,y=(rnd(j*3+8)-.5)*2.4;c.beginPath();c.moveTo(x-.1,y);c.quadraticCurveTo(x,y-.045,x+.16,y+.008);c.strokeStyle=j%2?'#d6e8d64d':'#44786b69';c.lineWidth=.009;c.stroke()}
  for(let j=0;j<7;j++){let a=j*2.399,rad=.65+rnd(j*2)*.27,x=Math.cos(a)*rad,y=Math.sin(a)*rad,sz=.06+rnd(j+19)*.04;c.beginPath();c.moveTo(x,y);c.arc(x,y,sz,a+.25,a+Math.PI*2-.25);c.closePath();c.fillStyle=j%2?'#6aa458':'#76b166';c.fill();if(j%3===0)rose(c,x,y-.007,.035,j,true)}
  c.restore();
 }
@@ -242,7 +261,7 @@ function world(ctx,b){const {scale,ox,oy}=layout;ctx.setTransform(scale,0,0,scal
 function calcLayout(){
  const rect=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;baseDirty=true}
  if(!game||w<5||h<5)return false;
- const pts=game.board.allCells.flatMap(c=>c.vs),minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y)),margin=1.28;
+ const pts=game.board.allCells.flatMap(c=>c.vs),minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y)),margin=1.13;
  const scale=Math.min(w/(maxX-minX+margin*2),h/(maxY-minY+margin*2));layout={scale,ox:w/2,oy:h/2,w,h,dpr,bounds:{x:-w/(2*scale),y:-h/(2*scale),w:w/scale,h:h/scale}};
  return true;
 }
@@ -252,11 +271,11 @@ function drawBase(){
  // Broad pale paths and tiny beds tie side gardens together.
  for(let i=0;i<b.sideCenters.length;i++){const {sc,nx,ny,tx,ty,outer}=sideGeometry(b,i),goal=game.players.find(p=>p.goal===i),start=game.players.find(p=>p.side===i);
   if(goal||start){line(c,{x:sc.x+nx*.02,y:sc.y+ny*.02},{x:outer.x,y:outer.y},'#a8ad82',.78);line(c,{x:sc.x+nx*.02,y:sc.y+ny*.02},{x:outer.x,y:outer.y},'#eee3c8',.67);
-   ellipse(c,outer.x+.05,outer.y+.06,.60,.50,'#30512f37');ellipse(c,outer.x,outer.y,.56,.49,'#c0b798');ellipse(c,outer.x,outer.y,.51,.43,'#e9dec0');for(let j=0;j<12;j++){let a=j*Math.PI/6;line(c,{x:outer.x+Math.cos(a)*.45,y:outer.y+Math.sin(a)*.38},{x:outer.x+Math.cos(a)*.55,y:outer.y+Math.sin(a)*.48},'#9f9b7a72',.016)}
-   flowerbed(c,outer.x+tx*.55,outer.y+ty*.55,.22,31+i*2);flowerbed(c,outer.x-tx*.55,outer.y-ty*.55,.22,42+i*2);
+   ellipse(c,outer.x+.05,outer.y+.06,.60,.50,'#30512f37');ellipse(c,outer.x,outer.y,.56,.49,'#c0b798');ellipse(c,outer.x,outer.y,.51,.43,'#e9dec0');if(ready('paving')){c.save();c.beginPath();c.ellipse(outer.x,outer.y,.53,.45,0,0,6.284);c.clip();c.drawImage(textures.paving,outer.x-.61,outer.y-.6,1.22,1.22);c.restore()}for(let j=0;j<12;j++){let a=j*Math.PI/6;line(c,{x:outer.x+Math.cos(a)*.45,y:outer.y+Math.sin(a)*.38},{x:outer.x+Math.cos(a)*.55,y:outer.y+Math.sin(a)*.48},'#9f9b7a72',.016)}
+   if(!sprite(c,'planter',outer.x+tx*.58,outer.y+ty*.58,.51,.55,i*1.4))flowerbed(c,outer.x+tx*.58,outer.y+ty*.58,.29,31+i*2);flowerbed(c,outer.x-tx*.58,outer.y-ty*.58,.29,42+i*2);
    if(start&&!goal)ellipse(c,outer.x,outer.y,.17,.13,start.color);
   }else{
-   building(c,outer.x-nx*.03,outer.y-ny*.03,.84,i%2);flowerbed(c,sc.x+nx*.37+tx*.62,sc.y+ny*.37+ty*.62,.24,i*4+4);flowerbed(c,sc.x+nx*.37-tx*.62,sc.y+ny*.37-ty*.62,.24,i*5+8);
+   building(c,outer.x-nx*.12,outer.y-ny*.12,1.12,i%2);flowerbed(c,sc.x+nx*.37+tx*.62,sc.y+ny*.37+ty*.62,.24,i*4+4);flowerbed(c,sc.x+nx*.37-tx*.62,sc.y+ny*.37-ty*.62,.24,i*5+8);
   }
  }
  // The grout is a single warm base, with stone facets individually lit.
@@ -267,9 +286,17 @@ function drawBase(){
  // Outline pond banks and garden edges exactly on the lattice.
  for(const e of b.edges){const a=e.cs[0],bb=e.cs[1];if(a?.kind==='pond'&&bb?.kind==='pond')continue;if(a?.kind==='pond'||bb?.kind==='pond'){line(c,e.a,e.b,'#728b7e',.095);line(c,e.a,e.b,'#e4d8b6',.064);line(c,e.a,e.b,'#fff4d7',.023)}
   else if(e.cs.length===1&&!a.blocked)line(c,e.a,e.b,'#607d55',.039)}
- // Decorative background trees arranged near vertices, away from entrances.
+ // Layered garden borders: large tree crowns only outside the playable lattice.
  const extreme=b.shape==='hex'?b.N:Math.sqrt(2)*b.N/2;
- for(let i=0;i<b.sideCenters.length;i++){const a=b.sideCenters[i],bb=b.sideCenters[(i+1)%b.sideCenters.length];const v=mid(a,bb);const r=Math.hypot(v.x,v.y);let x=v.x*(extreme+.52)/r,y=v.y*(extreme+.52)/r;tree(c,x,y,.93,80+i*7);flowerbed(c,x*.94+(y/(extreme+.52))*.16,y*.94-(x/(extreme+.52))*.16,.21,90+i*7)}
+ for(let i=0;i<b.sideCenters.length;i++){
+  const aa=b.sideCenters[i],bb=b.sideCenters[(i+1)%b.sideCenters.length],v=mid(aa,bb),r=Math.hypot(v.x,v.y);
+  const nx=v.x/r,ny=v.y/r,tx=-ny,ty=nx,x=nx*(extreme+.60),y=ny*(extreme+.60);
+  tree(c,x,y,1.28,80+i*7);tree(c,x+nx*.55+tx*.49,y+ny*.55+ty*.49,1.05,19+i*7);flowerbed(c,x*.94+tx*.27,y*.94+ty*.27,.25,90+i*7);
+ }
+ // Small flower borders between entrances; a blend of ground-cover and leafy plants.
+ for(let i=0;i<b.sideCenters.length;i++){const {sc,nx,ny,tx,ty}=sideGeometry(b,i);const edgeLength=b.sideEdges[i].length;
+  for(const k of [-1,1])for(let j=0;j<Math.max(1,Math.floor(edgeLength/2)-1);j++){const t=k*(1.12+j*.53),px=sc.x+nx*.38+tx*t,py=sc.y+ny*.38+ty*t;flowerbed(c,px,py,.21,42+i*31+j*5+k)}
+ }
  baseDirty=false;
 }
 function hedge(c,e,owner,g,preview=false){
@@ -277,17 +304,17 @@ function hedge(c,e,owner,g,preview=false){
  if(preview){line(c,a,b,'#f1f4ce',.25);line(c,a,b,'#75a64aaf',.17);return}
  // Hedge center never leaves the legal cell edge; the canopy is a visual overhang only.
  line(c,{x:a.x+.06,y:a.y+.085},{x:b.x+.06,y:b.y+.085},'#2b4b2a59',.24);
- line(c,a,b,'#345f30',.22);
+ line(c,a,b,'#2c4e2a',.235);
  const count=9;
  for(let j=0;j<=count;j++){const f=j/count,x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f,seed=e.id*31+j;const wav=(rnd(seed+4)-.5)*.018;
   c.save();c.translate(x+nx*wav,y+ny*wav);c.rotate(angle+(rnd(seed+8)-.5)*.16);
-  bush(c,0,0,.111,.106,seed,j%3===1?1:0,false);c.restore();
-  if(j%2===0)rose(c,x+(rnd(seed+5)-.5)*.058,y-.043,.044,e.id+j);
-  if(j%3===1)rose(c,x+nx*.065,y+ny*.06-.02,.032,seed+2);
+  bush(c,0,0,.136,.131,seed,j%3===1?1:0,false);c.restore();
+  if(j%3===0){if(!sprite(c,'white-bloom',x+(rnd(seed+5)-.5)*.058,y-.032,.19,.19,seed))rose(c,x,y-.043,.044,e.id+j)}
+  if(j%4===1)sprite(c,'white-bloom',x+nx*.055,y+ny*.06-.02,.105,.105,seed+2);
  }
  for(const endpoint of [a,b]){
   let connections=0;for(const id of g.hedges.keys()){if(id===e.id)continue;const other=g.board.edges[id];if(dist(other.a,endpoint)<.001||dist(other.b,endpoint)<.001)connections++}
-  if(connections){bush(c,endpoint.x,endpoint.y,.124,.106,e.id+3,1,false);for(let j=0;j<Math.min(5,connections+2);j++){const ang=(j*2.4+e.id)*1.2;rose(c,endpoint.x+Math.cos(ang)*.086,endpoint.y+Math.sin(ang)*.071-.03,.045,j)}}
+  if(connections){bush(c,endpoint.x,endpoint.y,.124,.106,e.id+3,1,false);for(let j=0;j<Math.min(5,connections+2);j++){const ang=(j*2.4+e.id)*1.2;sprite(c,'white-bloom',endpoint.x+Math.cos(ang)*.068,endpoint.y+Math.sin(ang)*.06-.03,.135,.135,j)}}
  }
  const mx=e.x,my=e.y;ellipse(c,mx+.015,my+.052,.061,.029,'#352c2470');ellipse(c,mx,my+.03,.053,.040,'#fff1d2');ellipse(c,mx,my+.027,.040,.032,base);
 }
@@ -303,8 +330,8 @@ function drawGoal(c,p){
  }
  ellipse(c,outer.x,outer.y,.33,.27,'#9ea68470');ellipse(c,outer.x,outer.y,.275,.217,'#e8e0c4');ellipse(c,outer.x,outer.y,.208,.168,p.color);ellipse(c,outer.x,outer.y,.165,.13,'#faf1db');c.fillStyle=p.color;c.font='bold .20px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(p.symbol,outer.x,outer.y+.005)
 }
-function drawPawn(c,p,current){
- const cell=game.board.allCells[p.pos],x=cell.x,y=cell.y,tri=game.board.shape==='hex',r=tri?.205:.24,cy=y-r*.13;
+function drawPawn(c,p,current,position=null){
+ const cell=position||game.board.allCells[p.pos],x=cell.x,y=cell.y,tri=game.board.shape==='hex',r=tri?.221:.28,cy=y-r*.13;
  // Ground shadow, tiny stroll figure and the parasol seen from above.
  ellipse(c,x+.071,y+.075,r*1.18,r*.75,'#2f4c3851');
  if(current){ellipse(c,x,y+.018,r*1.31,r*1.17,'#fffbe2bc');c.beginPath();c.ellipse(x,y+.018,r*1.31,r*1.17,0,0,Math.PI*2);c.strokeStyle=p.color;c.lineWidth=.025;c.stroke()}
@@ -318,8 +345,8 @@ function drawPawn(c,p,current){
   let tone=shade(p.color,light),pattern=p.id%3;if(pattern===0&&i%2)tone=shade(p.color,light*1.18);if(pattern===1&&i%2)tone='#f9e5c0';if(pattern===2&&i%2)tone=shade(p.color,light*.84);
   c.beginPath();c.moveTo(x,cy);c.lineTo(v0.x,v0.y);c.quadraticCurveTo(vm.x,vm.y,v1.x,v1.y);c.closePath();
   const grad=c.createLinearGradient(x-r*.24,cy-r*.5,v0.x,v0.y);grad.addColorStop(0,tone);grad.addColorStop(1,pattern===1&&i%2?'#ebcfa1':shade(p.color,light*.82));c.fillStyle=grad;c.fill();
-  line(c,{x,y:cy},v0,'#fff8d4a0',.008);
-  c.beginPath();c.moveTo(v0.x,v0.y);c.quadraticCurveTo(vm.x,vm.y,v1.x,v1.y);c.lineWidth=.019;c.strokeStyle='#fff0d0';c.stroke();
+  line(c,{x,y:cy},v0,'#fff5d675',.007);
+  c.beginPath();c.moveTo(v0.x,v0.y);c.quadraticCurveTo(vm.x,vm.y,v1.x,v1.y);c.lineWidth=.014;c.strokeStyle='#f8eac6';c.stroke();
   if(pattern===2){let p0=rim(a,.70),p1=rim(b,.70),pm=rim((a+b)/2,.73);c.beginPath();c.moveTo(p0.x,p0.y);c.quadraticCurveTo(pm.x,pm.y,p1.x,p1.y);c.strokeStyle='#ffecc2cb';c.lineWidth=.012;c.stroke()}
  }
  ellipse(c,x,cy,r*.34,r*.31,'#fbf0d7');ellipse(c,x,cy,r*.27,r*.24,p.color);
@@ -333,22 +360,105 @@ function draw(){
  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(baseCanvas,0,0);world(ctx,game.board);const p=actor();
  for(const q of game.players)drawGoal(ctx,q);
  if(showPath&&!p.finished){const ids=shortest(game,p,-1,-1,p.pos,true);for(let j=1;j<ids.length;j++){const a=game.board.allCells[ids[j-1]],b=game.board.allCells[ids[j]];line(ctx,a,b,'#f9f8dcb9',.083);line(ctx,a,b,p.color,.033)}}
- if(p.type==='human'&&game.winner===null&&mode==='move'&&!p.finished){for(const id of walkOptions(game,p)){const t=game.board.allCells[id];poly(ctx,shrink(t,.84),'#e8f5acba','#67934b',.032);ellipse(ctx,t.x,t.y,.064,.064,'#678e55')}}
+ if(p.type==='human'&&game.winner===null&&mode!=='hedge'&&!p.finished){for(const id of walkOptions(game,p)){const t=game.board.allCells[id];poly(ctx,shrink(t,.88),'#e3f0b858','#a5c46b',.026);ellipse(ctx,t.x,t.y,.055,.055,'#678d4dbe')}}
  for(const [id,owner] of game.hedges)hedge(ctx,game.board.edges[id],owner,game);
  if(mode==='hedge'&&p.type==='human'&&game.winner===null&&selected===null){for(const e of game.board.passages){if(!game.hedges.has(e.id)&&p.wall>0){ellipse(ctx,e.x,e.y,.027,.027,'#f5f8c5c0')}else if(p.prunes>0&&game.hedges.get(e.id)===p.id){ellipse(ctx,e.x,e.y,.049,.049,'#cab668') }}}
  if(selected!==null){const e=game.board.edges[selected];if(game.hedges.has(selected)){line(ctx,e.a,e.b,'#fff3bf',.28);hedge(ctx,e,game.hedges.get(selected),game)}else hedge(ctx,e,-1,game,true)}
- for(const q of game.players)if(!q.finished)drawPawn(ctx,q,q.id===p.id&&game.winner===null);
+ for(const q of game.players)if(!q.finished&&!(gesture?.moved&&gesture.kind==='pawn'&&q.id===p.id))drawPawn(ctx,q,q.id===p.id&&game.winner===null);
+ if(gesture?.moved&&gesture.kind==='pawn'&&dragTo){ctx.save();ctx.globalAlpha=.36;drawPawn(ctx,p,false);ctx.globalAlpha=.95;drawPawn(ctx,p,true,dragTo);ctx.restore();if(gesture.target!==undefined&&gesture.target!==null){const t=game.board.allCells[gesture.target];poly(ctx,shrink(t,.93),null,'#f7ffdc',.045)}}
 }
 new ResizeObserver(()=>{baseDirty=true;requestDraw()}).observe($('boardWrap'));
 function inPoly(p,vs){let inside=false;for(let i=0,j=vs.length-1;i<vs.length;j=i++){const a=vs[i],b=vs[j];if(((a.y>p.y)!==(b.y>p.y))&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)inside=!inside}return inside}
 function edgeDist(p,e){const a=e.a,b=e.b,dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)}
-cv.addEventListener('pointerup',ev=>{if(!game||game.winner!==null||actor().type!=='human'||!layout)return;const r=cv.getBoundingClientRect(),p={x:((ev.clientX-r.left)*cv.width/r.width-layout.ox)/layout.scale,y:((ev.clientY-r.top)*cv.height/r.height-layout.oy)/layout.scale};
- if(mode==='move'){const id=walkOptions(game,actor()).find(id=>inPoly(p,game.board.allCells[id].vs));if(id!==undefined){applyAction({kind:'move',to:id});return}
-  // A border tap also opens planting mode; a deliberate confirmation still follows.
-  const best=game.board.passages.map(e=>({e,d:edgeDist(p,e)})).sort((a,b)=>a.d-b.d)[0];if(best&&best.d<.08&&(actor().wall>0||game.hedges.get(best.e.id)===actor().id)){mode='hedge';if(validPreview(best.e.id)){selected=best.e.id;update()}else showToast('ここには生垣を植えられません')}return;
+function humanTurn(){return game&&game.winner===null&&actor().type==='human'&&layout&&$('setup').hidden&&$('rules').hidden&&$('result').hidden}
+function pointFor(ev){const r=cv.getBoundingClientRect();return{x:((ev.clientX-r.left)*cv.width/r.width-layout.ox)/layout.scale,y:((ev.clientY-r.top)*cv.height/r.height-layout.oy)/layout.scale}}
+function nearestEdge(p,max=.15){
+ const q=actor();let best=null,dd=max;
+ for(const e of game.board.passages){const owner=game.hedges.get(e.id);if(owner!==undefined&&owner!==q.id)continue;if(owner===undefined&&q.wall<=0||owner===q.id&&q.prunes<=0)continue;const d=edgeDist(p,e);if(d<dd){best=e;dd=d}}
+ return best
+}
+function moveTarget(p,snap=false){
+ let closest=null,d=Infinity;for(const id of walkOptions(game,actor())){const cell=game.board.allCells[id];if(inPoly(p,cell.vs))return id;const dd=dist(p,cell);if(dd<d){closest=id;d=dd}}
+ return snap&&d<(game.board.shape==='hex'?.31:.49)?closest:null
+}
+function pawnHit(p){
+ const q=actor();if(q.finished)return false;const cell=game.board.allCells[q.pos],tri=game.board.shape==='hex';return dist(p,cell)<(tri?.265:.34);
+}
+function commitEdge(id){
+ if(id===null||id===undefined)return false;const action=game.hedges.has(id)?{kind:'prune',edge:id}:{kind:'plant',edge:id};return applyAction(action)
+}
+function tapBoard(p){
+ if(!humanTurn())return;
+ const q=actor(),m=moveTarget(p),onPawn=pawnHit(p);
+ if(onPawn){mode='move';selected=null;update();return}
+ const near=nearestEdge(p,mode==='hedge'?.32:.115);
+ // Near the centre of a highlighted tile, always walk. At a boundary, plant.
+ const centerHit=m!==null&&dist(p,game.board.allCells[m])<(game.board.shape==='hex'?.16:.28);
+ if(m!==null&&(centerHit||!near)&&mode!=='hedge'){selected=null;applyAction({kind:'move',to:m});return}
+ if(near){
+  if(!validPreview(near.id)){showToast('全員のゴールへの道を残してね');return}
+  if(selected===near.id){if(!commitEdge(near.id))showToast('ここには植えられません');return}
+  selected=near.id;mode='move';update();return;
  }
- const candidates=game.board.passages.filter(e=>!game.hedges.has(e.id)||game.hedges.get(e.id)===actor().id).map(e=>({e,d:edgeDist(p,e)})).sort((a,b)=>a.d-b.d);const e=candidates[0];if(!e||e.d>.38)return;if(!validPreview(e.e.id)){showToast('すべての人のゴールへの道を残してね');return}selected=e.e.id;update();
-});
+ if(m!==null){selected=null;applyAction({kind:'move',to:m});return}
+ if(selected!==null||mode==='hedge'){selected=null;mode='move';update()}
+}
+function beginGesture(ev,kind,el){
+ if(gesture||!humanTurn()||ev.button!==0&&ev.pointerType==='mouse')return;
+ const p=pointFor(ev),edge=kind==='tray'?null:nearestEdge(p,.15);
+ if(kind!=='tray')kind=pawnHit(p)?'pawn':edge?'edge':'tap';
+ gesture={pointer:ev.pointerId,kind,startClient:{x:ev.clientX,y:ev.clientY},start:p,moved:false,initial:selected,initialMode:mode,target:null,checked:null,owner:actor().id,game,el};
+ try{el.setPointerCapture(ev.pointerId)}catch{}
+}
+function updateGesture(ev){
+ const g=gesture;if(!g||g.pointer!==ev.pointerId)return;
+ if(!humanTurn()||g.game!==game||g.owner!==actor().id){cancelGesture();return}
+ if(!g.moved&&Math.hypot(ev.clientX-g.startClient.x,ev.clientY-g.startClient.y)<7)return;
+ g.moved=true;const p=pointFor(ev);
+ if(g.kind==='pawn'){
+  mode='move';selected=null;dragTo=p;g.target=moveTarget(p,true);
+  // A moving pawn stays a preview until release, with the real position unchanged.
+  requestDraw();
+ }else if(g.kind==='edge'||g.kind==='tray'){
+  const r=cv.getBoundingClientRect(),inside=ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom;
+  const e=inside?nearestEdge(p,.29):null;
+  if(g.checked!==(e?.id??null)){g.checked=e?.id??null;g.target=e&&validPreview(e.id)?e.id:null;selected=g.target;mode='move';}
+  requestDraw();
+ }
+ ev.preventDefault()
+}
+let ignoreTrayClickUntil=0;
+function cancelGesture(){
+ const g=gesture;if(!g)return;gesture=null;dragTo=null;
+ try{g.el.releasePointerCapture(g.pointer)}catch{}
+ if(g.kind==='tray'&&g.moved)ignoreTrayClickUntil=Date.now()+400;
+ if(g.game===game&&g.owner===actor().id){selected=g.initial;mode=g.initialMode;update()}
+}
+function endGesture(ev){
+ const g=gesture;if(!g||g.pointer!==ev.pointerId)return;
+ if(g.moved)updateGesture(ev);if(gesture!==g)return;
+ gesture=null;dragTo=null;
+ try{g.el.releasePointerCapture(g.pointer)}catch{}
+ if(!humanTurn()||g.game!==game||g.owner!==actor().id)return;
+ if(g.kind==='tray'&&g.moved)ignoreTrayClickUntil=Date.now()+400;
+ if(g.moved){
+  const id=g.target;selected=null;mode='move';
+  if(g.kind==='pawn'&&id!==null&&id!==undefined&&applyAction({kind:'move',to:id}))return;
+  if((g.kind==='edge'||g.kind==='tray')&&id!==null&&id!==undefined&&commitEdge(id))return;
+  if(g.kind!=='tap')showToast(g.kind==='pawn'?'日傘は明るい石畳へ':'植えられる石畳の境目まで動かしてね');update();return;
+ }
+ if(g.kind!=='tray')tapBoard(pointFor(ev));
+}
+cv.addEventListener('pointerdown',ev=>beginGesture(ev,'board',cv));
+$('hedgeMode').addEventListener('pointerdown',ev=>beginGesture(ev,'tray',$('hedgeMode')));
+for(const el of [cv,$('hedgeMode')]){
+ el.addEventListener('pointermove',updateGesture);
+ el.addEventListener('pointerup',endGesture);
+ el.addEventListener('pointercancel',cancelGesture);
+ el.addEventListener('lostpointercapture',()=>{if(gesture?.el===el)cancelGesture()});
+}
+cv.addEventListener('contextmenu',ev=>ev.preventDefault());
+$('hedgeMode').addEventListener('contextmenu',ev=>ev.preventDefault());
 function update(){
  if(!game)return;const p=actor(),human=p.type==='human'&&game.winner===null,canPrune=p.prunes>0&&[...game.hedges.values()].includes(p.id),team=game.cfg.teams!=='solo';
  $('players').style.setProperty('--cols',game.players.length===2?'2':game.players.length===3?'3':game.players.length===4?'2':'3');
@@ -357,7 +467,7 @@ function update(){
  $('turnLabel').style.color=game.winner===null?p.color:'#32664a';$('turnInfo').textContent=game.winner!==null?game.steps+' 手':p.type!=='human'?'庭園を考えています…':p.finished?'仲間を援護しよう':game.round+' 巡目 · 剪定 '+p.prunes;
  $('moveMode').disabled=!human||p.finished;$('hedgeMode').disabled=!human||(!p.wall&&!canPrune);$('moveMode').classList.toggle('here',mode==='move');$('hedgeMode').classList.toggle('here',mode==='hedge');
  $('actions').hidden=selected!==null;$('confirm').hidden=selected===null;$('commit').textContent=selected!==null&&game.hedges.has(selected)?'生垣を剪定する':'ここに植える';$('commit').disabled=!human||selected===null;$('undo').disabled=!history.length||game.winner!==null||game.players.every(x=>x.type!=='human');
- $('pass').hidden=!human||(!p.finished&&walkOptions(game,p).length>0);$('pathToggle').textContent=showPath?'道筋を隠す':'道筋を表示';$('hint').textContent=game.winner!==null?'完成した庭園':!human?'CPUの手番':selected!==null?'配置場所を確認':'move'===mode?'明るい石畳にタップして歩く':'石畳の境目をタップ';requestDraw()
+ $('pass').hidden=!human||(!p.finished&&walkOptions(game,p).length>0);$('pathToggle').textContent=showPath?'道筋を隠す':'道筋を表示';$('hint').textContent=game.winner!==null?'完成した庭園':!human?'CPUの手番':selected!==null?'同じ境目をもう一度タップで確定':mode==='move'?'日傘をドラッグ・石畳をタップ':'生垣を置きたい境目をタップ';requestDraw()
 }
 function showResult(){const w=game.winner;if(w===-1){$('winnerText').textContent='引き分け';$('winnerDetail').textContent='庭園の手入れを600手で終了しました。'}else{const t=game.players.filter(p=>p.team===w),solo=game.cfg.teams==='solo';$('winnerText').textContent=solo?(t[0].type==='human'?'P':'CPU')+(t[0].id+1)+' の勝ち！':'チーム '+(w+1)+' の勝ち！';$('winnerDetail').textContent=game.steps+' 手で '+t.length+' 人の庭園が完成しました。'}$('result').hidden=false}
 function syncSetup(){
@@ -374,19 +484,19 @@ for(const [id,key] of [['nSeg','n'],['shapeSeg','shape'],['mapSeg','map'],['size
 function startGame(c=config){
  clearTimeout(cpuTimer);if(!c.seats.slice(0,c.n).includes('human')){showToast('人間のプレイヤーを1人以上選んでね');return}
  game=createGame(c);if(game.players.some(p=>p.pos===undefined||!Number.isFinite(shortest(game,p)))){showToast('この盤面では道がつながりません。別の庭園を選んでね。');game=null;return}
- history=[];mode='move';selected=null;showPath=false;baseDirty=true;$('setup').hidden=true;$('result').hidden=true;document.body.classList.remove('gallery');$('closeSetup').hidden=false;update();scheduleCPU();
+ gesture=null;dragTo=null;history=[];mode='move';selected=null;showPath=false;baseDirty=true;$('setup').hidden=true;$('result').hidden=true;document.body.classList.remove('gallery');$('closeSetup').hidden=false;update();scheduleCPU();
 }
 $('start').onclick=()=>startGame();
 $('moveMode').onclick=()=>{mode='move';selected=null;update()};
-$('hedgeMode').onclick=()=>{mode='hedge';selected=null;update()};
-$('cancel').onclick=()=>{selected=null;update()};
+$('hedgeMode').onclick=()=>{if(Date.now()<ignoreTrayClickUntil)return;mode=mode==='hedge'?'move':'hedge';selected=null;update()};
+$('cancel').onclick=()=>{selected=null;mode='move';update()};
 $('commit').onclick=()=>{if(selected===null)return;const action=game.hedges.has(selected)?{kind:'prune',edge:selected}:{kind:'plant',edge:selected};if(!applyAction(action))showToast('ここには植えられません')};
 $('pass').onclick=()=>applyAction({kind:'pass'});
 $('pathToggle').onclick=()=>{showPath=!showPath;update()};
-$('undo').onclick=()=>{if(!history.length||game.winner!==null)return;clearTimeout(cpuTimer);let s;do{s=history.pop();restore(s)}while(history.length&&actor().type!=='human');selected=null;mode=actor().finished?'hedge':'move';update();scheduleCPU()};
-$('menu').onclick=()=>{clearTimeout(cpuTimer);$('setup').hidden=false;syncSetup()};
+$('undo').onclick=()=>{if(!history.length||game.winner!==null)return;clearTimeout(cpuTimer);let s;do{s=history.pop();restore(s)}while(history.length&&actor().type!=='human');selected=null;mode='move';update();scheduleCPU()};
+$('menu').onclick=()=>{cancelGesture();clearTimeout(cpuTimer);$('setup').hidden=false;syncSetup()};
 $('closeSetup').onclick=()=>{$('setup').hidden=true;scheduleCPU()};
-$('help').onclick=$('setupHelp').onclick=()=>{clearTimeout(cpuTimer);$('rules').hidden=false};
+$('help').onclick=$('setupHelp').onclick=()=>{cancelGesture();clearTimeout(cpuTimer);$('rules').hidden=false};
 $('closeRules').onclick=()=>{$('rules').hidden=true;scheduleCPU()};
 $('again').onclick=()=>startGame(game.cfg);
 $('newGame').onclick=()=>{$('result').hidden=true;$('setup').hidden=false;syncSetup()};
