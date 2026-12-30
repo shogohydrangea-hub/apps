@@ -895,16 +895,11 @@ const DEMO={
     }
     g.globalCompositeOperation='source-over';
   },
-  chase(g,w,h,t){ /* 8の字を滑る玉を、尾が遅れて追いかける */
-    const b=h-62,R=Math.min(b*.075,9),cx=w/2,cy=b*.54,ax=Math.min(w*.36,b*1.5),ay=b*.34;
-    const P=u=>{const a=u*1.7+Math.sin(u*1.7)*.25;return[cx+Math.sin(a)*ax,cy+Math.sin(a*2)*ay]};
-    const N=90,T=1.5;g.lineCap='butt';g.globalCompositeOperation='lighter';
-    for(let i=N;i>0;i--){
-      const k=1-i/N,[x0,y0]=P(t-i/N*T),[x1,y1]=P(t-(i-1)/N*T),c=`255,${Math.round(60+150*k*k)},${Math.round(50+90*k*k*k)}`;
-      g.strokeStyle=`rgba(${c},${.06+.08*k})`;g.lineWidth=R*(.8+1.5*k);g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
-      g.strokeStyle=`rgba(${c},${.3+.7*k})`;g.lineWidth=1+R*1.15*k*k;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
-    }
-    const [x,y]=P(t);orb(g,x,y,R,'255,246,230',1);g.globalCompositeOperation='source-over';
+  chase(g,w,h,t){ /* 先頭がサッと動いて止まり、分身が1つずつ遅れて追いついて重なる */
+    const b=h-66,R=Math.min(b*.09,11),cx=w/2,cy=b*.54,ax=Math.min(w*.38,b*1.6),ay=b*.33,C=1.9,M=.8,N=6,D=.15;
+    const P=u=>{const n=Math.floor(u/C),k=Math.min(1,(u-n*C)/M),e=k*k*k*(k*(k*6-15)+10),a=(n+e)*2.05+.9;return[cx+Math.sin(a)*ax,cy+Math.sin(a*2)*ay]};
+    for(let i=N;i>0;i--){const k=1-(i-1)/N,[x,y]=P(t+20-i*D);orb(g,x,y,R*(.62+.33*k),`255,${Math.round(60+147*k)},${Math.round(50+88*k)}`,.4+.5*k)}
+    const [x,y]=P(t+20);orb(g,x,y,R,'255,246,230',1);
   },
   drop(g,w,h,t){ /* 弧を描いて跳ねる玉が、通った所に自分を置いていく */
     const b=h-74,R=Math.min(b*.075,9),L=5.2,q=t%L,run=3.7,gap=run/21,fade=1-Math.min(1,Math.max(0,(q-4.4)/.7));
