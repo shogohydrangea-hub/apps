@@ -2018,8 +2018,10 @@ const GOOD=/寝返った|敵の槌が燃え|ふさいだ|敵の総大将が逃�
 const toneOf=(s,u,k)=>GOOD.test(s)?'good':k===2||BAD_.test(s)?!BAD_.test(s)&&u&&!u.ty&&u.side===1?'good':'bad':null;
 function banner(k,t,sub,at,acts){BN={k,t,sub,at,acts,n:performance.now()};snd(q=>{if(k==='bad'){drum(q,1,.62);drum(q+.42,1,.62);drum(q+.84,1,.58)}else if(k==='good')strike('conch',q,.7);else gong(q,.7)});alertUI()}
 function noBanner(k){if(!k||BN?.k===k)BN=null;alertUI()}
-// say() から呼ぶ。帯にしたら true。2回目からは時を止めず、10分たてばまた止める
-function alertSay(s,u,k){const c=bnB()&&toneOf(s,u,k);if(!c)return 0;const id='bn'+s.replace(/^.*?(が|は|、)/,'').slice(0,14),old=seenOnce[id]!=null&&T-seenOnce[id]<600;if(BN?.k==='ask')return old?1:2;if(!old)seenOnce[id]=T;const m=s.match(/^(.+?[。！])(.+)$/);banner(c,(m?m[1]:s).replace(/。$/,''),m?m[2]:'',u);return old?1:2}
+// 好機では時を止めない。すぐ動かないと逃すもの（門が破れた、塔や囲いが落ちた）だけは止める（2026-12-30、しょうごと相談して了承）
+const NOW_=/破れた|奪った|下ろした|開いた！|崩れた！|囲いが落ちた！/;
+// say() から呼ぶ。0 帯にしない、1 帯だけ、2 帯を出して時を止める。2回目からは止めず、10分たてばまた止める
+function alertSay(s,u,k){const c=bnB()&&toneOf(s,u,k);if(!c)return 0;const id='bn'+s.replace(/^.*?(が|は|、)/,'').slice(0,14),old=seenOnce[id]!=null&&T-seenOnce[id]<600;const hold=c==='bad'||k===2&&NOW_.test(s)?2:1;if(BN?.k==='ask')return old?1:hold;if(!old)seenOnce[id]=T;const m=s.match(/^(.+?[。！])(.+)$/);banner(c,(m?m[1]:s).replace(/。$/,''),m?m[2]:'',u);return old?1:hold}
 const tS=s=>s>=100?`約${round(s/60)}分`:`${max(1,round(s))}秒`;
 // いま、負けや勝ちがどこまで近いか
 function edge_(){if(!bnB())return null;const m=MP.ms,K=KABE;
