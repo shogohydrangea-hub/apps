@@ -882,15 +882,9 @@ function choose(l){
 }
 
 /* ---------- 最初の画面の見本 ---------- */
-function person(g,x,y,h,ph,al){
-  const L=h*.27,s=Math.sin(ph),k=h*.1;g.globalAlpha=al;g.lineCap='round';g.lineJoin='round';
-  const hy=y-h*.46,sy=y-h*.74,li=(c,w,...p)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()};
-  const leg=(q,c)=>{const kx=x+Math.sin(q)*L*.75+h*.02,ky=hy+Math.cos(q)*L*.82,bend=Math.max(0,-Math.cos(ph+(c==='#59627a'?Math.PI:0)))*.8;li(c,k,x,hy,kx,ky,kx+Math.sin(q-bend)*L*.8-h*.01,Math.min(y,ky+Math.cos(q-bend)*L*.85))};
-  leg(-s*.6,'#59627a');li('#b9b2a4',k*.72,x,sy,x+s*h*.13,sy+h*.17,x+s*h*.2+h*.05,sy+h*.27);
-  leg(s*.6,'#7d88a6');li('#f2f0ec',k*1.75,x,sy+h*.03,x,hy-h*.02);
-  li('#ded8cb',k*.72,x,sy,x-s*h*.13,sy+h*.17,x-s*h*.2+h*.05,sy+h*.27);
-  g.fillStyle='#ffcf8a';g.beginPath();g.arc(x+h*.015,y-h*.9,h*.085,0,7);g.fill();g.globalAlpha=1;
-}
+/* 3つとも同じ「光」で見せる。glow=にじみ、玉=芯 */
+function glow(g,x,y,r,c,a){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${c},${a})`);q.addColorStop(.35,`rgba(${c},${a*.32})`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
+function orb(g,x,y,r,c,a){glow(g,x,y,r*3.2,c,.42*a);g.fillStyle=`rgba(${c},${a})`;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
 const DEMO={
   photo(g,w,h,t){ /* 流れる光が1枚に溜まっていく */
     const p=Math.min(1,(t%5)/3.6);g.globalCompositeOperation='lighter';g.lineCap='round';
@@ -901,8 +895,27 @@ const DEMO={
     }
     g.globalCompositeOperation='source-over';
   },
-  chase(g,w,h,t){const y=h-66,H=Math.min(h*.66,y-6),sp=Math.max(w/4.2,H*.6),x=((t*sp)%(w*1.7))-w*.1;for(let k=7;k>=0;k--){const d=k*.17;person(g,x-d*sp,y,H,(t-d)*6,k?.5*(1-k/8):1)}},
-  drop(g,w,h,t){const y=h-66,H=Math.min(h*.66,y-6),T=5.5,q=t%T,sp=Math.max(w/4,H*.75),X=a=>-w*.04+a*sp;for(let a=.55;a<q&&X(a)<w;a+=.55)person(g,X(a),y,H,a*6,.62);person(g,X(q),y,H,q*6,1)}
+  chase(g,w,h,t){ /* 8の字を滑る玉を、尾が遅れて追いかける */
+    const b=h-62,R=Math.min(b*.075,9),cx=w/2,cy=b*.54,ax=Math.min(w*.36,b*1.5),ay=b*.34;
+    const P=u=>{const a=u*1.7+Math.sin(u*1.7)*.25;return[cx+Math.sin(a)*ax,cy+Math.sin(a*2)*ay]};
+    const N=90,T=1.5;g.lineCap='butt';g.globalCompositeOperation='lighter';
+    for(let i=N;i>0;i--){
+      const k=1-i/N,[x0,y0]=P(t-i/N*T),[x1,y1]=P(t-(i-1)/N*T),c=`255,${Math.round(60+150*k*k)},${Math.round(50+90*k*k*k)}`;
+      g.strokeStyle=`rgba(${c},${.06+.08*k})`;g.lineWidth=R*(.8+1.5*k);g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
+      g.strokeStyle=`rgba(${c},${.3+.7*k})`;g.lineWidth=1+R*1.15*k*k;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
+    }
+    const [x,y]=P(t);orb(g,x,y,R,'255,246,230',1);g.globalCompositeOperation='source-over';
+  },
+  drop(g,w,h,t){ /* 弧を描いて跳ねる玉が、通った所に自分を置いていく */
+    const b=h-74,R=Math.min(b*.075,9),L=5.2,q=t%L,run=3.7,gap=run/21,fade=1-Math.min(1,Math.max(0,(q-4.4)/.7));
+    const P=u=>{const k=u/run,n=k*3,i=Math.floor(n),f=n-i,top=[.86,.62,.42,.3][Math.min(3,i)];return[w*(-.03+1.06*k),b-R*1.6-4*f*(1-f)*(b-R*3.6)*top]};
+    for(let i=0;i*gap<=Math.min(q,run);i++){
+      const [x,y]=P(i*gap),age=q-i*gap,k=i/21,pop=Math.max(0,1-age/.35);
+      const c=`${255},${Math.round(207-133*(1-k))},${Math.round(138-77*(1-k))}`;
+      orb(g,x,y,R*(.86+.3*pop),c,(.9+.1*pop)*fade);
+    }
+    if(q<run){const [x,y]=P(q);g.globalCompositeOperation='lighter';orb(g,x,y,R*1.12,'255,246,230',1);g.globalCompositeOperation='source-over'}
+  }
 };
 let hl=0;
 function homeLoop(){
