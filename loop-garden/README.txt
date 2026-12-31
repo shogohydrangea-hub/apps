@@ -1,9 +1,18 @@
-LOOP GARDEN v3.16
+LOOP GARDEN v3.19
 ==================
 
 Files
 - index.html (loop_garden_v3_16.html in the source zip) : self-contained HTML music loop instrument
 - COPYING.GPL-2.0 : existing licensed sample/soundfont license copy retained from v3.10 package
+
+Changes in v3.19 (2026-12-31)
+- New melody fold 「中東」: 16 four-bar phrases taken from the day and night music of the game マラケシュ (written for that game).
+  With ヒジャーズ風 they sound note for note as in the game music; with any other progression they follow its chords.
+  An instrument listed in DESERT_HOME plays them at the original height, others in their own register.
+- New pad fold 「中東」: マクスーム and a quiet night darbuka, two frame-drum patterns, a riq-like tambourine, hand claps and a triangle.
+  They reuse the recordings already in snd/. REAL_DRUMS hits take an optional 4th value: the bar (0-3) in which the hit plays.
+- Two sample songs built only from these parts: 「マラケシュの昼」 (100 BPM) and 「マラケシュの夜」 (66 BPM).
+- Checked by comparing every scheduled note with the original score and by offline rendering; NOT checked by listening.
 
 Additions after v3.16 (2026-12-27, still shown as v3.16 so saved songs stay compatible)
 - New fold "環境音": rain, wind, rustling leaves, sand, footsteps and a creaking door are synthesized for this app.
