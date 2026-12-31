@@ -479,6 +479,7 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
     <p>好きな場所に星を灯そう。<br>光で包んだ場所が、あなたの空になる。</p>
     <p class="lostIntro"><b>逃げ道をなくした相手の星は、迷子星。</b><br>迷子星を見つけたら、つかまえよう。<br>つかまえた迷子星は、空が完成するときに<br>相手の空へ還っていく。</p>
     <div class="modeChoices">
+      <button class="modeChoice" id="modeResume" type="button" hidden><b>続きから</b><span id="resumeInfo"></span></button>
       <button class="modeChoice" id="modeFree" type="button"><b>FREE FIELD</b><span>好きな空で、一戦</span></button>
       <button class="modeChoice" id="modeGuide" type="button"><b>GUIDE</b><span>星の灯し方を知る</span></button>
       <button class="modeChoice featured" id="modeVoyage" type="button"><b>VOYAGE</b><span>18の星域をめぐる</span></button>
@@ -1058,6 +1059,7 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
     guidePanel.classList.toggle('show',which==='guide'); guidePanel.setAttribute('aria-hidden',which==='guide'?'false':'true');
     voyagePanel.classList.toggle('show',which==='voyage'); voyagePanel.setAttribute('aria-hidden',which==='voyage'?'false':'true');
     if(which==='voyage') renderVoyageStages();
+    if(which==='home') resumeUI();
   }
   function hideIntro(){
     document.body.classList.remove('introOpen');
@@ -1076,6 +1078,38 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
       b.addEventListener('click',()=>startVoyageStage(i));
       voyageStagesEl.appendChild(b);
     });
+  }
+  // 続きから。一手ごとに残し、結果が出たら消す（GUIDEは残さない）
+  const SAVE='lumaSave';
+  function saved(){
+    try{
+      const s=JSON.parse(localStorage.getItem(SAVE));
+      return s&&s.v===1&&FIELD_SIZES().includes(String(s.n))&&s.g.length===s.n&&(s.play==='free'||VOYAGE[s.stage])?s:null;
+    }catch(e){ return null; }
+  }
+  const FIELD_SIZES=()=>[...fieldDensitySel.options].map(o=>o.value);
+  function dropSave(){ if(playMode!=='guide') try{ localStorage.removeItem(SAVE); }catch(e){} }
+  function keep(next){
+    if(playMode==='guide') return;
+    try{ localStorage.setItem(SAVE,JSON.stringify({v:1,play:playMode,stage:voyageStageIndex,mode:gameModeSel.value,shape:stageShapeSel.value,n:N,level:difficultySel.value,
+      g,turn:next,captures,history,moves:moveCounter,ko:koSleep,last:lastMove,lastBy:lastBySide,chain:stabilizeChain,resting:novaResting,held:[...heldBefore]})); }catch(e){}
+  }
+  function resumeUI(){
+    const s=saved(), b=document.getElementById('modeResume'); b.hidden=!s; if(!s) return;
+    const where=s.play==='voyage'?`SECTOR ${String(s.stage+1).padStart(2,'0')} ${VOYAGE[s.stage].name}`:`VEGA × ${s.mode==='pvp'?'ALTAIR':'NOVA'}`;
+    document.getElementById('resumeInfo').textContent=`${where} · ${s.n}×${s.n} · ${s.moves}手`;
+  }
+  function resumeGame(){
+    const s=saved(); if(!s){ resumeUI(); return; }
+    playMode=s.play; guidePracticeMode=false; voyageStageIndex=s.stage;
+    gameModeSel.value=s.mode; stageShapeSel.value=s.shape; fieldDensitySel.value=String(s.n); difficultySel.value=s.level;
+    hideIntro(); reset();
+    g=s.g; captures=s.captures; history=s.history; moveCounter=s.moves; koSleep=s.ko; lastMove=s.last; lastBySide=s.lastBy;
+    stabilizeChain=s.chain; novaResting=s.resting; heldBefore=new Set(s.held); turn=s.turn;
+    updateCaptureBanks(); renderEverything();
+    if(stabilizeChain>=2){ beginCleanupAndResult(); return; }
+    showMessage('さっきの空の、続きから。',1800);
+    if(!isPvP()&&turn===B){ locked=true; renderEverything(); const token=roundId; setTimeout(()=>{ if(token===roundId) cpuTurn(); },1100); }
   }
   function startFree(mode='cpu'){
     playMode='free'; guidePracticeMode=false;
@@ -1901,7 +1935,7 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
       if(g[nr][nc]===col) lastLinkBursts.push([[r,c],[nr,nc]]);
     }
     if(soundChk.checked) lumaSound(col,connected,lm.caps>0);
-    renderEverything();
+    renderEverything(); keep(capturedColor);
     if(lm.caps>0) showMessage(lm.caps===1?'ひとつ、相手の光がほどけた。':`${lm.caps}つの光が、すうっとほどけた。`, 1800);
     return true;
   }
@@ -2025,11 +2059,11 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
     locked=true;
     if(isPvP()){
       const who=turn===A?'VEGA':'ALTAIR';
-      turn=turn===A?B:A;
+      turn=turn===A?B:A; keep(turn);
       showPassNotice(`${who}は灯すのを終えた。`, 'もう一方も終えれば、この空で結果へ。まだ続けるなら、そのまま星を灯せます。',0,
         ()=>{ locked=false; renderEverything(); });
     }else{
-      turn=B;
+      turn=B; keep(B);
       renderEverything();
       showPassNotice('VEGAは灯すのを終えた。', 'NOVAも終えれば、この空で結果へ。',0,
         ()=>{ showMessage('NOVAが、この空で終えるか考えてる…',900); const token=roundId; setTimeout(()=>{ if(token===roundId) cpuTurn(); },1050); });
@@ -2092,9 +2126,9 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
           ()=>{ beginCleanupAndResult(); });
         return;
       }
-      if(novaResting){ turn=A; locked=false; renderEverything(); showMessage('NOVAは、この空のままでいいみたい。',1600); return; }
+      if(novaResting){ turn=A; locked=false; keep(A); renderEverything(); showMessage('NOVAは、この空のままでいいみたい。',1600); return; }
       novaResting=true;
-      turn=A; locked=true; renderEverything();
+      turn=A; locked=true; keep(A); renderEverything();
       showPassNotice('NOVAは灯すのを終えた。', reason+' VEGAも終えれば結果へ。まだ続けるなら、そのまま星を灯せます。',0,
         ()=>{ locked=false; renderEverything(); });
       return;
@@ -2120,7 +2154,7 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
 
   function beginCleanupAndResult(){
     if(cleanupRunning || gameEnded) return;
-    cleanupRunning=true; locked=true; balanceEl.classList.add('ended'); passNotice.classList.remove('show'); stateMini.textContent='FIELD FLOW'; stateMain.textContent='SETTLING'; turnText.textContent='ほどけた光を整理中…';
+    keep(turn); cleanupRunning=true; locked=true; balanceEl.classList.add('ended'); passNotice.classList.remove('show'); stateMini.textContent='FIELD FLOW'; stateMain.textContent='SETTLING'; turnText.textContent='ほどけた光を整理中…';
     const dead=findDeadStones(g), token=roundId;
     if(!dead.length){
       showMessage('盤面の光が、すうっと静まっていく。',1300);
@@ -2236,7 +2270,7 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
         {
           const isDraw=score.winner===E;
           const winA=score.winner===A;
-          lastFinalWinner=score.winner;
+          lastFinalWinner=score.winner; dropSave();
           if(playMode==='voyage'){
             if(winA && voyageStageIndex<VOYAGE.length-1) setVoyageUnlocked(voyageStageIndex+1);
             if(winA && voyageStageIndex===VOYAGE.length-1) setVoyageUnlocked(VOYAGE.length-1);
@@ -2744,6 +2778,7 @@ i.flying{position:fixed;left:-8px;top:-8px;z-index:60;pointer-events:none}
   resultCloseBtn.addEventListener('pointerdown', leaveResult);
   resultCloseBtn.addEventListener('click', leaveResult);
   stabilizeBtn.addEventListener('click', onHumanStabilize);
+  document.getElementById('modeResume').addEventListener('click',resumeGame);
   document.getElementById('modeFree').addEventListener('click',()=>showIntroPanel('free'));
   document.getElementById('freeCpu').addEventListener('click',()=>startFree('cpu'));
   document.getElementById('freePvp').addEventListener('click',()=>startFree('pvp'));

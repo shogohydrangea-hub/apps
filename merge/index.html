@@ -16,8 +16,8 @@ body{background:var(--bg);color:var(--fg);font-family:-apple-system,"Hiragino Sa
 #goal{height:24px;font-size:16px;font-weight:700;display:flex;gap:14px;align-items:center}
 #wrap{position:relative;flex:1;min-height:0;width:100%;max-width:420px;display:flex;justify-content:center}
 canvas{height:100%;max-width:100%;aspect-ratio:360/600;touch-action:none;border-radius:16px}
-.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#000b;color:#fff;border-radius:16px;font-weight:800;text-align:center}
-.ov button{font-size:17px;padding:12px 26px;border:0;border-radius:99px;background:var(--sel);color:#fff;font-weight:700;min-width:210px}
+.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;gap:12px;background:#000b;color:#fff;border-radius:16px;font-weight:800;text-align:center}
+.ov>*{flex-shrink:0}.ov button{font-size:17px;padding:12px 26px;border:0;border-radius:99px;background:var(--sel);color:#fff;font-weight:700;min-width:210px}
 .ov .stg{background:#fff3;min-width:0;padding:10px 12px;font-size:15px}
 .ov .stg.on{background:#fff;color:#333}
 #legend{font-size:15px;padding:4px 0;text-align:center}
@@ -25,7 +25,7 @@ canvas{height:100%;max-width:100%;aspect-ratio:360/600;touch-action:none;border-
 <div id="hud"><div><span>スコア</span><b id="sc">0</b></div><div style="text-align:center"><span>次</span><b id="nx"></b></div><div><span>ベスト</span><b id="bs">0</b></div><div><button class="ib" id="snd">🔊</button><button class="ib" id="mn">☰</button></div></div>
 <div id="goal"></div>
 <div id="wrap"><canvas id="c"></canvas>
-<div class="ov" id="menu" style="display:flex"><div style="font-size:26px">🍹 スライドマージ 🍰</div><div style="font-size:14px;font-weight:600">ステージ</div><div id="stgs" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:300px"></div><button id="m1">スコアチャレンジ</button><button id="m2" style="background:#2a9d8f">ミッションモード</button><div style="font-size:12px;font-weight:500;opacity:.8">ミッション：5回クリアでレベルクリア、全5レベルで大クリア<br>同じ3つが同時に触れると2段階アップ！</div></div>
+<div class="ov" id="menu" style="display:flex"><div style="font-size:26px">🍹 スライドマージ 🍰</div><div style="font-size:14px;font-weight:600">ステージ</div><div id="stgs" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:300px"></div><button id="cont" hidden style="background:#fff;color:#4a2c12;line-height:1.35">続きから<br><span id="contT" style="font-size:12px;font-weight:600;opacity:.75"></span></button><button id="m1">スコアチャレンジ</button><button id="m2" style="background:#2a9d8f">ミッションモード</button><div style="font-size:12px;font-weight:500;opacity:.8">ミッション：5回クリアでレベルクリア、全5レベルで大クリア<br>同じ3つが同時に触れると2段階アップ！</div></div>
 <div class="ov" id="over"><div id="ot" style="font-size:28px"></div><div id="fs" style="font-size:18px"></div><button id="nl" style="display:none;background:#2a9d8f"></button><button id="rs">もう一回</button><button id="bk" style="background:#fff3">メニュー</button></div></div>
 <div id="legend"></div>
 <script>
@@ -56,12 +56,23 @@ $('snd').onclick=()=>{initAC();on=!on;$('snd').textContent=on?'🔊':'🔇';if(o
 // menu
 ST.forEach((s,i)=>{const b=document.createElement('button');b.className='stg'+(i?'':' on');b.textContent=s.ic+' '+s.n;b.onclick=()=>{si=i;[...$('stgs').children].forEach((x,j)=>x.classList.toggle('on',j==i))};$('stgs').appendChild(b)});
 $('m1').onclick=()=>start('score');$('m2').onclick=()=>start('mission');
-$('mn').onclick=()=>{over=true;$('over').style.display='none';$('menu').style.display='flex'};
+$('mn').onclick=()=>{keep();over=true;contUI();$('over').style.display='none';$('menu').style.display='flex'};
 $('rs').onclick=()=>mode=='mission'?start('mission',lvl>=4&&$('nl').style.display=='none'&&rd>=5?0:lvl,rd>=5&&lvl>=4?0:lvStart):start('score');$('nl').onclick=()=>start('mission',lvl+1,score);$('bk').onclick=$('mn').onclick;
+// 続きから。1球でも打ったら残し、ゲームオーバーで消す
+const SK='mt2_save';let dirty=false;
+function saved(){try{const s=JSON.parse(localStorage.getItem(SK));return s&&s.v===1&&ST[s.si]&&(s.mode=='score'||s.mode=='mission')&&(s.next||Array.isArray(s.bodies)&&s.nextI)?s:null}catch(e){return null}}
+function put(o){try{o?localStorage.setItem(SK,JSON.stringify({v:1,si,mode,...o})):localStorage.removeItem(SK)}catch(e){}}
+function keep(){if(!over&&dirty)put({lvl,rd,lvStart,score,held,nextI,goals,made,bodies:bodies.filter(b=>!b.dead).map(b=>({c:b.c,t:b.t,x:+b.x.toFixed(2),y:+b.y.toFixed(2),vx:+b.vx.toFixed(3),vy:+b.vy.toFixed(3)}))})}
+function contUI(){const s=saved();$('cont').hidden=!s;if(s)$('contT').textContent=ST[s.si].ic+' '+(s.mode=='mission'?'ミッション Lv'+(s.lvl+1):'スコアチャレンジ')+'　'+s.score+'点'}
+$('cont').onclick=()=>{const s=saved();if(!s)return contUI();$('stgs').children[s.si].onclick();
+ start(s.mode,s.lvl,s.score);if(s.next)return;
+ rd=s.rd;lvStart=s.lvStart;goals=s.goals;made=s.made;held=s.held;nextI=s.nextI;for(const b of s.bodies)add(b.c,b.t,b.x,b.y,b.vx,b.vy).pop=0;
+ dirty=true;wait=.6;goalUI();ui()};
+addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()});setInterval(keep,1000);
 function key(){return 'mt2_'+mode+'_'+si}
 function rnd(){const w=mode=='mission'&&lvl>=4?[0,1,1,2,2,3]:mode=='mission'&&lvl>=2?[0,0,1,1,2,2]:[0,0,0,1,1,2];return{c:Math.random()*S.ch.length|0,t:w[Math.random()*6|0]}}
 const emo=i=>S.ch[i.c][i.t];
-function start(m,lv=0,sc0=0){initAC();mode=m;lvl=lv;rd=0;lvStart=sc0;S=ST[si];TOP=S.ch[0].length-1;bodies=[];parts=[];ft=[];banner={s:'',l:0};score=sc0;over=false;wait=.3;blocked=0;held=null;nextI=rnd();drag=null;combo=0;comboT=0;genGoals();
+function start(m,lv=0,sc0=0){initAC();mode=m;lvl=lv;rd=0;lvStart=sc0;S=ST[si];TOP=S.ch[0].length-1;bodies=[];parts=[];ft=[];banner={s:'',l:0};score=sc0;over=false;dirty=false;wait=.3;blocked=0;held=null;nextI=rnd();drag=null;combo=0;comboT=0;genGoals();
  best=0;try{best=+localStorage.getItem(key())||0}catch(e){}
  $('menu').style.display='none';$('over').style.display='none';$('nl').style.display='none';$('rs').textContent=m=='mission'?'このレベルをやり直す':'もう一回';
  $('legend').style.fontSize=S.ch[0].length>5?'12px':'15px';$('legend').innerHTML=S.ch.map(c=>c.join(c.length>5?'›':'→')).join('<br>');
@@ -78,7 +89,7 @@ function saveBest(){if(score>best){best=score;try{localStorage.setItem(key(),bes
 function roundClear(){const bn=300*(lvl+1);score+=bn;rd++;saveBest();
  if(rd>=5){score+=1000*(lvl+1);saveBest();ui();levelClear();return}
  banner={s:'ROUND '+rd+' CLEAR! +'+bn,l:1.8};sfx.round();genGoals();goalUI();ui()}
-function levelClear(){over=true;const all=lvl>=4;$('ot').textContent=all?'🏆 ALL CLEAR!! 🏆':'🎉 LEVEL '+(lvl+1)+' クリア！';$('fs').textContent='スコア '+score+(score>=best?'（ベスト更新！）':'');
+function levelClear(){over=true;const all=lvl>=4;put(all?null:{next:1,lvl:lvl+1,score});$('ot').textContent=all?'🏆 ALL CLEAR!! 🏆':'🎉 LEVEL '+(lvl+1)+' クリア！';$('fs').textContent='スコア '+score+(score>=best?'（ベスト更新！）':'');
  $('nl').style.display=all?'none':'block';$('nl').textContent='次のレベルへ（Lv'+(lvl+2)+'）';$('rs').textContent=all?'最初からもう一回':'このレベルをやり直す';sfx.win();setTimeout(()=>$('over').style.display='flex',700)}
 function add(c,t,x,y,vx,vy){const b={c,t,x,y,vx,vy,r:rad(c,t),pop:1,tc:0};bodies.push(b);return b}
 function burst(x,y,col){for(let i=0;i<10;i++){const a=Math.random()*6.28,s=1+Math.random()*3;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,col})}}
@@ -93,7 +104,7 @@ function merge(L){
  if(top){burst(x,y,'#ffd700')}else{const nt=Math.min(TOP,t+(n==3?2:1));add(c,nt,x,y,vx,vy);made[c][nt]++;goalUI()}
  saveBest();ui();
  if(mode=='mission'&&!over&&goals.every(g=>made[g[0]][g[1]]>=g[2]))roundClear()}
-function finish(){over=true;$('ot').textContent='ゲームオーバー';$('fs').textContent='スコア '+score+(mode=='mission'?'（Lv'+(lvl+1)+' ラウンド'+(rd+1)+'）':'');$('nl').style.display='none';sfx.over();$('over').style.display='flex'}
+function finish(){over=true;put(null);$('ot').textContent='ゲームオーバー';$('fs').textContent='スコア '+score+(mode=='mission'?'（Lv'+(lvl+1)+' ラウンド'+(rd+1)+'）':'');$('nl').style.display='none';sfx.over();$('over').style.display='flex'}
 function step(){
  comboT-=1/60;banner.l-=1/60;
  for(const b of bodies){b.x+=b.vx;b.y+=b.vy;b.vx*=.982;b.vy*=.982;if(Math.hypot(b.vx,b.vy)<.03)b.vx=b.vy=0;b.tn=false;
@@ -155,8 +166,8 @@ function pt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/
 cv.addEventListener('pointerdown',e=>{initAC();if(held&&!over){cv.setPointerCapture(e.pointerId);drag=pt(e)}});
 cv.addEventListener('pointermove',e=>{if(drag)drag=pt(e)});
 cv.addEventListener('pointerup',()=>{if(!drag)return;const v=lv(),m=Math.hypot(v.x,v.y);drag=null;
- if(m>1.5&&held){add(held.c,held.t,SX,SY,v.x,v.y).pop=0;held=null;wait=.5;blocked=0;sfx.launch()}});
+ if(m>1.5&&held){add(held.c,held.t,SX,SY,v.x,v.y).pop=0;held=null;wait=.5;blocked=0;dirty=true;keep();sfx.launch()}});
 let last=0,acc=0;
 function loop(t){acc+=Math.min(50,t-last);last=t;while(acc>=16.67){if(!over)step();acc-=16.67}draw();requestAnimationFrame(loop)}
-S=ST[0];nextI=rnd();ui();goalUI();requestAnimationFrame(t=>{last=t;loop(t)});
+S=ST[0];nextI=rnd();contUI();ui();goalUI();requestAnimationFrame(t=>{last=t;loop(t)});
 </script></body></html>
