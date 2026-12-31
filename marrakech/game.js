@@ -193,9 +193,16 @@ function trail(P,T,from,al,cutEnd=0,mid){ // 菱形の点が、進む先へ流�
   const base=X.globalAlpha,f=calm?0:(T*.42)%gap;for(let d=from+f;d<end-cutEnd;d+=gap){const q=at(d),e=Math.min(1,(d-from)/.2,(end-cutEnd-d)/.12+.2);if(e<=0)continue;X.save();X.globalAlpha=base*al*e;X.translate(q.x,q.y);X.rotate(q.a);X.shadowColor='#1a0906';X.shadowBlur=u*.09;X.beginPath();X.moveTo(.088,0);X.lineTo(0,-.056);X.lineTo(-.088,0);X.lineTo(0,.056);X.closePath();X.fillStyle='#ffdf8c';X.fill();X.fill();X.restore()}
   return at(mid?(end>3?end*.36:end/2):end);
 }
+function star(d){ // 八角の星タイルの決定ボタン
+  const k=Math.min(1,Math.max(0,(performance.now()-okT-120)/260)),R=okR()*(calm?1:.6+.4*k);if(k<=0)return;
+  X.save();X.globalAlpha=k;X.translate(d.x,d.y);X.scale(R,R);X.shadowColor='#1a0906';X.shadowBlur=u*.13;X.shadowOffsetY=u*.03;
+  const sq=(h,f)=>{X.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?h*1.0824:h*Math.SQRT2;X.lineTo(r*Math.cos(a),r*Math.sin(a))}X.closePath();X.fillStyle=f;X.fill()};
+  sq(.74,gold(X));X.shadowColor='transparent';sq(.6,'#0f5f66');X.lineWidth=.04;X.strokeStyle='#fff0bd';X.stroke();
+  X.lineCap=X.lineJoin='round';X.lineWidth=.18;X.strokeStyle='#ffe9a8';X.beginPath();X.moveTo(-.38,.03);X.lineTo(-.10,.32);X.lineTo(.42,-.30);X.stroke();X.restore();
+}
 function handles(){ // 矢印と回転の取っ手、足元の1枚目の金貨は、アッサムより手前に
   if(hl&&hl.toll){const[r,c]=hl.toll[0],k=Math.min(1,(performance.now()-hl.t)/(calm?1:300));if(k>0){X.save();unit(X);dirham(c-3+.24,r-3+.27,1,k);X.restore()}}
-  if(!hl||!hl.draft||drag&&drag.moved)return;X.save();unit(X);
+  if(!hl||!hl.draft||drag&&drag.moved)return;X.save();unit(X);star(hl.draft);
   for(const t of tools2(hl.draft)){X.save();X.translate(t.x,t.y);X.scale(t.r,t.r);if(!t.turn)X.rotate(t.ang);if(!t.turn){X.scale(1.12,1.12);finial(X);X.restore();continue}
     X.shadowColor='#1a0906';X.shadowBlur=u*.13;X.shadowOffsetY=u*.03;X.beginPath();for(let i=0;i<=48;i++){const a=i/48*2*Math.PI,q=.95+.07*Math.cos(a*8);X.lineTo(q*Math.cos(a),q*Math.sin(a))}X.fillStyle=gold(X);X.fill();X.shadowColor='transparent';X.beginPath();X.arc(0,0,.74,0,7);X.fillStyle='#0f5f66';X.fill();X.lineWidth=.05;X.strokeStyle='#fff0bd';X.stroke();
     X.lineWidth=.12;X.lineCap='round';X.strokeStyle='#ffe9a8';X.beginPath();X.arc(0,0,.40,.5,5.1);X.stroke();X.save();X.translate(.40*Math.cos(5.1),.40*Math.sin(5.1));X.rotate(5.1+Math.PI/2);X.beginPath();X.moveTo(.27,0);X.lineTo(-.06,-.19);X.lineTo(0,0);X.lineTo(-.06,.19);X.fillStyle='#ffe9a8';X.fill();X.restore();X.restore()}
@@ -306,7 +313,7 @@ function lay(){
 }
 let L=[],drag=null;
 function layPanel(){
-  const d=hl&&hl.draft;if(d){say('矢印で移動、↻で回転、絨毯タップで決定。');btns(['敷く','go',()=>put(d.a,d.b)],['戻す','sub',()=>{hl.draft=null;sfx('tap',.6);layPanel();kick()}]);return}
+  const d=hl&&hl.draft;if(d){say('矢印で移動、↻で回転、✓で決定。');btns(['敷く','go',()=>put(d.a,d.b)],['戻す','sub',()=>{hl.draft=null;sfx('tap',.6);layPanel();kick()}]);okT=performance.now();okP=null;const q=$('btns').firstChild;q.style.pointerEvents='none';setTimeout(()=>q.style.pointerEvents='',350);return}
   say('絨毯を<b>盤へドラッグ</b>（タップも可）');const t=document.createElement('div');t.className='tray';
   for(const ax of [0,1]){const b=document.createElement('button');b.className=ax?'v':'h';b.setAttribute('aria-label',(ax?'縦':'横')+'向きの絨毯');b.innerHTML=`<i style="background-image:url(a/rug_${COL[S.turn].k}.webp)"></i>`;b.disabled=!L.some(l=>l.ax===ax);b.onclick=()=>{if(performance.now()>noClick)draft(L.find(l=>l.ax===ax))};b.addEventListener('pointerdown',e=>grab(e,'tray',b,ax));for(const[k,f]of[['pointermove',dragMove],['pointerup',drop],['pointercancel',dropCancel]])b.addEventListener(k,f);t.append(b)}
   btns([0,t]);
@@ -318,15 +325,20 @@ function tools2(d){ // いまの絨毯から動かせる先
   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){let b=null,m=9;for(const l of L){if(l===d||l.ax!==d.ax)continue;const x=l.x-d.x,y=l.y-d.y,f=x*dx+y*dy,s=Math.abs(x*dy)+Math.abs(y*dx);if(f>.4&&f>=s-.01&&f+s*1.1<m){m=f+s*1.1;b=l}}
     if(b){const e=(dx?!d.ax:d.ax)?1:.5;o.push({x:d.x+dx*(e+R*.95),y:d.y+dy*(e+R*.95),r:R,ang:Math.atan2(dy,dx),to:b})}}
   const g=l=>Math.atan2(l.b[0]-l.a[0],l.b[1]-l.a[1]),same=L.filter(l=>l.a[0]===d.a[0]&&l.a[1]===d.a[1]).sort((a,b)=>g(a)-g(b)),n=same.length>1?same[(same.indexOf(d)+1)%same.length]:null;
-  if(n){const sx=d.x>0?-1:1,sy=d.y>0?-1:1;o.push({x:d.x+sx*((d.ax?.5:1)+R*.55),y:d.y+sy*((d.ax?1:.5)+R*.55),r:R*1.08,turn:true,to:n})}
+  if(n){ // 矢印は4方向そろわないので、空いた所に回転を置く（盤の内側で、アッサムから遠い方）
+    const q=[[1,0],[-1,0],[0,1],[0,-1]].filter(([x,y])=>!o.some(t=>Math.round(Math.cos(t.ang))===x&&Math.round(Math.sin(t.ang))===y)).map(([x,y])=>{const e=((x?!d.ax:d.ax)?1:.5)+R*1.05,a=d.x+x*e,b=d.y+y*e;return{x:a,y:b,s:Math.hypot(a-S.assam.c+3,b-S.assam.r+3)-(Math.max(Math.abs(a),Math.abs(b))>3.5?9:0)}}).sort((a,b)=>b.s-a.s)[0];
+    if(q)o.push({x:q.x,y:q.y,r:R*1.08,turn:true,to:n})}
   return o;
 }
+// 絨毯の真ん中の決定ボタン。動かした直後と、同じ所の続けざまのタップでは決まらない
+const okR=()=>Math.max(.36,16/(u/(px/cv.clientWidth)));let okT=0,okP=null;
+const onOK=(p,d)=>Math.hypot(p.x-d.x,p.y-d.y)<okR()*1.2,okReady=p=>{const t=performance.now()-okT;return t>450&&!(t<1100&&okP&&Math.hypot(p.x-okP.x,p.y-okP.y)<.3)};
 let noClick=0,fl=null;
 const at=e=>{const b=cv.getBoundingClientRect();return{x:((e.clientX-b.left)/b.width-.5)*V,y:(e.clientY-b.top)/b.width*V-HEAD-V/2}};
 function grab(e,kind,el,ax){
   if(drag||!S||me().ai||e.button)return;if(kind==='tray'&&S.phase!=='lay')return;const p=at(e);
   if(kind==='board'&&S.phase==='lay'){const d=hl.draft;if(d&&!tools2(d).some(t=>Math.hypot(t.x-p.x,t.y-p.y)<t.r*1.28)&&Math.abs(p.x-d.x)<(d.ax?.5:1)&&Math.abs(p.y-d.y)<(d.ax?1:.5)){kind='rug';ax=null}}
-  drag={id:e.pointerId,kind,el,ax,cx:e.clientX,cy:e.clientY,moved:false,from:hl&&hl.draft,off:kind==='rug'?{x:hl.draft.x-p.x,y:hl.draft.y-p.y}:{x:0,y:0},g:gen,t:S.turn};try{el.setPointerCapture(e.pointerId)}catch(_){}
+  drag={id:e.pointerId,kind,el,ax,cx:e.clientX,cy:e.clientY,moved:false,from:hl&&hl.draft,ok:kind==='rug'&&onOK(p,hl.draft),off:kind==='rug'?{x:hl.draft.x-p.x,y:hl.draft.y-p.y}:{x:0,y:0},g:gen,t:S.turn};try{el.setPointerCapture(e.pointerId)}catch(_){}
 }
 function dragMove(e){
   const g=drag;if(!g||g.id!==e.pointerId)return;if(g.g!==gen||g.t!==S.turn)return dropCancel(e);if(!g.moved&&Math.hypot(e.clientX-g.cx,e.clientY-g.cy)<7)return;g.moved=true;e.preventDefault();const p=at(e);
@@ -343,8 +355,8 @@ function drop(e){
   if(S.phase==='dir'){aim(p);return}if(S.phase!=='lay')return;
   if(g.moved&&g.kind!=='board'){if(!g.to){hl.draft=g.from||null;toast('アッサムのとなりのマスまで')}layPanel();kick();return}
   if(g.kind==='tray')return;const d=hl.draft;
-  if(d){const t=tools2(d).filter(t=>Math.hypot(t.x-p.x,t.y-p.y)<t.r*1.28).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(t)return draft(t.to,t.turn?'turn':'snap');if(g.kind==='rug')return put(d.a,d.b)}
-  const l=nearLay(p,.8);if(l)draft(l);
+  if(d){const t=tools2(d).filter(t=>Math.hypot(t.x-p.x,t.y-p.y)<t.r*1.28).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(t){draft(t.to,t.turn?'turn':'snap');okP=p;return}if(g.kind==='rug'){if(g.ok&&onOK(p,d)&&okReady(p))put(d.a,d.b);return}}
+  const l=nearLay(p,.8);if(l){draft(l);okP=p}
 }
 function dropCancel(e){const g=drag;if(!g||e&&g.id!==e.pointerId)return;drag=null;if(fl){fl.remove();fl=null}if(S&&S.phase==='lay'&&hl){hl.draft=g.from||null;layPanel()}kick()}
 function aim(p){const dx=p.x-hero.x,dy=p.y-hero.y;if(Math.hypot(dx,dy)<.35)return;const d=Math.abs(dx)>Math.abs(dy)?(dx>0?'E':'W'):(dy>0?'S':'N');if(d!==S.pick)pick(d)}

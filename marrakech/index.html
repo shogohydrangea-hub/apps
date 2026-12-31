@@ -142,13 +142,13 @@ td i{display:inline-block;width:32px;height:17px;background:center/100% 100%;ver
   <h3>1. 向きを決める</h3><p>まっすぐ、左、右から選びます（後ろは不可。最初の一手だけは四方どこでも）。向きを選ぶと、1〜4の目で止まるマスが数字で出ます。</p>
   <h3>2. サイコロで進む</h3><p>六つの面は 1・2・2・3・3・4。2と3が出やすいサイコロです。目が出たら、アッサムがその数だけ歩きます。盤の端に来たら、外のタイルの道に沿って折り返し、となりのマスへ戻ります。折り返しも1歩です。</p>
   <h3>3. 通行料を払う</h3><p>ほかの商人の絨毯で止まると、同じ色がつながっているマスの数だけディルハムを払います。払えなければ、あるだけ払って破産です。破産した商人の絨毯は、もう通行料を取りません。</p>
-  <h3>4. 絨毯を敷く</h3><p>アッサムのとなりから2マスに1枚。下の絨毯を盤へドラッグするか、光るマスをタップします。矢印で移動、↻で回転、「敷く」か絨毯のタップで決まりです。</p><p>アッサムの足元には敷けません。ほかの絨毯に重ねられますが、1枚をまるごと隠すことはできません。</p>
+  <h3>4. 絨毯を敷く</h3><p>アッサムのとなりから2マスに1枚。下の絨毯を盤へドラッグするか、光るマスをタップします。矢印で移動、↻で回転、「敷く」か絨毯の✓で決まりです。</p><p>アッサムの足元には敷けません。ほかの絨毯に重ねられますが、1枚をまるごと隠すことはできません。</p>
   <h3>終わり</h3><p>誰かの絨毯が尽きたら、ほかの商人が1回ずつ打って終わり。所持金と、見えている自分のマスの合計が多い商人の勝ちです。同点なら所持金の多い方、それも同じなら引き分け。</p>
   <h3>昼と夜</h3><p>太陽と月のボタンで、昼・夜・おまかせを切り替えます。おまかせは、対局が進むと日が暮れます。</p>
   <button class="go t" data-c>閉じる</button></div></div>
 <div class="modal" id="menu" hidden><div><h2>メニュー</h2><button class="sub" data-o="rules">遊び方</button><button class="sub" data-o="logm">取引の記録</button><button class="sub" id="quit">入口に戻る</button><p style="text-align:center;font-size:13px;color:var(--dim);margin-top:8px">戻っても、続きから遊べます</p><button class="go t" data-c>対局を続ける</button></div></div>
 <div class="modal" id="logm" hidden><div><h2>取引の記録</h2><div id="logs"></div><button class="go t" data-c>閉じる</button></div></div>
 <div class="modal" id="over" hidden><div><h2 id="ot"></h2><p id="os" style="text-align:center"></p><table id="tb"></table><button class="go" id="again">もう一度遊ぶ</button><button class="sub" id="see">盤を見る</button><button class="sub" id="home">入口に戻る</button></div></div>
-<script src="game.js?v=2"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>
