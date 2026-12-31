@@ -71,7 +71,7 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{
 });
 
 /* ===== 絵 ===== */
-const IM={},names=['board_day','board_night','lantern_0','lantern_1',...DIRS.flatMap(d=>['','a','b'].map(s=>'assam_'+d+s)),...COL.map(c=>'rug_'+c.k)];
+const IM={},names=['coin','board_day','board_night','lantern_0','lantern_1',...DIRS.flatMap(d=>['','a','b'].map(s=>'assam_'+d+s)),...COL.map(c=>'rug_'+c.k)];
 let ready=false;
 const loading=Promise.all(names.map(n=>new Promise(ok=>{const i=new Image();i.onload=()=>{IM[n]=i;ok()};i.onerror=()=>ok();i.src='a/'+n+'.webp'}))).then(()=>{
   for(const c of COL){const i=IM['rug_'+c.k];if(!i)continue;const k=mk(i.width,i.height),x=k.getContext('2d');x.drawImage(i,0,0);try{const d=x.getImageData(0,0,k.width,k.height),a=d.data;for(let j=0;j<a.length;j+=4){const g=(a[j]*.3+a[j+1]*.59+a[j+2]*.11)*.75+45;a[j]=g*1.03;a[j+1]=g;a[j+2]=g*.93}x.putImageData(d,0,0)}catch(e){}IM['rug_'+c.k+'_out']=k}
@@ -173,8 +173,14 @@ function marks(T){
   if(hl.stops)hl.stops.forEach(s=>badge(s.x,s.y,s.t));
   if(hl.cells&&!hl.draft)for(const[r,c]of hl.cells)tile(r,c,`rgba(255,226,130,${.65+.35*p})`,`rgba(255,220,120,${.12+.16*p})`);
   if(hl.draft){const d=hl.draft;X.restore();drawRug(X,{cells:[d.a,d.b],owner:S.turn,id:S.seq},.93);X.save();unit(X);const w=d.ax?.48:.98,h=d.ax?.98:.48;X.lineWidth=.07;X.strokeStyle=`rgba(255,226,130,${.6+.4*p})`;X.strokeRect(d.x-w,d.y-h,w*2,h*2)}
-  if(hl.toll)hl.toll.forEach(([r,c],i)=>{const k=Math.min(1,Math.max(0,(performance.now()-hl.t)/110-i));if(k>0){X.globalAlpha=k;tile(r,c,'#ffe28a','#ffdf7e30');badge(c-3,r-3,i+1);X.globalAlpha=1}});
+  if(hl.toll)hl.toll.forEach(([r,c],i)=>{const k=Math.min(1,((performance.now()-hl.t)-i*110)/(calm?1:300));if(k>0){X.globalAlpha=Math.min(1,k*2.5);tile(r,c,'#ffe28a','#ffdf7e30');if(i)dirham(c-3,r-3,i+1,k);X.globalAlpha=1}});
   X.restore();
+}
+function dirham(x,y,n,k){ // 数字を打った金貨。くるりと返りながら置かれる
+  const e=1-(1-k)**3,R=.335;X.save();X.translate(x,y-Math.sin(Math.PI*e)*.3);X.scale(Math.max(.06,Math.abs(Math.cos((1-e)*Math.PI*1.5))),1);X.scale(1+.25*(1-e),1+.25*(1-e));
+  X.shadowColor='#1a0906c0';X.shadowBlur=u*.1;X.shadowOffsetY=u*.04;if(IM.coin)X.drawImage(IM.coin,-R,-R,2*R,2*R);else{X.beginPath();X.arc(0,0,R,0,7);X.fillStyle='#d9a23c';X.fill()}X.shadowColor='transparent';
+  const g=X.createLinearGradient(-.15,-.2,.15,.2);g.addColorStop(0,'#fff0b4');g.addColorStop(1,'#e9b648');X.beginPath();X.arc(0,0,R*.74,0,7);X.fillStyle=g;X.fill();X.lineWidth=.022;X.strokeStyle='#8a5412';X.stroke();
+  X.font=`700 ${n>9?.31:.37}px "Noto Sans JP",sans-serif`;X.textAlign='center';X.textBaseline='middle';X.fillStyle='#fffbe0';X.fillText(n,.012,.037);X.fillStyle='#4a1d06';X.fillText(n,0,.022);X.restore();
 }
 function gold(c){const g=c.createLinearGradient(-.6,-.7,.5,.7);g.addColorStop(0,'#fff3c0');g.addColorStop(.35,'#eec25a');g.addColorStop(.62,'#b97c22');g.addColorStop(1,'#f3d07a');return g}
 function finial(c){ // 右を向いた飾り金具（1の大きさ）
@@ -187,7 +193,8 @@ function trail(P,T,from,al,cutEnd=0,mid){ // 菱形の点が、進む先へ流�
   const base=X.globalAlpha,f=calm?0:(T*.42)%gap;for(let d=from+f;d<end-cutEnd;d+=gap){const q=at(d),e=Math.min(1,(d-from)/.2,(end-cutEnd-d)/.12+.2);if(e<=0)continue;X.save();X.globalAlpha=base*al*e;X.translate(q.x,q.y);X.rotate(q.a);X.shadowColor='#1a0906';X.shadowBlur=u*.09;X.beginPath();X.moveTo(.088,0);X.lineTo(0,-.056);X.lineTo(-.088,0);X.lineTo(0,.056);X.closePath();X.fillStyle='#ffdf8c';X.fill();X.fill();X.restore()}
   return at(mid?(end>3?end*.36:end/2):end);
 }
-function handles(){ // 矢印と回転の取っ手は、アッサムより手前に
+function handles(){ // 矢印と回転の取っ手、足元の1枚目の金貨は、アッサムより手前に
+  if(hl&&hl.toll){const[r,c]=hl.toll[0],k=Math.min(1,(performance.now()-hl.t)/(calm?1:300));if(k>0){X.save();unit(X);dirham(c-3+.24,r-3+.27,1,k);X.restore()}}
   if(!hl||!hl.draft||drag&&drag.moved)return;X.save();unit(X);
   for(const t of tools2(hl.draft)){X.save();X.translate(t.x,t.y);X.scale(t.r,t.r);if(!t.turn)X.rotate(t.ang);if(!t.turn){X.scale(1.12,1.12);finial(X);X.restore();continue}
     X.shadowColor='#1a0906';X.shadowBlur=u*.13;X.shadowOffsetY=u*.03;X.beginPath();for(let i=0;i<=48;i++){const a=i/48*2*Math.PI,q=.95+.07*Math.cos(a*8);X.lineTo(q*Math.cos(a),q*Math.sin(a))}X.fillStyle=gold(X);X.fill();X.shadowColor='transparent';X.beginPath();X.arc(0,0,.74,0,7);X.fillStyle='#0f5f66';X.fill();X.lineWidth=.05;X.strokeStyle='#fff0bd';X.stroke();
@@ -236,7 +243,7 @@ function begin(){
   if(S.over)return;store.set('save',S);S.phase='dir';S.pick=null;players();aimLight();
   const a=S.assam;S.opts=dirs(a.f).map(d=>{const s=move(a.r,a.c,d,1)[0];return{dir:d,path:way(s),turn:!!s.turn}});
   if(me().ai){hl=null;btns();say(`${nm(me())}が、進む向きを考えています…`);later(()=>{const d=aiDir();face(d);say(`${nm(me())}は<b>${LABEL[d]}</b>へ向かいます。`);later(roll,450)},650)}
-  else{hl={dir:S.opts};say(`${nm(me())}の番です。<br>進む向きを選びましょう。`);btns()}
+  else{hl={dir:S.opts};say(`${nm(me())}の番です。どちらへ進む？`);btns([0,faces()])}
   kick();
 }
 function face(d){S.assam.f=d;hero.f=d;hl=null;kick()}
@@ -245,19 +252,23 @@ function pick(d){
   const ps=move(S.assam.r,S.assam.c,d,4),pos=new Map();ps.forEach((s,i)=>{const k=s.r+','+s.c;pos.set(k,(pos.get(k)?pos.get(k)+'·':'')+(i+1))});
   hl={dir:S.opts,pick:d,route:ps.flatMap(way),stops:[...pos].map(([k,t])=>{const[r,c]=k.split(',').map(Number);return{x:c-3+.0,y:r-3+(r===S.assam.r&&c===S.assam.c?.3:0),t}})};
   say(`<span class="ln"><b>${LABEL[d]}</b>へ進む${six()}</span>`);
-  btns(['サイコロを振る','go',()=>{face(d);roll()}],['選び直す','sub',()=>{S.pick=null;hl={dir:S.opts};say('進む向きを選びましょう。');btns();kick()}]);kick();
+  btns(['サイコロを振る','go',()=>{face(d);roll()}],['選び直す','sub',()=>{S.pick=null;hl={dir:S.opts};say('どちらへ進む？');btns([0,faces()]);kick()}]);kick();
 }
 const PIP={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8]},TURN=['','rotateY(90deg)','rotateY(180deg)','rotateY(-90deg)','rotateX(90deg)','rotateX(-90deg)'];
 // 六面の中身を、小さな面を並べて見せる（onは出た面）
 const six=on=>`<span class="six" role="img" aria-label="サイコロの面は1、2、2、3、3、4">${FACES.map((v,i)=>`<s class="${on===undefined?'':i===on?'on':'no'}">${Array.from({length:9},(_,k)=>PIP[v].includes(k)?'<u></u>':'<em></em>').join('')}</s>`).join('')}</span>`;
+const faces=()=>{const d=document.createElement('div');d.className='faces';d.innerHTML=six();return d};
 function die(){const d=document.createElement('div');d.className='die';d.innerHTML='<div class="cube">'+[1,2,4,2,3,3].map((v,i)=>`<s style="transform:${TURN[i]} translateZ(22px)">${Array.from({length:9},(_,k)=>PIP[v].includes(k)?'<u></u>':'<em></em>').join('')}</s>`).join('')+'</div>';return d}
 function roll(){
   S.phase='roll';const fi=Math.floor(Math.random()*6),v=FACES[fi],d=die(),c=d.firstChild;hl=null;say(`<span class="ln">何が出る？${six()}</span>`);btns([0,d]);sfx('dice'+Math.floor(Math.random()*3));
-  const face={1:'',2:'rotateY(-90deg)',3:'rotateX(-90deg)',4:'rotateY(180deg)'}[v];c.style.transform='rotateX(-20deg) rotateY(-28deg)';
-  requestAnimationFrame(()=>requestAnimationFrame(()=>c.style.transform=`rotateX(${-8+720}deg) rotateY(${10+720}deg) ${face}`));
-  later(()=>{S.dice=v;say(`<span class="ln"><b>${v}</b>が出た！${six(fi)}</span>`);if(me().ai){later(walk,600)}else btns([0,d],[`${v}マス進む`,'go t',walk])},calm?300:1000);
+  cube={d,c,x:720,y:720};c.style.transform='rotateX(-20deg) rotateY(-28deg) rotateX(0deg) rotateY(0deg)';requestAnimationFrame(()=>requestAnimationFrame(()=>turnDie(v)));
+  later(()=>{S.dice=v;say(`<span class="ln"><b>${v}</b>が出た！${six(fi)}</span>`);later(walk,700)},calm?300:1000);
 }
-function walk(){btns();S.phase='walk';say('アッサムが路地を進みます…');const st=move(S.assam.r,S.assam.c,S.assam.f,S.dice);anim.walk={st,i:0,t:performance.now(),pts:null};kick()}
+// 出た目のサイコロ。1歩ごとにくるりと回り、残りの歩数を見せる
+let cube=null;
+function turnDie(v){const[a,b]={1:[0,0],2:[0,-90],3:[-90,0],4:[0,180]}[v];cube.c.style.transform=`rotateX(${-8+cube.x}deg) rotateY(${10+cube.y}deg) rotateX(${a}deg) rotateY(${b}deg)`}
+function countDie(n){if(!cube)return;cube.d.classList.add('step');if(n){cube.x+=360;if(n%2)cube.y+=360;turnDie(n);say(`あと<b>${n}</b>マス`)}else{cube.d.classList.add('gone');cube=null;say('到着！')}}
+function walk(){S.phase='walk';say(`<b>${S.dice}</b>マス進みます`);const st=move(S.assam.r,S.assam.c,S.assam.f,S.dice);anim.walk={st,i:0,t:performance.now(),pts:null};kick()}
 function walkTick(now){
   const w=anim.walk;if(!w)return;const s=w.st[w.i];
   if(!w.pts){w.pts=way(s);w.len=[0];for(let i=1;i<w.pts.length;i++)w.len.push(w.len[i-1]+Math.hypot(w.pts[i][0]-w.pts[i-1][0],w.pts[i][1]-w.pts[i-1][1]));w.ms=(calm?60:500)*Math.max(1,w.len.at(-1)*.8);w.foot=0;}
@@ -265,18 +276,18 @@ function walkTick(now){
   hero.x=a[0]+dx*k;hero.y=a[1]+dy*k;hero.f=Math.abs(dx)>Math.abs(dy)?(dx>0?'E':'W'):(dy>0?'S':'N');
   const n=Math.max(2,Math.round(L*2)),ph=t*n,f=Math.min(n-1,Math.floor(ph));hero.s=f%2?'b':'a';hero.hop=Math.abs(Math.sin(ph*Math.PI))*.06;
   if(f>=w.foot){step();w.foot=f+1}
-  if(t>=1){w.t+=w.ms;w.pts=null;w.i++;if(w.i>=w.st.length){anim.walk=null;Object.assign(S.assam,{r:s.r,c:s.c,f:s.f});place();later(land,260)}}
+  if(t>=1){w.t+=w.ms;w.pts=null;w.i++;countDie(w.st.length-w.i);if(w.i>=w.st.length){anim.walk=null;Object.assign(S.assam,{r:s.r,c:s.c,f:s.f});place();later(land,260)}}
   kick();
 }
 function land(){
-  const{r,c}=S.assam,t=top(r,c),p=me();
+  btns();  const{r,c}=S.assam,t=top(r,c),p=me();
   if(!t){return lay()}
   const o=S.players[t.owner];
   if(o===p){log(`${nm(p)}は自分の絨毯の上で足を止めた。`);return lay()}
   if(o.out){log(`${nm(p)}は、市場を去った${nm(o)}の絨毯で足を止めた。支払いはない。`);return lay()}
   const link=linked(r,c,t.owner),toll=link.length,paid=Math.min(toll,p.money),bust=p.money<toll;
   S.phase='pay';hl={toll:link,t:performance.now()};link.forEach((_,i)=>i<12&&sfx('coin'+i%3,.16,1,i*.11));kick();
-  say(`${nm(o)}の絨毯です。つながりは<b>${toll}マス</b>。`+(bust?`<br><b style="color:var(--red)">${paid}ディルハムしか払えず、破産です。</b>`:`<br><b>${paid}ディルハム</b>を払います。`));
+  say(`${nm(o)}の絨毯、つながり<b>${toll}マス</b>。`+(bust?`<br><b style="color:var(--red)">${paid}ディルハムしか払えず、破産です。</b>`:`<br><b>${paid}ディルハム</b>を払います。`));
   const go=()=>{btns();coins(p.id,o.id,paid);later(()=>{
       p.money-=paid;o.money+=paid;hl=null;if(bust){p.out=true;sfx('bust',.8);dirty=true;log(`${nm(p)}は${nm(o)}へ${paid}ディルハムしか払えず、<b>破産</b>して市場を去った。`)}else log(`${nm(p)}は${nm(o)}の絨毯（${toll}マス）を踏み、<b>${paid}ディルハム</b>を払った。`);
       players();kick();if(bust)later(()=>S.players.filter(q=>!q.out).length<2?finish():next(),900);else later(lay,300)},calm?150:Math.min(1100,520+paid*60))};
