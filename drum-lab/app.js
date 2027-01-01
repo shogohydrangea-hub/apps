@@ -1,18 +1,19 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id),SND='../loop-garden/snd/';
-const PARTS={crash:{c:'#ff8a3a',say:'シャーン'},hat:{c:'#ffd23c',say:'ツ'},pedal:{c:'#d9a92a',say:'チッ'},ride:{c:'#35c6e8',say:'チーン'},t1:{c:'#2fc27f',say:'トン'},t2:{c:'#b4d62e',say:'トン'},snare:{c:'#4a9dff',say:'タン'},floor:{c:'#a873ff',say:'ドゥン'},kick:{c:'#ff4b57',say:'ドン'}};
+const PARTS={crash:{c:'#ff8a3a',say:'シャーン'},hat:{c:'#ffd23c',say:'ツ'},pedal:{c:'#d9a92a',say:'チッ'},ride:{c:'#35c6e8',say:'チーン'},t1:{c:'#2fc27f',say:'トン'},t2:{c:'#ff6fb0',say:'トン'},snare:{c:'#4a9dff',say:'タン'},floor:{c:'#9d6bff',say:'ドゥン'},kick:{c:'#ff4b57',say:'ドン'}};
 const ROWS=Object.keys(PARTS),ICON=p=>p==='pedal'?'hat':p;
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('drumlab.'+k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem('drumlab.'+k,JSON.stringify(v))}catch{}}};
-const cfg=Object.assign({letter:'lr',song:'',short:true,view:'all',off:0,drum:.9,kick:1.15,music:.55,tap:1,click:false,ramp:false},store.get('cfg',{}));
+const cfg=Object.assign({letter:'lr',song:'',short:true,view:'all',off:0,drum:.9,kick:1.15,music:.55,tap:1,click:false,ramp:false,names:true},store.get('cfg',{}));
 const done=store.get('done',{}),seen=store.get('seen',{}),bpms=store.get('bpms',{});
 if(cfg.letter==='both')cfg.letter='lr';if(cfg.guide===false)cfg.drum=0;delete cfg.guide;
 const save=()=>store.set('cfg',cfg);
 const handOf=h=>cfg.letter==='none'||!'LR'.includes(h)?'':cfg.letter==='kana'?{L:'ひ',R:'み'}[h]:h;
 { // 60種にした時の番号の引っ越し
  if(!store.get('fillv',0)){const M={f1:1,f2:7,f3:8,f4:3,f5:5,f6:6,f7:15,f8:20,f9:27,f10:34};for(const k in M){for(const o of[done,bpms])if(k in o){o['n'+M[k]]=o[k];delete o[k]}if(store.get('last','')===k)store.set('last','n'+M[k])}store.set('done',done);store.set('bpms',bpms);store.set('fillv',2)}}
-let L=LESSONS.find(l=>l.id===store.get('last',''))||LESSONS[0],bpm=70,SONGS=null;
-const img={};for(const k of['kit','hat','crash','ride','t1','t2','snare','floor','kick']){img[k]=new Image();img[k].src='a/'+k+'.webp';img[k].onload=()=>{tiles.clear();kitDirty=true}}
+const FREE={id:'free',free:true,ch:'曲に合わせて、自由に叩く',t:'フリー',bars:[EMPTY],bpm:74,song:'sabaku',lay:9,terms:[]};
+let L=LESSONS.find(l=>l.id===store.get('last',''))||LESSONS[0],prev=L,bpm=70,SONGS=null;
+const img={};for(const k of['kit','hat','crash','ride','t1','t2','snare','floor','kick']){img[k]=new Image();img[k].src='a/'+k+'.webp?v=2';img[k].onload=()=>{tiles.clear();kitDirty=true}}
 
 /* ---------- 譜面：練習のデータを、拍の並びに直す ---------- */
 function build(l){
@@ -94,23 +95,24 @@ function pump(){
 let lastRamp=0;
 const songBanks=s=>s.order.map(k=>load(s.spec[k].file||k));
 async function start(){
- if(on||busy)return;busy=true;closeSheet();nameOff();const pb=$('play');pb.style.opacity=.5;
+ if(on||busy)return;busy=true;closeSheet();const pb=$('play');pb.style.opacity=.5;
  try{await audio();if(!SONGS)await songsReady;const s=song();await Promise.all([drums(),...(s?songBanks(s):[])]);
-  hush();b0=-4;t0=AC.currentTime+.12;next=-4;lastRamp=0;judged.clear();stat={n:0,ok:0,loop:0};best=null;on=true;drawnTo=-4;vol();timer=setInterval(pump,25);pump();lock();
+  hush();b0=L.free?0:-4;t0=AC.currentTime+.12;next=b0;lastRamp=0;judged.clear();stat={n:0,ok:0,loop:0};best=null;on=true;drawnTo=b0;vol();timer=setInterval(pump,25);pump();lock();
  }catch(e){tell('音を読み込めなかったよ。通信を確かめて、もう一度押してね','#ff9a7a',4000)}
  busy=false;pb.style.opacity='';playIcon();
 }
 function stop(){if(!on)return;on=false;clearInterval(timer);hush();pos=0;$('count').style.opacity=0;rings={};playIcon();try{wake&&wake.release()}catch{}wake=null}
 let wake=null;async function lock(){try{wake=await navigator.wakeLock.request('screen')}catch{}}
 function playIcon(){$('play').innerHTML=on?'<svg width="20" height="20"><rect x="3" y="3" width="14" height="14" rx="2.5" fill="#3b1c06"/></svg>':'<svg width="22" height="22"><path d="M6 3.500v15l13-7.500z" fill="#3b1c06" stroke="#3b1c06" stroke-width="2" stroke-linejoin="round"/></svg>';$('play').setAttribute('aria-label',on?'止める':'始める')}
-function setBpm(v,keep=true){v=Math.round(Math.max(30,Math.min(220,v)));if(on){const c=clock();t0=AC.currentTime;b0=c}bpm=v;$('bpm').firstChild.data=v;if(keep){bpms[L.id]=v;store.set('bpms',bpms)}}
+function setBpm(v,keep=true){v=Math.round(Math.max(30,Math.min(220,v)));if(on){const c=clock();t0=AC.currentTime;b0=c}bpm=v;$('bpm').firstChild.data=v;if(keep&&!L.free){bpms[L.id]=v;store.set('bpms',bpms)}}
 
 /* ---------- 叩く ---------- */
+const labels={};
 function strike(p,which){
  audio().then(drums).then(()=>hit(p,AC.currentTime,.9,p==='kick'?G.tapkick:G.tap,{open:p==='hat'&&near('hat')?.open})).catch(()=>{});
  const t=performance.now();flash[which||p]={t,own:true};
- if(!on){if(p!=='pedal')nameOn(p);return}
- judge(p);
+ if(cfg.names&&(!on||L.free)&&p!=='pedal')labels[which||p]={t,n:TERMS[PART_TERM[p]].n.replace('シンバル','').replace('スネアドラム','スネア')};
+ if(on&&!L.free)judge(p);
 }
 function cand(p){const b=now(),win=Math.min(.19*bpm/60,.42);let m=null;if(b<-.3)return null;
  for(let n=Math.max(0,Math.floor((b-win)/S.len));n*S.len<b+win;n++)for(const e of S.ev){if(e.p!==p||!live(e,n))continue;const d=b-(n*S.len+e.b),id=n*1000+e.i;if(Math.abs(d)<=win&&!judged.has(id)&&(!m||Math.abs(d)<Math.abs(m.d)))m={d,e,id}}return m}
@@ -164,18 +166,20 @@ function drawScore(b){
 }
 
 /* ---------- 描く：ドラムセット ---------- */
-let kitBg=null,kt={x:0,y:0,s:1};
-function kitFit(){const BB=[.085,.055,.925,.905],iw=1560,ih=1080,s=Math.min(K.w/((BB[2]-BB[0])*iw),K.h/((BB[3]-BB[1])*ih));kt={s,x:K.w/2-(BB[0]+BB[2])/2*iw*s,y:K.h/2-(BB[1]+BB[3])/2*ih*s,w:iw*s,h:ih*s}}
+const LT=950;let kitBg=null,kt={x:0,y:0,s:1};
+function kitFit(){const A_=Object.values(KIT_POLY).flat(),X=A_.map(a=>a[0]),Y=A_.map(a=>a[1]),BB=[Math.min(...X)-.012,Math.min(...Y)-.02,Math.max(...X)+.012,Math.max(...Y)+.035],iw=1560,ih=1200,s=Math.min(K.w/((BB[2]-BB[0])*iw),K.h/((BB[3]-BB[1])*ih));kt={s,x:K.w/2-(BB[0]+BB[2])/2*iw*s,y:K.h/2-(BB[1]+BB[3])/2*ih*s,w:iw*s,h:ih*s}}
 function poly(g,p,z=1){const P=KIT_POLY[p];let cx=0,cy=0;for(const[a,b]of P){cx+=a;cy+=b}cx/=P.length;cy/=P.length;g.beginPath();for(const[a,b]of P)g.lineTo(kt.x+(cx+(a-cx)*z)*kt.w,kt.y+(cy+(b-cy)*z)*kt.h);g.closePath();return[kt.x+cx*kt.w,kt.y+cy*kt.h]}
 function drawKit(b,T){
  const{x:g,w,h,d}=K;if(!w||!h)return;
  if(!kitBg&&img.kit.complete&&img.kit.naturalWidth){kitFit();kitBg=document.createElement('canvas');kitBg.width=Math.round(w*d);kitBg.height=Math.round(h*d);const k=kitBg.getContext('2d');k.scale(d,d);k.fillStyle='#120b09';k.fillRect(0,0,w,h);k.imageSmoothingQuality='high';k.drawImage(img.kit,kt.x,kt.y,kt.w,kt.h);
   for(const[x1,y1,x2,y2,W,H,X,Y]of[[kt.x,0,kt.x+46,0,46,h,kt.x,0],[kt.x+kt.w,0,kt.x+kt.w-46,0,46,h,kt.x+kt.w-46,0],[0,kt.y,0,kt.y+34,w,34,0,kt.y],[0,kt.y+kt.h,0,kt.y+kt.h-34,w,34,0,kt.y+kt.h-34]]){const q=k.createLinearGradient(x1,y1,x2,y2);q.addColorStop(0,'#120b09');q.addColorStop(1,'#120b0900');k.fillStyle=q;k.fillRect(X,Y,W,H)}
   k.fillStyle='#120b09';if(kt.x>0){k.fillRect(0,0,kt.x+1,h);k.fillRect(kt.x+kt.w-1,0,w,h)}if(kt.y>0){k.fillRect(0,0,w,kt.y+1);k.fillRect(0,kt.y+kt.h-1,w,h)}kitDirty=true}
- const act=Object.values(flash).some(f=>T-f.t<420)||on;if(!act&&!kitDirty)return;kitDirty=act;
+ const act=Object.values(flash).some(f=>T-f.t<420)||Object.values(labels).some(f=>T-f.t<LT+60)||on;if(!act&&!kitDirty)return;kitDirty=act;
  g.setTransform(1,0,0,1,0,0);if(kitBg)g.drawImage(kitBg,0,0);else{g.fillStyle='#120b09';g.fillRect(0,0,K.x.canvas.width,K.x.canvas.height)}g.setTransform(d,0,0,d,0,0);
  for(const p in KIT_POLY){const f=flash[p],src=p==='crash2'?'crash':p,a=f?1-(T-f.t)/(f.own?300:240):0;if(a>0){g.save();poly(g,p);g.globalCompositeOperation='screen';g.globalAlpha=a*.85;g.fillStyle=PARTS[src].c;g.shadowColor=PARTS[src].c;g.shadowBlur=26;g.fill();g.restore();if(f.own){poly(g,p,1+.1*(1-a));g.globalAlpha=a;g.lineWidth=3;g.strokeStyle='#fff';g.stroke();g.globalAlpha=1}}}
  if(on)for(const p in rings){const r=rings[p],k=p==='crash'?'crash2':p;if(p==='pedal')continue;const z=1+r*.95;poly(g,k,z);g.globalAlpha=Math.min(1,(1-r)*1.6);g.lineWidth=3.5;g.strokeStyle='#0008';g.stroke();g.lineWidth=2.6;g.strokeStyle=PARTS[p].c;g.stroke();g.globalAlpha=1}
+ // 叩いた太鼓の名前
+ for(const k in labels){const q=labels[k],a=(T-q.t)/LT;if(a>=1){delete labels[k];continue}const P=KIT_POLY[k],cx=kt.x+P.reduce((s,a)=>s+a[0],0)/P.length*kt.w,cy=kt.y+P.reduce((s,a)=>s+a[1],0)/P.length*kt.h;g.font=`700 13px ${FONT}`;const tw=g.measureText(q.n).width+18,x=Math.max(tw/2+4,Math.min(w-tw/2-4,cx)),y=Math.max(16,cy);g.globalAlpha=Math.min(1,(1-a)*3);g.beginPath();g.roundRect(x-tw/2,y-13,tw,26,13);g.fillStyle='#120b09e6';g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(q.n,x,y+.5);g.globalAlpha=1}
 }
 const pedals={pedal:$('pL'),kick:$('pR')};
 function drawPed(T){for(const p in pedals){const el=pedals[p],f=flash[p],a=f?Math.max(0,1-(T-f.t)/260):0,[i,e]=el.children;i.style.opacity=a*.75;const r=on?rings[p]:undefined;if(r===undefined)e.style.opacity=0;else{e.style.opacity=Math.min(1,(1-r)*1.4);e.style.transform=`scale(${(1-r).toFixed(3)})`}}}
@@ -188,21 +192,23 @@ function frame(T){
    const n=Math.floor((b-.5)/S.len);if(n>stat.loop){loopEnd(stat.loop);for(const k of judged.keys())if(k<(n-1)*1000)judged.delete(k);stat.loop=n}drawnTo=b}
   const c=$('count');if(b<0&&b>-4.02){c.textContent=Math.min(4,Math.floor(b+4.02)+1);c.style.opacity=.85*(1-((b%1)+1)%1*.6)}else c.style.opacity=0;
  }
- drawScore(on?Math.max(b,-4):0);drawKit(b,T);drawPed(T);
+ if(!L.free&&A.w>1&&A.h>1)drawScore(on?Math.max(b,-4):0);drawKit(b,T);drawPed(T);
 }
 
 /* ---------- タップ ---------- */
 function inPoly(x,y,P,m){let cx=0,cy=0;for(const[a,b]of P){cx+=a;cy+=b}cx/=P.length;cy/=P.length;let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=[cx+(P[i][0]-cx)*m,cy+(P[i][1]-cy)*m],[xj,yj]=[cx+(P[j][0]-cx)*m,cy+(P[j][1]-cy)*m];if(yi>y!==yj>y&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
-$('kc').addEventListener('pointerdown',e=>{e.preventDefault();const r=$('kc').getBoundingClientRect(),x=(e.clientX-r.left-kt.x)/kt.w,y=(e.clientY-r.top-kt.y)/kt.h;for(const m of[1,1.28])for(const p of['snare','floor','hat','t1','t2','crash','crash2','ride','kick'])if(inPoly(x,y,KIT_POLY[p],m))return strike(p==='crash2'?'crash':p,p)});
+// 太鼓の外を押しても、縁までの距離がいちばん近い太鼓が鳴る
+function nearest(x,y){let best=null,bd=1e9;for(const p of['snare','floor','hat','t1','t2','crash','crash2','ride','kick']){const P=KIT_POLY[p];if(inPoly(x,y,P,1))return p;let d=1e9;for(let i=0,j=P.length-1;i<P.length;j=i++){const ax=P[j][0]*kt.w,ay=P[j][1]*kt.h,bx=P[i][0]*kt.w-ax,by=P[i][1]*kt.h-ay,px=x*kt.w-ax,py=y*kt.h-ay,t=Math.max(0,Math.min(1,(px*bx+py*by)/(bx*bx+by*by)));d=Math.min(d,Math.hypot(px-t*bx,py-t*by))}if(p==='kick')d+=14;if(d<bd){bd=d;best=p}}return best}
+const holds=new Map();
+$('kc').addEventListener('pointerdown',e=>{e.preventDefault();const r=$('kc').getBoundingClientRect(),p=nearest((e.clientX-r.left-kt.x)/kt.w,(e.clientY-r.top-kt.y)/kt.h),part=p==='crash2'?'crash':p;strike(part,p);if(!on)holds.set(e.pointerId,setTimeout(()=>{if(!on)term(PART_TERM[part])},550))});
+for(const n of['pointerup','pointercancel','pointerleave'])addEventListener(n,e=>{clearTimeout(holds.get(e.pointerId));holds.delete(e.pointerId)},true);
 for(const[id,p]of[['pL','pedal'],['pR','kick']]){$(id).addEventListener('pointerdown',e=>{e.preventDefault();strike(p)});$(id).addEventListener('click',e=>{if(e.detail===0)strike(p)})}
-for(const id of['kit','ped','score'])$(id).addEventListener('touchstart',e=>{if(!e.target.closest('#name'))e.preventDefault()},{passive:false});
+for(const id of['kit','ped','score'])$(id).addEventListener('touchstart',e=>{e.preventDefault()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
 $('sc').addEventListener('pointerdown',e=>{const r=$('sc').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,q=geo();if(y>A.h-q.say)return;if(x<q.lab)return term(PART_TERM[S.rows[Math.min(S.rows.length-1,Math.floor(y/q.rh))]]);
  const b=now()+(x-q.x0)/q.u;if(y<26&&S.spans.some(([s,n])=>{const m=((b%S.len)+S.len)%S.len;return m>=s-.3&&m<n}))term('fill')});
 const KEY={a:'hat',s:'snare',d:'t1',f:'t2',j:'floor',k:'ride',q:'crash',' ':'kick',z:'pedal'};
 addEventListener('keydown',e=>{if(e.key==='Escape')return closeSheet();if(e.repeat||!$('sheet').hidden||e.target.matches('input,select'))return;if(e.key==='Enter'&&e.target===document.body)return on?stop():start();if(KEY[e.key]){e.preventDefault();strike(KEY[e.key],e.key==='q'?'crash2':undefined)}});
-function nameOn(p){const k=PART_TERM[p],t=TERMS[k];$('name').innerHTML=`<div><b>${t.n}</b><br>${t.s}</div><button>くわしく</button>`;$('name').hidden=false;$('name').lastChild.onclick=()=>term(k);mark(k)}
-const nameOff=()=>$('name').hidden=true;
 const mark=k=>{if(!seen[k]){seen[k]=1;store.set('seen',seen)}};
 
 /* ---------- 下から出る紙 ---------- */
@@ -214,7 +220,7 @@ function closeSheet(){pvRun++;demoStop();vol();$('sheet').hidden=true;here=null}
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeSheet()});
 const head=(t,s='',x='閉じる')=>`<div class="hd"><h2>${t}${s?`<small>${s}</small>`:''}</h2><button class="x" data-x>${x}</button></div>`;
 function term(k,from){const t=TERMS[k];mark(k);const me=()=>term(k,from);
- sheet(`<div class="hd">${t.part?`<img class="ic" src="a/${t.part}.webp" alt="">`:''}<h2>${t.n}<small>${t.e||CATS[t.c]}</small></h2><button class="x" ${from?'id="bk"':'data-x'}>${from?'戻る':'閉じる'}</button></div><p style="font-size:16px;font-weight:600">${t.s}</p><p>${t.l}</p><h3>こんなふうに使う</h3><p>${t.ex}</p>${t.demo?'<button class="big" id="dm">音を聴く</button>':''}<button class="big sub" id="all">用語集を開く</button>`);
+ sheet(`<div class="hd">${t.part?`<img class="ic" src="a/${t.part}.webp?v=2" alt="">`:''}<h2>${t.n}<small>${t.e||CATS[t.c]}</small></h2><button class="x" ${from?'id="bk"':'data-x'}>${from?'戻る':'閉じる'}</button></div><p style="font-size:16px;font-weight:600">${t.s}</p><p>${t.l}</p><h3>こんなふうに使う</h3><p>${t.ex}</p>${t.demo?'<button class="big" id="dm">音を聴く</button>':''}<button class="big sub" id="all">用語集を開く</button>`);
  here=me;if(from)$('bk').onclick=from;if(t.demo)$('dm').onclick=()=>demo(t.demo,$('dm'));$('all').onclick=()=>book();
 }
 function book(){sheet(head('用語集','点線の付いた言葉は、どこでも押せば説明が出るよ')+CATS.map((c,i)=>`<h3>${c}</h3>`+Object.entries(TERMS).filter(([,t])=>t.c===i).map(([k,t])=>`<div class="ls"><button data-t="${k}"><b>${t.n}</b>${seen[k]?'':'<span class="nw">まだ見ていない</span>'}<small>${t.s}</small></button></div>`).join('')).join(''));here=book;for(const b of $('box').querySelectorAll('[data-t]'))b.onclick=()=>{const y=$('box').scrollTop;term(b.dataset.t,()=>{book();$('box').scrollTop=y})}}
@@ -235,7 +241,8 @@ function pattern(l){const b=(l.bars.length>1&&l.fill?l.bars[0]:l.bars[0]),f=l.fi
  return`<div class="gr">${['hat','t1','t2','snare','floor','kick'].filter(p=>all.some(e=>e[1]===p)).map(p=>`<span>${TERMS[PART_TERM[p]].n.replace('スネアドラム','スネア')}</span>${strip(all.filter(e=>e[1]===p),f)}`).join('')}<span>数え方</span><div class="nm">${[1,2,3,4].map(i=>`<i>${i}</i>`).join('')}</div></div>`}
 // 1小節の帯。位置は16分の数。同時に叩く所は上下に分ける
 function strip(list,all=list){const ps=[...new Set(all.map(e=>e[0]))].sort((a,b)=>a-b);return`<div class="stp">${list.map(([s,p,h,m])=>{const gap=Math.min(2,...ps.map(q=>Math.abs(q-s)).filter(x=>x>.01)),same=list.filter(e=>e[0]===s),k=same.findIndex(e=>e[1]===p),n=same.length;return`<i class="${m==='a'?'a':m==='g'?'g':m==='f'?'f':''}" style="left:${s/16*100}%;width:calc(${Math.min(1.25,gap)/16*100}% - 1.5px);background:${PARTS[p].c};top:${k*100/n}%;height:calc(${100/n}% - ${n>1?1:0}px);${n>1?'font-size:8px;line-height:11px':''}">${m==='o'?'○':handOf(h)}</i>`}).join('')}</div>`}
-function intro(from){from=typeof from==='function'?from:null;const l=L,me=()=>intro(from);l.terms.forEach(k=>mark(k));
+function freeInfo(){sheet(head('フリー')+`<p>曲だけが流れるから、好きなように叩いてね。お手本も採点もなし。</p><p>曲は「♪」で選べる。選ぶと、その曲のもとの速さになる。拍を見失いそうなら、設定でメトロノームを入れると楽だよ。</p><p>止まっている時は、太鼓を長く押すと説明が出る。</p><button class="big" id="go">始める</button>`);here=freeInfo;$('go').onclick=()=>{closeSheet();start()}}
+function intro(from){if(L.free)return freeInfo();from=typeof from==='function'?from:null;const l=L,me=()=>intro(from);l.terms.forEach(k=>mark(k));
  sheet((from?head(l.t,l.ch).replace('data-x>閉じる','id="bk">戻る'):head(l.t,l.ch))+`<p>${rich(l.d)}</p>${l.fill?modeUI():''}<h3>${l.fill?'フィルの小節の形':'1小節の形'}</h3>${pattern(l)}<h3>出てくる言葉</h3><p>${l.terms.map(k=>`<button class="tm" data-t="${k}" style="margin-right:14px">${TERMS[k].n}</button>`).join('')}</p><div class="two"><button class="big sub" id="ls">お手本を聴く</button><button class="big" id="go">練習する</button></div>`);here=me;if(from)$('bk').onclick=from;modeOn(me);
  $('ls').onclick=()=>{const i=$('ls');i.textContent==='止める'?(pvRun++,demoStop(),i.textContent='お手本を聴く'):(preview(l,()=>{const i=$('ls');if(i)i.textContent='お手本を聴く'}),i.textContent='止める')};$('go').onclick=()=>{closeSheet();start()}}
 async function preview(l,fin){demoStop();const run=++pvRun;await audio();await drums();if(run!==pvRun)return;const s=build(l),t=AC.currentTime+.1,B=60/(bpms[l.id]||l.bpm),from=l.fill||l.fills?s.len-8:0,end=l.fill||l.fills?8.1:8;for(let n=0;n<2;n++)for(const e of s.ev){if(!live(e,n))continue;const b=n*s.len+e.b-from;if(b<0||b>=end)continue;demoT.push(setTimeout(()=>hit(e.p,t+b*B,e.v,G.all,e),Math.max(0,(b*B-.1)*1000)))}
@@ -259,7 +266,7 @@ function fillMenu(){
 function songMenu(){
  const row=(k,n,m,p)=>`<div class="ls${cfg.song===k?' on':''}"><button data-g="${k}" aria-pressed="${cfg.song===k}"><b>${cfg.song===k?'✓ ':''}${n}</b><small>${m}</small></button>${p?`<button class="rb" data-p="${k}" aria-label="${n}を聴く">${IC.p}</button>`:''}</div>`;let g='';
  sheet(head('曲を選ぶ','選んだ曲は、全部の練習で使うよ')+row('','おまかせ','練習ごとに合う曲に変わる。最初は楽器が少なく、だんだん増える')+Object.entries(SONGS||{}).map(([k,s])=>(s.g!==g?`<h3>${g=s.g}</h3>`:'')+row(k,s.name,`${s.m}（もとの速さ ${s.bpm}）`,1)).join(''));here=songMenu;
- for(const b of $('box').querySelectorAll('[data-g]'))b.onclick=()=>{cfg.song=b.dataset.g;save();title();const y=$('box').scrollTop;songMenu();$('box').scrollTop=y};
+ for(const b of $('box').querySelectorAll('[data-g]'))b.onclick=()=>{cfg.song=b.dataset.g;save();title();if(L.free&&song())setBpm(song().bpm,false);const y=$('box').scrollTop;songMenu();$('box').scrollTop=y};
  listen($('box').querySelectorAll('[data-p]'),(b,fin)=>songPreview(b.dataset.p,fin))}
 function list(){let ch='';sheet(head('練習を選ぶ',`できた ${LESSONS.filter(l=>!l.fill&&done[l.id]).length} / ${LESSONS.filter(l=>!l.fill).length}`)+LESSONS.map(l=>{if(l.fill){const first=l.ch!==ch;ch=l.ch;const f=LESSONS.filter(l=>l.fill);return first?`<h3>${ch}</h3><div class="ls"><button id="tofill"><b>フィルイン ${f.length}種　›</b><small>できた ${f.filter(l=>done[l.id]).length} / ${f.length}</small></button></div>`:''}const h=l.ch!==ch?`<h3>${ch=l.ch}</h3>`:'';return h+`<div class="ls${l===L?' on':''}"><button data-l="${l.id}"><b>${l.t}</b><small>${bpms[l.id]||l.bpm} BPM</small></button><button class="ck" data-c="${l.id}" aria-pressed="${!!done[l.id]}" aria-label="${l.t}ができた"><span>${done[l.id]?'✓':''}</span></button></div>`}).join('')+'<p style="font-size:12px;color:var(--dim)">画面を叩いて8割合うと、自動で「できた」になる。膝やセットで練習した時は、右の丸を押して自分で付けてね。</p>');here=list;$('tofill').onclick=()=>fillMenu();
  for(const b of $('box').querySelectorAll('[data-l]'))b.onclick=()=>{pick(LESSONS.find(l=>l.id===b.dataset.l));intro()};
@@ -267,19 +274,20 @@ function list(){let ch='';sheet(head('練習を選ぶ',`できた ${LESSONS.filt
  $('box').querySelector('.ls.on')?.scrollIntoView({block:'center'})}
 function settings(){const rng=(k,n,s,a,b,st,f=v=>Math.round(v*100)+'%')=>`<div class="st"><span>${n}<small data-v="${k}">${s||f(cfg[k])}</small></span><input type="range" data-r="${k}" min="${a}" max="${b}" step="${st}" value="${cfg[k]}" aria-label="${n}"></div>`,chk=(k,n,s)=>`<label class="st"><span>${n}<small>${s}</small></span><input type="checkbox" data-k="${k}"${cfg[k]?' checked':''}></label>`,sel=(k,n,o,v)=>`<div class="st"><span>${n}</span><select data-s="${k}" aria-label="${n}">${o.map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('')}</select></div>`;
  sheet(head('設定')+sel('view','画面',[['all','ぜんぶ'],['nopedal','足のボタンなし'],['scoreonly','譜面だけ（セットの前用）']],cfg.view)+sel('letter','フィルインの手の印',[['lr','L・R'],['kana','ひ・み'],['none','なし']],cfg.letter)
+ +chk('names','太鼓の名前','止まっている時とフリーの時、叩くと名前が一瞬出る')
  +chk('ramp','だんだん速く','4小節ごとに2ずつ上がる')+chk('click','メトロノーム','拍に合わせて「コッ」と鳴る')
  +'<h3>音量</h3>'+rng('kick','バスドラムだけ','',.5,2,.05)+rng('music','曲','',0,1,.05)+rng('tap','自分で叩いた音','',0,1.3,.05)
  +'<h3>ずれの調整</h3>'+`<div class="st"><span>画面と判定を遅らせる<small>いま <b data-v="off">${cfg.off}</b> ミリ秒。ぴったり叩いても「遅い」と出る時は増やす。Bluetoothのイヤホンは150〜250くらい</small></span><input type="range" data-r="off" min="-60" max="400" step="5" value="${cfg.off}" aria-label="ずれの調整"></div>`);here=settings;
  for(const r of $('box').querySelectorAll('[data-r]'))r.oninput=()=>{const k=r.dataset.r;cfg[k]=+r.value;$('box').querySelector(`[data-v="${k}"]`).textContent=k==='off'?cfg[k]:Math.round(cfg[k]*100)+'%';save();vol()};
  for(const r of $('box').querySelectorAll('[data-k]'))r.onchange=()=>{cfg[r.dataset.k]=r.checked;save()};
  for(const r of $('box').querySelectorAll('[data-s]'))r.onchange=()=>{const k=r.dataset.s;cfg[k]=r.value;save();view();tiles.clear()}}
-function tempo(){sheet(head('速さ','BPM')+`<div class="st"><span style="font-size:34px;font-weight:700" id="tv">${bpm}</span><input type="range" id="tr2" style="width:66%" min="30" max="180" value="${bpm}" aria-label="BPM"></div><div class="two"><button class="big sub" id="t0">この練習の目安 ${L.bpm}</button><button class="big" data-x>決定</button></div><p style="font-size:12.5px;color:var(--dim)">1ずつ変えるのは、外の − と ＋。長く押すと続けて変わる。まず余裕で叩ける速さまで下げて、崩れなくなったら上げていこう。</p>`);const f=v=>{setBpm(v);$('tv').textContent=bpm;$('tr2').value=bpm};$('tr2').oninput=()=>f(+$('tr2').value);$('t0').onclick=()=>f(L.bpm)}
-const view=()=>{document.body.classList.toggle('nopedal',cfg.view==='nopedal');document.body.classList.toggle('scoreonly',cfg.view==='scoreonly')};
-function title(){const[b,s]=$('title').querySelectorAll('b,small');b.innerHTML=L.t.replace('　','　<br>');$('title').classList.toggle('long',L.t.length>12);s.textContent=(done[L.id]?'✓ ':'')+L.ch+(S.short?'　2小節前から':'');$('sn').textContent=song()?song().name:'曲';$('fills').classList.toggle('on',!!L.fill)}
-function pick(l){stop();L=l;if(l.fill)fg=l.g;S=build(l);sayMap();tiles.clear();store.set('last',l.id);setBpm(bpms[l.id]||l.bpm,false);$('pL').classList.toggle('rest',!S.rows.includes('pedal'));$('pL').querySelector('small').textContent=S.rows.includes('pedal')?'ハイハットペダル':'踏んだままでOK';title()}
+function tempo(){sheet(head('速さ','BPM')+`<div class="st"><span style="font-size:34px;font-weight:700" id="tv">${bpm}</span><input type="range" id="tr2" style="width:66%" min="30" max="180" value="${bpm}" aria-label="BPM"></div><div class="two"><button class="big sub" id="t0">${L.free?'もとの速さ':'この練習の目安'} ${L.free&&song()?song().bpm:L.bpm}</button><button class="big" data-x>決定</button></div><p style="font-size:12.5px;color:var(--dim)">1ずつ変えるのは、外の − と ＋。長く押すと続けて変わる。まず余裕で叩ける速さまで下げて、崩れなくなったら上げていこう。</p>`);const f=v=>{setBpm(v);$('tv').textContent=bpm;$('tr2').value=bpm};$('tr2').oninput=()=>f(+$('tr2').value);$('t0').onclick=()=>f(L.free&&song()?song().bpm:L.bpm)}
+const view=()=>{document.body.classList.toggle('nopedal',cfg.view==='nopedal');document.body.classList.toggle('scoreonly',cfg.view==='scoreonly'&&!L.free);document.body.classList.toggle('free',!!L.free);$(L.free?'kit':'score').append($('judge'))};
+function title(){const[b,s]=$('title').querySelectorAll('b,small');b.innerHTML=L.t.replace('　','　<br>');$('title').classList.toggle('long',L.t.length>12);s.textContent=(done[L.id]?'✓ ':'')+L.ch+(S.short?'　2小節前から':'');$('sn').textContent=song()?song().name:'曲';$('fills').classList.toggle('on',!!L.fill);$('free').classList.toggle('on',!!L.free)}
+function pick(l){stop();L=l;if(l.fill)fg=l.g;S=build(l);sayMap();tiles.clear();if(!l.free){store.set('last',l.id);prev=l}view();setBpm(l.free?(song()?song().bpm:l.bpm):bpms[l.id]||l.bpm,false);$('pL').classList.toggle('rest',!S.rows.includes('pedal'));$('pL').querySelector('small').textContent=S.rows.includes('pedal')?'ハイハットペダル':'踏んだままでOK';title()}
 
 /* ---------- つなぐ ---------- */
-$('title').onclick=list;$('fills').onclick=()=>fillMenu();$('songb').onclick=songMenu;$('info').onclick=()=>intro();$('book').onclick=book;$('gear').onclick=settings;$('play').onclick=()=>on?stop():start();$('bpm').onclick=tempo;
+$('title').onclick=list;$('fills').onclick=()=>fillMenu();$('songb').onclick=songMenu;$('free').onclick=()=>pick(L.free?prev:FREE);$('info').onclick=()=>intro();$('book').onclick=book;$('gear').onclick=settings;$('play').onclick=()=>on?stop():start();$('bpm').onclick=tempo;
 $('gv').value=cfg.drum;$('gv').oninput=()=>{cfg.drum=+$('gv').value;save();vol();guideUI()};$('gv').onchange=()=>$('gv').blur();const guideUI=()=>{$('guide').classList.toggle('off',!cfg.drum);$('gt').textContent=cfg.drum?'お手本':'お手本 なし'};
 for(const[id,d]of[['dn',-1],['up',1]]){let t;const end=()=>{clearTimeout(t);t=0},go=()=>{setBpm(bpm+d);t=setTimeout(rep,420)},rep=()=>{setBpm(bpm+d);t=setTimeout(rep,70)};$(id).addEventListener('pointerdown',e=>{e.preventDefault();end();go()});for(const n of['pointerup','pointercancel','pointerleave'])$(id).addEventListener(n,end);$(id).addEventListener('click',e=>{if(e.detail===0)setBpm(bpm+d)})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});addEventListener('pagehide',stop);
