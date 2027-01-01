@@ -20,18 +20,18 @@ const FILLS=[
 ];
 const LESSONS=[
  {ch:'8ビート',id:'b1',t:'バスドラム1回',terms:['beat8','openhand'],bars:[{...B1,k:'x.......'}],bpm:70,song:'sabaku',lay:1,d:'いちばん基本の[[beat8]]。左手はハイハットを同じ間隔で、右手はスネアを2拍目と4拍目に。バスドラムは1拍目だけ。腕を交差させない、この叩き方が[[openhand]]。'},
- {ch:'8ビート',id:'b2',t:'バスドラム2回',terms:['backbeat'],bars:[B1],bpm:70,song:'sabaku',lay:2,d:'バスドラムを1拍目と3拍目に。スネアの「タン」が入る2拍目と4拍目は[[backbeat]]といって、曲のノリの柱になる。'},
+ {ch:'8ビート',id:'b2',t:'バスドラム2回',terms:['backbeat'],bars:[B1],bpm:70,song:'summer',lay:2,d:'バスドラムを1拍目と3拍目に。スネアの「タン」が入る2拍目と4拍目は[[backbeat]]といって、曲のノリの柱になる。'},
  {ch:'8ビート',id:'b3',t:'バスドラムを続けて2回',terms:['n8'],bars:[B2],bpm:70,song:'kanjo',lay:2,d:'3拍目でバスドラムを[[n8]]で2つ続けて「ドド」。いろいろな曲で使われる形。手はいつも通り。'},
- {ch:'8ビート',id:'b4',t:'バスドラムを裏拍に',terms:['ura'],bars:[{...B1,k:'x..xx...'}],bpm:66,song:'kanjo',lay:2,d:'2拍目の[[ura|裏]]にバスドラムが入る。スネアのすぐ後に右足、と覚えるとつかみやすい。'},
+ {ch:'8ビート',id:'b4',t:'バスドラムを裏拍に',terms:['ura'],bars:[{...B1,k:'x..xx...'}],bpm:66,song:'gap',lay:2,d:'2拍目の[[ura|裏]]にバスドラムが入る。スネアのすぐ後に右足、と覚えるとつかみやすい。'},
  {ch:'8ビート',id:'b5',t:'4拍目の裏から次へ',terms:['bar'],bars:[{...B1,k:'x...x..x'}],bpm:66,song:'yakou',lay:2,d:'4拍目の[[ura|裏]]のバスドラムが、次の[[bar]]の頭へ転がりこむ形。'},
- {ch:'アクセント',id:'a1',t:'表にアクセント',terms:['accent','omote'],bars:[{...B1,h:'XxXxXxXx'}],bpm:68,song:'yakou',lay:2,d:'ハイハットの[[omote|表]]を強く、裏を弱く。大きい印が[[accent]]。弱いほうをしっかり小さくすると、差が出て気持ちいい。'},
+ {ch:'アクセント',id:'a1',t:'表にアクセント',terms:['accent','omote'],bars:[{...B1,h:'XxXxXxXx'}],bpm:68,song:'morning',lay:2,d:'ハイハットの[[omote|表]]を強く、裏を弱く。大きい印が[[accent]]。弱いほうをしっかり小さくすると、差が出て気持ちいい。'},
  {ch:'アクセント',id:'a2',t:'バスドラム2回＋アクセント',terms:['accent'],bars:[{...B2,h:'XxXxXxXx'}],bpm:68,song:'kanjo',lay:3,d:'バスドラムの「ドド」に、左手の[[accent]]を足す。足につられて左手の強さが変わらないように。'},
- {ch:'アクセント',id:'a3',t:'裏にアクセント',terms:['ura'],bars:[{...B1,h:'xXxXxXxX'}],bpm:62,song:'yakou',lay:3,d:'今度は[[ura|裏]]を強く。軽くはねるような、ダンスっぽいノリになる。はじめはゆっくり。'},
+ {ch:'アクセント',id:'a3',t:'裏にアクセント',terms:['ura'],bars:[{...B1,h:'xXxXxXxX'}],bpm:62,song:'alley',lay:3,d:'今度は[[ura|裏]]を強く。軽くはねるような、ダンスっぽいノリになる。はじめはゆっくり。'},
  {ch:'ハイハットオープン',id:'o1',t:'4拍目の裏で開く',terms:['hhopen','hhpedal'],bars:[{...B1,h:'xxxxxxxo'}],bpm:66,song:'kage',lay:2,d:'4拍目の裏で左足を少し上げて叩くと「チー」と伸びる。これが[[hhopen]]。次の1拍目で[[hhpedal|ペダル]]を踏んで音を止める。'},
- {ch:'ハイハットオープン',id:'o2',t:'2拍目の裏で開く',terms:['hhopen'],bars:[{...B2,h:'xxxoxxxx'}],bpm:66,song:'kanjo',lay:3,d:'2拍目の裏で開いて、3拍目で閉じる。閉じるのとバスドラムが同時になる。'},
+ {ch:'ハイハットオープン',id:'o2',t:'2拍目の裏で開く',terms:['hhopen'],bars:[{...B2,h:'xxxoxxxx'}],bpm:66,song:'deep',lay:3,d:'2拍目の裏で開いて、3拍目で閉じる。閉じるのとバスドラムが同時になる。'},
  {ch:'ハイハットオープン',id:'o3',t:'2回開く',terms:['hhopen'],bars:[{...B2,h:'xxxoxxxo'}],bpm:64,song:'yakou',lay:3,d:'2拍目と4拍目、両方の裏で開く。左足は「開く・踏む」を小節に2回。'},
- ...FILLS.map(([t,f,b,bpm],i)=>({ch:'フィルイン',id:'f'+(i+1),t:'No.'+(i+1)+'　'+t,short:'No.'+(i+1),terms:i===0?['fill','crash']:i===1?['n16']:i===4?['tommawashi','n4']:['fill'],bars:[b,b,b,b],fill:f,bpm,song:['sabaku','kanjo','yakou','kage'][i%4],lay:3,
-   d:['3小節リズムを続けて、4小節目の最後だけ[[fill]]。左手の「ツ」の次は右手から。終わったら1拍目で[[crash]]を鳴らして、リズムに戻る。','[[n16]]で「タカタカ」。右・左・右・左を同じ大きさで。','スネア2つ、フロアタム2つ。体の向きを少し右へ。','ハイタム2つ、フロアタム2つ。8分だから落ち着いて。','スネアから右へ、1拍に1つずつ。[[tommawashi]]の道順を覚える。','右・左で1台ずつ、左から右へ4台を回る[[tommawashi]]。','「タン・タカ」が2回。「タン」を急がないのがコツ。','スネア4つ、フロアタム4つ。','1台に4つずつの[[tommawashi]]。ドラムらしい、定番の形。','手・手・足・足。「タカドド」を2回。'][i]})),
+ ...FILLS.map(([t,f,b,bpm],i)=>({ch:'フィルイン',id:'f'+(i+1),t:'No.'+(i+1)+'　'+t,short:'No.'+(i+1),terms:i===0?['fill','crash']:i===1?['n16']:i===4?['tommawashi','n4']:['fill'],bars:[b,b,b,b],fill:f,bpm,song:['sabaku','summer','wild','yugami','mist','kanjo','spark','gap','yakou','alley'][i],lay:3,
+   d:['リズムを続けて、最後の小節の4拍目だけ[[fill]]。左手の「ツ」の次は右手から。終わったら1拍目で[[crash]]を鳴らして、リズムに戻る。','[[n16]]で「タカタカ」。右・左・右・左を同じ大きさで。','スネア2つ、フロアタム2つ。体の向きを少し右へ。','ハイタム2つ、フロアタム2つ。8分だから落ち着いて。','スネアから右へ、1拍に1つずつ。[[tommawashi]]の道順を覚える。','右・左で1台ずつ、左から右へ4台を回る[[tommawashi]]。','「タン・タカ」が2回。「タン」を急がないのがコツ。','スネア4つ、フロアタム4つ。','1台に4つずつの[[tommawashi]]。ドラムらしい、定番の形。','手・手・足・足。「タカドド」を2回。'][i]})),
  {ch:'まとめ',id:'m1',t:'8小節つなげる',terms:['fill'],bars:[{...B1,h:'XxXxXxXx'},{...B1,h:'XxXxXxXx'},{...B1,h:'XxXxXxXx'},{...B1,h:'XxXxXxXx'},B2,{...B2,h:'xxxxxxxo'},B2,B2],fills:{3:FILLS[3][1],7:FILLS[5][1]},bpm:66,song:'sabaku',lay:3,d:'[[accent]]の4小節、[[hhopen]]の入る4小節。つなぎ目に[[fill]]が2つ。ここまで習ったことが全部入っている。'}
 ];
 // 用語。公式に通じる名前だけを載せる。demo：p=太鼓ひとつ、bars=リズム、fill=フィルイン
