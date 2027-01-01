@@ -1,9 +1,18 @@
-LOOP GARDEN v3.19
+LOOP GARDEN v3.20
 ==================
 
 Files
 - index.html (loop_garden_v3_16.html in the source zip) : self-contained HTML music loop instrument
 - COPYING.GPL-2.0 : existing licensed sample/soundfont license copy retained from v3.10 package
+
+Changes in v3.20 (2027-01-01)
+- New pad fold 「エレキ」: electric bass, electric guitar (clean, short cut notes, distorted) and a muted-string scratch.
+  Real recordings by Karoryfer Samples, all CC0 (github.com/sfzinstruments: karoryfer.black-and-green-guitars,
+  karoryfer.emilyguitar, karoryfer.black-and-blue-basses). Trimmed, tuned after pitch detection, passed through a simple
+  amplifier model (soft clipping and EQ; stronger clipping for the distorted one), level-matched, AAC mono.
+- New melody fold 「エレキ」: nine phrases (181-189) written for this app; no existing song is transcribed.
+- Two progressions in 「ノれる」: 夜行列車 and 真夜中. Three short samples: 夜汽車のカッティング, 真夜中の環状線, 砂漠の宿.
+- Checked by offline rendering and by comparing every earlier pattern before and after; NOT checked by listening.
 
 Changes in v3.19 (2026-12-31)
 - New melody fold 「中東」: 16 four-bar phrases taken from the day and night music of the game マラケシュ (written for that game).
