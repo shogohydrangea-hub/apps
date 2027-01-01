@@ -1,119 +1,42 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111517"><title>DRUM LAB — ドラム練習</title>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#120b09"><link rel="icon" href="a/snare.webp"><title>DRUM LAB — ドラム練習</title>
 <style>
-*{box-sizing:border-box}html,body{height:100%;margin:0;background:#101416;color:#eee9de;font:14px/1.35 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;overscroll-behavior:none}body{overflow:hidden}button,select,input{font:inherit;color:inherit}button,select{background:#20282c;border:1px solid #3b484c;border-radius:7px;padding:8px;min-height:36px}button{cursor:pointer;touch-action:manipulation}button:disabled{opacity:.42}button:focus-visible,select:focus-visible{outline:2px solid #d8b47a}#app{height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}header{display:flex;align-items:center;gap:7px;padding:5px 8px;min-height:46px;border-bottom:1px solid #303b40}header strong{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}#time{color:#a5afac;font-size:12px;white-space:nowrap}#play{min-width:65px;background:#d8b47a;color:#282113;font-weight:700}#stage{position:relative;flex:1;min-height:0}canvas{width:100%;height:100%;display:block;touch-action:none}#message{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:#151c20ee;border:1px solid #52605f;border-radius:8px;padding:14px 20px;color:#e8ecdf;text-align:center;pointer-events:none;max-width:90%;white-space:pre-line}#message[hidden]{display:none}footer{display:flex;gap:9px;align-items:center;padding:3px 9px;border-top:1px solid #303b40;min-height:31px;color:#adb9b5;font-size:11px}footer input{flex:1;min-width:0;accent-color:#d8b47a;touch-action:manipulation}#section{min-width:65px}#settings{position:fixed;inset:0;display:grid;place-items:center;background:#0009;z-index:10;padding:12px;overflow:auto}#settings[hidden]{display:none}.dialog{width:min(520px,100%);max-height:100%;overflow:auto;background:#1a2226;border:1px solid #47565a;border-radius:10px;padding:16px}.dialog h2{font-size:17px;margin:0}.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:9px 0}.row label{flex:1}.row input[type=range]{width:130px;accent-color:#d8b47a}.row input[type=checkbox]{accent-color:#d8b47a;width:22px;height:22px}.hint{font-size:12px;color:#a8b3ae;line-height:1.5}.row a{color:#d8b47a}.pill{font-size:11px;color:#aab5b7;white-space:nowrap}#rotate{display:none}@media(orientation:portrait){#rotate{display:block;color:#d8b47a;font-size:10px}header{flex-wrap:wrap}header strong{min-width:115px}#time{display:none}}@media(max-height:360px) and (orientation:landscape){header{padding:2px 6px;min-height:39px}button,select{min-height:32px;padding:5px}footer{min-height:26px}}
-</style></head><body><div id="app"><header><strong id="title">DRUM LAB</strong><span id="rotate">横向き推奨</span><span id="time">104 BPM</span><button id="back" aria-label="最初に戻る">↺</button><button id="play" disabled>開始</button><button id="menu" aria-label="設定">≡</button></header><div id="stage"><canvas id="kit" aria-label="流れる譜面とドラムセット"></canvas><div id="message">曲を読み込み中…</div></div><footer><span id="section">イントロ</span><input id="seek" type="range" min="0" max="96" step=".25" value="0" aria-label="再生位置"><span id="bar">1 / 24</span></footer></div>
-<div id="settings" hidden><section class="dialog" role="dialog" aria-label="練習設定"><div class="row"><h2>練習設定</h2><button id="close">閉じる</button></div><div class="row"><label for="song">曲</label><select id="song"></select></div><div class="row"><label for="level">難易度</label><select id="level"><option value="easy">初級</option><option value="normal">中級</option><option value="hard">上級</option></select></div><div class="row"><label for="speed">再生速度 <span id="speedLabel">100%</span></label><input id="speed" type="range" min=".5" max="1.25" step=".05" value="1"></div><div class="row"><label for="ahead">先読み</label><select id="ahead"><option value="4">1小節</option><option value="8">2小節</option></select></div><div class="row"><label for="limbs">手足の表示</label><input id="limbs" type="checkbox" checked></div><div class="row"><label for="repeat">反復区間</label><select id="repeat"><option value="none">なし</option><option value="all">全曲</option></select></div><div class="row"><label for="drumVol">お手本ドラム</label><input id="drumVol" type="range" min="0" max="1" step=".05" value=".65"></div><div class="row"><label for="musicVol">伴奏</label><input id="musicVol" type="range" min="0" max="1" step=".05" value=".85"></div><div class="row"><label for="tapVol">画面を叩いた音</label><input id="tapVol" type="range" min="0" max="1" step=".05" value=".8"></div><p class="hint">右手・左手・右足・左足を表示。上から流れる音符が横線に届いた瞬間に叩きます。画面をタップしても演奏できます。足指で触れる場合は端末を踏まないでください。実際の練習パッドや床で手足を動かすだけでも練習できます。ライドは既存シンバル素材の代用音です。</p><div class="row"><a href="../lab/">ラボへ戻る</a></div></section></div>
-<script>
-'use strict';
-(()=>{
-const $=id=>document.getElementById(id),cv=$('kit'),g=cv.getContext('2d'),msg=$('message');
-const parts=[
- {id:'hat',name:'HH',jp:'ハイハット',c:'#e3c27b',sample:3,pos:[.14,.71],size:[.095,.080],kind:'cym'},
- {id:'openhat',name:'OPEN',jp:'開HH',c:'#f1d99a',sample:4,pos:[.14,.71],size:[.095,.08],kind:'cym'},
- {id:'pedal',name:'LF',jp:'左ペダル',c:'#b8ad92',sample:3,pos:[.14,.925],size:[.09,.061],kind:'foot'},
- {id:'crash',name:'CR',jp:'クラッシュ',c:'#eeb074',sample:0,bank:'cymbals',pos:[.28,.58],size:[.11,.07],kind:'cym'},
- {id:'snare',name:'SN',jp:'スネア',c:'#8ec6ef',sample:1,pos:[.34,.80],size:[.095,.10],kind:'drum'},
- {id:'high',name:'T1',jp:'ハイタム',c:'#85d3bb',sample:5,pos:[.44,.65],size:[.085,.082],kind:'drum'},
- {id:'kick',name:'BD',jp:'バスドラム',c:'#e2949e',sample:0,pos:[.52,.92],size:[.13,.071],kind:'foot'},
- {id:'mid',name:'T2',jp:'ロータム',c:'#76bda9',sample:6,pos:[.60,.65],size:[.088,.082],kind:'drum'},
- {id:'floor',name:'FT',jp:'フロアタム',c:'#b4a3e4',sample:7,pos:[.73,.81],size:[.10,.105],kind:'drum'},
- {id:'ride',name:'RD',jp:'ライド',c:'#d5bd7f',sample:1,bank:'cymbals',pos:[.85,.63],size:[.113,.079],kind:'cym'}
-];
-const map=Object.fromEntries(parts.map((p,i)=>[p.id,{...p,lane:i}])),limbNames={RH:'右',LH:'左',RF:'右足',LF:'左足'};
-let song,manifest,chart=[],AC,banks={},master,musicGain,drumGain,tapGain,voices=new Set(),running=false,ready=false,position=0,origin=0,originBeat=0,lastBeat=0,scheduledTo=0,scheduler=null,loadToken=0,flashes={},loopBounds=null,pausedByHidden=false,hatNode=null;
-const cfg={speed:1,level:'easy',ahead:4,limbs:true,repeat:'none'};
-let W=0,H=0,D=1,hit=0,top=24,seeking=false;const bps=()=>song.bpm/60*cfg.speed;
-function noteMsg(text){msg.hidden=!text;msg.textContent=text||''}
-function setVolumes(){if(!AC)return;for(const [node,id] of [[musicGain,'musicVol'],[drumGain,'drumVol'],[tapGain,'tapVol']])node.gain.setTargetAtTime(+$ (id).value,AC.currentTime,.02)}
-async function setupAudio(){
- if(ready)return; if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();const comp=AC.createDynamicsCompressor();master.gain.value=.78;master.connect(comp).connect(AC.destination);musicGain=AC.createGain();musicGain.connect(master);drumGain=AC.createGain();drumGain.connect(master);tapGain=AC.createGain();tapGain.connect(master)}
- await AC.resume();setVolumes();noteMsg('音源を準備中…');
- for(const name of ['kit','cymbals','ebass','eguitar','sykeys']){
-  if(banks[name])continue;
-  const r=await fetch('../loop-garden/snd/'+name+'.json');if(!r.ok)throw new Error('音源を取得できません: '+name);
-  const raw=await r.json(), decoded={};
-  await Promise.all(Object.entries(raw).map(async ([num,base])=>{const bytes=Uint8Array.from(atob(base),c=>c.charCodeAt(0));decoded[num]=await AC.decodeAudioData(bytes.buffer)}));banks[name]=decoded
- }
- ready=true;noteMsg('');
-}
-function playBuffer(bank,key,at,vel,destination,note=null,len=null){
- const group=banks[bank];if(!group)return null;const keys=Object.keys(group).map(Number);const n=note===null?key:keys.reduce((a,b)=>Math.abs(b-note)<Math.abs(a-note)?b:a);const buffer=group[n];if(!buffer)return null;
- const src=AC.createBufferSource(),amp=AC.createGain();src.buffer=buffer;if(note!==null)src.playbackRate.value=2**((note-n)/12);src.connect(amp).connect(destination);at=Math.max(AC.currentTime,at);
- amp.gain.setValueAtTime(Math.max(.001,vel),at);
- if(len!==null){const end=at+Math.max(.04,len);amp.gain.setValueAtTime(Math.max(.001,vel),Math.max(at,end-.035));amp.gain.exponentialRampToValueAtTime(.001,end)}
- src.start(at);if(len!==null)src.stop(at+Math.max(.04,len)+.01);voices.add(src);src.onended=()=>{voices.delete(src);try{src.disconnect();amp.disconnect()}catch{}};return {src,amp};
-}
-function drum(id,at,vel,dest){
- const p=map[id];if(!p)return;
- if(['hat','openhat','pedal'].includes(id)&&hatNode){try{hatNode.amp.gain.setTargetAtTime(.001,Math.max(AC.currentTime,at),.012);hatNode.src.stop(Math.max(AC.currentTime+.02,at+.04))}catch{}hatNode=null}
- const res=playBuffer(p.bank||'kit',p.sample,at,vel,dest,null,id==='ride'?.55:id==='pedal'?.07:null);if(id==='openhat')hatNode=res;
-}
-function stopVoices(){for(const v of voices){try{v.stop()}catch{}}voices.clear();hatNode=null}
-function bounds(){if(cfg.repeat==='all')return [0,song.bars*4];if(cfg.repeat!=='none'){const sec=song.sections[+cfg.repeat];if(sec)return [sec.start*4,sec.end*4]}return [0,song.bars*4]}
-function current(){return running?originBeat+(AC.currentTime-origin)*bps():position}
-function anchor(b,count=false){originBeat=b;origin=AC.currentTime+(count?4/bps():.075);lastBeat=b-(count?4:0);scheduledTo=b-.00001;position=b}
-function tick(){
- if(!running)return;let b=current(),[start,end]=loopBounds;
- if(b>=end){if(cfg.repeat!=='none'){stopVoices();anchor(start,false);b=current()}else{pause(false);position=end;updateUI();return}}
- const until=Math.min(end,b+.24*bps());if(until>scheduledTo){
-  const lo=scheduledTo;for(const e of song.backing){if(e.beat>lo&&e.beat<until)playBuffer(e.inst,0,origin+(e.beat-originBeat)/bps(),e.vel,musicGain,e.note,e.length/bps())}
-  for(const e of chart){if(e.beat>lo&&e.beat<until)drum(e.part,origin+(e.beat-originBeat)/bps(),e.vel,drumGain)}
-  scheduledTo=until-1e-7;
- }
-}
-async function start(){if(running||!song)return;$('play').disabled=true;
- try{await setupAudio();await AC.resume();loopBounds=bounds();if(position>=loopBounds[1]||position<loopBounds[0])position=loopBounds[0];anchor(position,true);running=true;$('play').textContent='停止';scheduler=setInterval(tick,35);tick();
- // count-in is separate from chart, same audio timebase.
- for(let i=0;i<4;i++)playBuffer('kit',3,origin-(4-i)/bps(),i===0?.45:.3,drumGain,null,.15)
- }catch(e){noteMsg('音源の準備に失敗しました。\n'+e.message);console.error(e)}finally{$('play').disabled=false}}
-function pause(keep=true){if(running){position=keep?Math.max(originBeat,Math.min(song.bars*4,current())):position;running=false;clearInterval(scheduler);scheduler=null;stopVoices()}$('play').textContent='開始'}
-function seek(b){const was=running;pause();position=Math.max(0,Math.min(song.bars*4,b));if(was)start();updateUI()}
-function updateUI(){if(!song)return;let b=Math.max(0,current());if(!seeking)$('seek').value=b;$('bar').textContent=Math.min(song.bars,Math.floor(b/4)+1)+' / '+song.bars;$('section').textContent=song.sections.find(s=>b>=s.start*4&&b<s.end*4)?.name||song.sections.at(-1)?.name||'';$('time').textContent=Math.round(song.bpm*cfg.speed)+' BPM'}
-async function loadSong(file){const token=++loadToken;pause();noteMsg('曲を読み込み中…');$('play').disabled=true;
- try{const r=await fetch('songs/'+file);if(!r.ok)throw Error('曲が見つかりません');const s=await r.json();if(token!==loadToken)return;song=s;position=0;chart=s.charts[cfg.level];$('title').textContent=s.title;$('seek').max=s.bars*4;$('repeat').innerHTML='<option value="none">なし</option><option value="all">全曲</option>';s.sections.forEach((sec,i)=>$('repeat').add(new Option(sec.name,i)));cfg.repeat='none';noteMsg('開始を押して練習\nまたはドラムをタップ');$('play').disabled=false;updateUI()}catch(e){noteMsg('曲を開けませんでした: '+e.message)}
-}
-function resize(){const r=cv.getBoundingClientRect();W=r.width;H=r.height;D=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*D);cv.height=Math.round(H*D);g.setTransform(D,0,0,D,0,0);hit=H*.47;top=19}
-new ResizeObserver(resize).observe(cv);
-function laneX(i){return (i+.5)*W/parts.length}
-function ellipse(x,y,rx,ry,fill,stroke,width=1){g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}}
-function txt(s,x,y,color,size,weight='400'){g.textAlign='center';g.textBaseline='middle';g.font=weight+' '+size+'px -apple-system,BlinkMacSystemFont,sans-serif';g.fillStyle=color;g.fillText(s,x,y)}
-function pad(p,now){
- const x=p.pos[0]*W,y=p.pos[1]*H,rx=p.size[0]*W,ry=p.size[1]*H,active=(flashes[p.id]||0)>now||(p.id==='hat'&&(flashes.openhat||0)>now);
- const c=p.c;ellipse(x,y,rx,ry,active?c:p.kind==='cym'?'#756346':p.kind==='foot'?'#30363c':'#27333a',active?'#fff1d8':c,active?2.8:1.6);
- if(p.kind==='cym'){ellipse(x,y,rx*.8,ry*.8,null,'#b6a16b');ellipse(x,y,rx*.12,ry*.18,'#d4b87e',null)}
- if(p.kind==='drum'){ellipse(x,y,rx*.88,ry*.83,active?'#d5e6e1':'#394851','#596b71',1)}
- txt(p.jp,x,y,active?'#182125':'#f1ece2',Math.max(9,Math.min(W/59,H/23,14)),'600');
- if(p.kind==='foot')txt(p.id==='kick'?'右足':'左足',x,y+ry*.60,active?'#182125':'#bac0bd',Math.max(8,Math.min(11,H/30)));
-}
-function draw(){
- g.clearRect(0,0,W,H);g.fillStyle='#101619';g.fillRect(0,0,W,H);if(!W||!H){requestAnimationFrame(draw);return}
- let b=song?current():0,now=performance.now();if(running){
-  for(const e of chart)if(e.beat<=b&&e.beat>lastBeat)flashes[e.part]=now+140;
-  lastBeat=b;
- }
- // Independent lanes allow multiple successive strikes to be visible.
- for(const [i,p] of parts.entries()){const x=i*W/parts.length,w=W/parts.length;g.fillStyle=i%2?'#1a252a':'#151f24';g.fillRect(x,0,w,hit);g.strokeStyle='#344348';g.lineWidth=.5;g.beginPath();g.moveTo(x,0);g.lineTo(x,hit);g.stroke();txt(p.name,laneX(i),10,p.c,Math.max(9,Math.min(12,W/52)),'600');if(p.id==='openhat')continue;
-  g.strokeStyle=p.c+'42';g.lineWidth=1;g.beginPath();g.moveTo(laneX(i),hit+2);g.lineTo(p.pos[0]*W,(p.pos[1]-p.size[1]) * H);g.stroke()
- }
- const scale=(hit-top)/cfg.ahead;
- for(let beat=Math.ceil(b);beat<=b+cfg.ahead;beat++){const y=hit-(beat-b)*scale;g.strokeStyle=beat%4===0?'#899a9d66':'#77888b2d';g.lineWidth=beat%4===0?1.2:.6;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
- let noteHeight=Math.max(6,Math.min(15,scale*.32)),noteWidth=W/parts.length*.70;
- for(const e of chart){const delta=e.beat-b;if(delta<-.13||delta>cfg.ahead)continue;const p=map[e.part],x=laneX(p.lane),y=hit-delta*scale;if(y<top-4||y>hit+5)continue;
-  g.fillStyle=p.c;g.beginPath();g.roundRect(x-noteWidth/2,y-noteHeight/2,noteWidth,noteHeight,Math.min(5,noteHeight/2));g.fill();if(cfg.limbs&&noteHeight>=7)txt(limbNames[e.limb],x,y,'#172126',Math.max(7,Math.min(noteHeight*.84,11)),'700')
- }
- g.fillStyle='#ebeee1';g.fillRect(0,hit-1,W,2);
- for(const p of parts.filter(p=>p.id!=='openhat'))pad(p,now)
- if(running&&b<originBeat){txt(String(Math.min(4,Math.ceil(originBeat-b))),W/2,hit+H*.08,'#f5e0b2',Math.min(32,H*.11),'700')}
- if(song)updateUI();requestAnimationFrame(draw)
-}
-async function tap(id){if(!map[id])return;flashes[id]=performance.now()+160;try{if(!ready){if($('play').disabled)return;$('play').disabled=true;await setupAudio();await AC.resume();$('play').disabled=false}drum(id,AC.currentTime,.85,tapGain)}catch(e){$('play').disabled=false;noteMsg('音源の準備に失敗しました: '+e.message)}}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),x=(e.clientX-r.x)/W,y=(e.clientY-r.y)/H;if(y<.48)return;const hits=parts.filter(p=>p.id!=='openhat').map(p=>({p,d:((x-p.pos[0])/p.size[0])**2+((y-p.pos[1])/p.size[1])**2})).sort((a,b)=>a.d-b.d);if(hits[0]?.d<=1.1)tap(hits[0].p.id)});
-const keys={a:'hat',s:'snare',d:'high',f:'mid',j:'floor',k:'ride',q:'crash',' ':'kick',z:'pedal',w:'openhat'};
-document.addEventListener('keydown',e=>{if(e.repeat||e.target.matches('input,select,button')||!$('settings').hidden)return;if(keys[e.key]){e.preventDefault();tap(keys[e.key])}});
-$('play').onclick=()=>running?pause():start();$('back').onclick=()=>{if(song)seek(bounds()[0])};$('seek').addEventListener('pointerdown',()=>seeking=true);$('seek').onchange=e=>{seeking=false;if(song)seek(+e.target.value)};$('seek').addEventListener('blur',()=>seeking=false);$('seek').addEventListener('pointercancel',()=>seeking=false);
-$('menu').onclick=()=>{pause();$('settings').hidden=false};$('close').onclick=()=>$('settings').hidden=true;
-$('level').onchange=e=>{cfg.level=e.target.value;chart=song.charts[cfg.level]};$('speed').oninput=e=>{cfg.speed=+e.target.value;$('speedLabel').textContent=Math.round(cfg.speed*100)+'%';updateUI()};$('ahead').onchange=e=>cfg.ahead=+e.target.value;$('limbs').onchange=e=>cfg.limbs=e.target.checked;$('repeat').onchange=e=>{cfg.repeat=e.target.value;const [a,z]=bounds();if(position<a||position>=z)position=a};for(const id of ['drumVol','musicVol','tapVol'])$(id).oninput=setVolumes;$('song').onchange=e=>loadSong(e.target.value);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)pause()});
-(async()=>{try{const r=await fetch('songs/index.json');manifest=await r.json();for(const m of manifest)$('song').add(new Option(m.title,m.file));await loadSong(manifest[0].file)}catch(e){noteMsg('曲一覧を読み込めません: '+e.message)}})();resize();requestAnimationFrame(draw)
-})();
-</script></body></html>
+:root{--bg:#120b09;--pn:#0b0706;--ink:#f6ecdb;--dim:#c9ab84;--gold:#ffd591;--hat:#ffd23c;--kick:#ff4b57}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;overscroll-behavior:none;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input,select{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#app{height:100vh;height:100dvh;padding:calc(env(safe-area-inset-top) + 4px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);display:grid;gap:8px;grid-template:"head" auto "score" minmax(150px,1fr) "tr" auto "kit" minmax(150px,1.45fr) "ped" minmax(104px,.72fr)/minmax(0,1fr)}
+#head{grid-area:head;display:flex;align-items:center;gap:6px;min-width:0}#title{flex:1;min-width:0;text-align:left;display:flex;align-items:center;gap:8px;height:44px}#title svg{flex:none}#title span{min-width:0}#title b,#title small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}#title b{font-size:15px}#title small{font-size:11.5px;color:var(--dim)}
+.rb{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;background:#ffffff14}
+#tr{grid-area:tr;display:flex;align-items:center;justify-content:center;gap:10px}.tempo{display:flex;align-items:center;background:#ffffff14;border-radius:99px}.tempo button{height:44px;min-width:44px;display:grid;place-items:center;color:var(--gold);font-size:22px;touch-action:none}#bpm{min-width:62px;color:var(--ink);font-size:20px;font-weight:700;line-height:1}#bpm small{display:block;font-size:10px;font-weight:400;color:var(--dim)}
+#play{width:52px;height:52px;border-radius:50%;background:linear-gradient(#ffd88f,#e59a3b);display:grid;place-items:center;box-shadow:0 2px 14px #ff9c3355;flex:none}#guide{height:44px;padding:0 13px;border-radius:99px;background:#ffffff14;font-size:12.5px;line-height:1.25;white-space:nowrap;color:var(--dim)}#guide[aria-pressed=true]{background:#ffd59130;color:var(--gold);box-shadow:inset 0 0 0 1.5px #ffd59180}
+#score,#kit{position:relative;min-height:0;min-width:0;border-radius:14px;overflow:hidden;background:var(--pn)}#score{grid-area:score}#kit{grid-area:kit}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#judge{position:absolute;top:6px;right:8px;padding:2px 11px;border-radius:99px;font-size:13px;font-weight:700;background:#000a;opacity:0;transition:opacity .25s;pointer-events:none}#count{position:absolute;inset:0;display:grid;place-items:center;font-size:84px;font-weight:700;color:var(--gold);text-shadow:0 0 30px #000;pointer-events:none;opacity:0}
+#name{position:absolute;left:8px;right:8px;bottom:8px;margin:auto;max-width:430px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 13px;border-radius:12px;background:#1d130ff2;box-shadow:0 0 0 1px #ffffff26}#name[hidden]{display:none}#name div{flex:1;min-width:0;font-size:12px;line-height:1.4}#name b{font-size:15px}#name button{flex:none;height:40px;padding:0 13px;border-radius:99px;background:#ffd59126;color:var(--gold);font-weight:700;font-size:13px}
+#ped{grid-area:ped;display:grid;grid-template-columns:1fr 1.6fr;gap:8px;min-height:0}.pd{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:18px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 17%,#160d0a);touch-action:none;text-align:left}.pd i{position:absolute;inset:0;background:var(--c);opacity:0}.pd em{position:absolute;inset:0;margin:auto;border:4px solid var(--c);border-radius:18px;opacity:0;pointer-events:none}.pd img{position:relative;height:min(62%,96px);max-width:42%;object-fit:contain;pointer-events:none}.pd span{position:relative;pointer-events:none}.pd b{display:block;font-size:17px;line-height:1.3}.pd small{display:block;font-size:11.5px;line-height:1.35;opacity:.88}.pd.rest{opacity:.5}
+body.scoreonly #kit,body.scoreonly #ped{display:none}body.nopedal #ped{display:none}
+@media (max-width:599px){#pL{flex-direction:column;gap:4px;text-align:center}#pL img{height:min(42%,62px)}#pL small{font-size:11px;white-space:nowrap}#title.long b{white-space:normal;font-size:13.5px;max-height:36px}#title.long small{display:none}#head{gap:4px}}
+@media (orientation:landscape) and (min-width:600px){#app{grid-template:"head tr" auto "score kit" minmax(0,1fr) "ped ped" minmax(64px,.36fr)/minmax(0,1.35fr) minmax(0,1fr)}#play{width:44px;height:44px}#tr{justify-content:flex-end;gap:8px}.pd b{font-size:16px}
+ body.nopedal #app{grid-template:"head tr" auto "score kit" minmax(0,1fr)/minmax(0,1.35fr) minmax(0,1fr)}body.scoreonly #app{grid-template:"head tr" auto "score score" minmax(0,1fr)/minmax(0,1fr) auto}}
+@media (orientation:landscape) and (min-height:600px){#app{grid-template-rows:auto minmax(0,1fr) 150px}}
+@media (orientation:landscape) and (min-width:600px) and (max-height:420px){#app{gap:5px;padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}#title,.rb,.tempo button,#guide,#play{height:40px}.rb,#play{width:40px}}
+@media (orientation:portrait),(max-width:599px){body.nopedal #app{grid-template:"head" auto "score" minmax(150px,1fr) "tr" auto "kit" minmax(150px,1.1fr)/minmax(0,1fr)}body.scoreonly #app{grid-template:"head" auto "score" minmax(0,1fr) "tr" auto/minmax(0,1fr)}}
+.sh{position:fixed;inset:0;z-index:5;background:#0009;display:flex;align-items:flex-end;justify-content:center}.sh[hidden]{display:none}.bx{width:100%;max-width:640px;max-height:88%;overflow:auto;overscroll-behavior:contain;background:#21150f;border-radius:20px 20px 0 0;padding:14px calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 18px) calc(env(safe-area-inset-left) + 18px);box-shadow:0 -1px 0 #ffffff26}
+.hd{display:flex;align-items:center;gap:10px;position:sticky;top:-14px;background:#21150f;padding:8px 0;z-index:1}.hd h2{flex:1;font-size:19px;line-height:1.35;text-wrap:balance}.hd small{display:block;font-size:12px;font-weight:400;color:var(--dim)}.x{height:40px;padding:0 15px;border-radius:99px;background:#ffffff14;flex:none}
+.bx p{margin:8px 0;line-height:1.8}.bx h3{font-size:13px;color:var(--gold);margin:18px 0 6px}.tm{color:inherit;border-bottom:1.5px dotted var(--gold);font-weight:700;line-height:1.4}.big{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;margin-top:12px;border-radius:14px;background:linear-gradient(#ffd88f,#e59a3b);color:#3b1c06;font-weight:700;font-size:16px}.sub{background:#ffffff14;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.ls{display:flex;width:100%;min-height:50px;align-items:center;border-top:1px solid #ffffff17}.ls>button:first-child{flex:1;text-align:left;padding:9px 0;min-width:0}.ls b{font-size:14.5px;font-weight:600}.ls small{display:block;font-size:11.5px;color:var(--dim)}.ls.on b{color:var(--gold)}.ck{width:46px;height:46px;display:grid;place-items:center;flex:none}.ck span{width:25px;height:25px;border-radius:50%;border:2px solid #ffffff4d;display:grid;place-items:center;font-size:14px;line-height:1}.ck[aria-pressed=true] span{background:#57c58a;border-color:#57c58a;color:#08240f;font-weight:700}
+.st{display:flex;align-items:center;gap:12px;min-height:50px;border-top:1px solid #ffffff17}.st>span{flex:1;min-width:0}.st small{display:block;font-size:11.5px;color:var(--dim);line-height:1.45}.st input[type=range]{width:42%;height:32px;accent-color:#f0b45c}.st select{height:40px;background:#372419;border:1px solid #ffffff2b;border-radius:10px;padding:0 9px;max-width:54%;font-size:15px}.st input[type=checkbox]{width:25px;height:25px;accent-color:#f0b45c}
+.pt{font:600 14px/1.75 ui-monospace,Menlo,"Noto Sans Mono CJK JP",monospace;background:#0b0706;border-radius:12px;padding:9px 13px;display:grid;grid-template-columns:auto repeat(var(--n),1fr);column-gap:2px;text-align:center}.pt span:nth-child(1){}.pt .l{text-align:left;padding-right:10px;font-size:12px;color:var(--dim)}.pt .a{font-size:19px;line-height:1.3}.nw{display:inline-block;font-size:10.5px;padding:0 7px;border-radius:99px;background:#ffd59130;color:var(--gold);margin-left:6px;vertical-align:2px}
+.ic{width:54px;height:54px;object-fit:contain;flex:none}
+@media (prefers-reduced-motion:reduce){#judge{transition:none}}
+</style></head><body>
+<div id="app">
+ <div id="head"><button id="title" aria-label="練習を選ぶ"><svg width="20" height="20" viewBox="0 0 20 20" stroke="#ffd591" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span><b></b><small></small></span></button>
+  <button id="info" class="rb" aria-label="この練習の説明"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#f6ecdb" stroke-width="2" stroke-linecap="round"><path d="M7.2 7.4a2.9 2.9 0 1 1 4.3 2.5c-1 .6-1.5 1.1-1.5 2.1M10 15.3v.1"/></svg></button>
+  <button id="book" class="rb" aria-label="用語集"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#f6ecdb" stroke-width="1.8" stroke-linejoin="round"><path d="M11 5.5C9 4 6 3.7 2.8 4.2v12.6c3.2-.5 6.2-.2 8.2 1.3 2-1.5 5-1.8 8.2-1.300V4.200C16 3.7 13 4 11 5.500zM11 5.500v12.5"/></svg></button>
+  <button id="gear" class="rb" aria-label="設定"><svg width="22" height="22" viewBox="0 0 22 22" stroke="#f6ecdb" stroke-width="2" stroke-linecap="round" fill="#120b09"><path d="M3 7h16M3 15h16"/><circle cx="8" cy="7" r="2.6"/><circle cx="14" cy="15" r="2.6"/></svg></button></div>
+ <div id="score"><canvas id="sc" aria-label="右から左へ流れる譜面"></canvas><div id="judge" role="status"></div><div id="count"></div></div>
+ <div id="tr"><div class="tempo"><button id="dn" aria-label="1遅く">−</button><button id="bpm" aria-label="速さを決める">70<small>BPM</small></button><button id="up" aria-label="1速く">＋</button></div><button id="play" aria-label="始める"></button><button id="guide" aria-pressed="true">お手本の音</button></div>
+ <div id="kit"><canvas id="kc" aria-label="ドラムセット。タップで音と名前"></canvas><div id="name" hidden></div></div>
+ <div id="ped"><button class="pd" id="pL" style="--c:var(--hat)"><i></i><em></em><img src="a/hat.webp" alt=""><span><b>左足</b><small>ハイハットペダル</small></span></button><button class="pd" id="pR" style="--c:var(--kick)"><i></i><em></em><img src="a/kick.webp" alt=""><span><b>右足</b><small>バスドラム</small></span></button></div>
+</div>
+<div class="sh" id="sheet" hidden><div class="bx" id="box" role="dialog" aria-modal="true"></div></div>
+<script src="data.js?v=1"></script><script src="app.js?v=1"></script></body></html>
