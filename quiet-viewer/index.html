@@ -8,7 +8,7 @@
 <title>余白 — 資料ビューア</title>
 <style>
 :root{color-scheme:light;--bg:#f4f1ea;--paper:#fcfaf5;--ink:#39372f;--muted:#79766b;--line:#d9d5cb;--accent:#78584d;--overlay:#35332e66;--font:17px;--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",Georgia,serif}
-:root[data-theme=dark]{color-scheme:dark;--bg:#222321;--paper:#292a27;--ink:#ddd9cf;--muted:#a7a398;--line:#474741;--accent:#cc9d91;--overlay:#0008}
+:root[data-theme=dark]{color-scheme:dark;--bg:#000;--paper:#111;--ink:#e9e7e0;--muted:#aaa7a1;--line:#2b2b2b;--accent:#d7a89b;--overlay:#000a}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;width:100%;background:var(--bg);color:var(--ink);font:400 14px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 body{overflow:hidden}
@@ -39,11 +39,17 @@ header{height:48px;min-height:48px;display:flex;align-items:center;gap:12px;padd
 .tool{width:46px;height:48px;padding:0;display:grid;place-items:center;flex-shrink:0;font-size:23px;font-weight:400;line-height:1;color:var(--muted)}
 #recButton{font-size:19px;color:var(--ink)}
 #recButton.recording{color:var(--accent)}
-#recStatus{font-size:11px;line-height:1.25;color:var(--accent);font-variant-numeric:tabular-nums;min-width:0;text-align:right;margin-right:2px;white-space:nowrap}
 #menuButton{font-size:25px}
 #statusbar{font-size:12px;color:var(--muted);text-align:left;padding:7px 16px;border-top:1px solid var(--line);background:var(--bg);white-space:normal;line-height:1.45}
 #statusbar.error{color:var(--accent)}
 .menuPrimary{border-bottom:1px solid var(--line)}
+.pickRow{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 3px;border-bottom:1px solid var(--line);cursor:pointer}
+.pickRow:last-child{border-bottom:0}
+.pickRow:focus-within{outline:1px solid var(--accent);outline-offset:2px}
+.pickRow:active{background:var(--line)}
+.pickRow small{font-size:11px;color:var(--muted);display:block;line-height:1.5;margin-top:3px}
+.pickRow input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pickRow .pickArrow{font-size:20px;color:var(--muted)}
 .prose{font:400 var(--font)/1.95 var(--serif);max-width:720px;margin:0 auto;overflow-wrap:anywhere;word-break:normal;letter-spacing:.025em}
 .prose.raw{white-space:pre-wrap}
 .prose p{margin:0 0 1.05em}
@@ -91,7 +97,7 @@ header{height:48px;min-height:48px;display:flex;align-items:center;gap:12px;padd
 @media (orientation:landscape) and (max-height:500px){
  header{height:38px;min-height:38px}#toolbar{min-height:47px}.tool{height:46px}#content{padding-top:15px;padding-bottom:20px}.sheet{max-height:89dvh}.empty-inner{padding:8px}.empty h1{font-size:35px;margin:0 0 8px}.empty p{margin:5px auto}.media video,.media img{max-height:calc(100dvh - 105px)}
 }
-@media(max-width:355px){#toolbar{padding-left:8px;padding-right:3px}.tool{width:44px}#recStatus{font-size:10px}#source{max-width:33%}#content{padding-left:16px;padding-right:16px}}
+@media(max-width:355px){#toolbar{padding-left:8px;padding-right:3px}.tool{width:44px}#source{max-width:33%}#content{padding-left:16px;padding-right:16px}}
 </style>
 </head>
 <body>
@@ -106,15 +112,21 @@ header{height:48px;min-height:48px;display:flex;align-items:center;gap:12px;padd
 </div>
 <div id="statusbar" hidden role="status"><span id="statusText"></span></div>
 <footer id="toolbar">
- <div id="actions"><span id="recStatus" aria-live="polite"></span><button class="tool" id="prev" aria-label="戻る" disabled>‹</button><button class="tool" id="next" aria-label="進む" disabled>›</button><button class="tool" id="recButton" aria-label="カメラ録画を開始" title="録画開始">●</button><button class="tool" id="menuButton" aria-label="メニュー">≡</button></div>
+ <div id="actions"><button class="tool" id="prev" aria-label="戻る" disabled>‹</button><button class="tool" id="next" aria-label="進む" disabled>›</button><button class="tool" id="recButton" aria-label="カメラ録画を開始" aria-pressed="false" title="録画開始">●</button><button class="tool" id="menuButton" aria-label="メニュー">≡</button></div>
 </footer>
 </div>
-<input id="picker" type="file" multiple accept=".txt,.md,.markdown,.csv,.log,.json,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.avif,.bmp,.mp4,.m4v,.mov,.webm,.avi,.mkv,.3gp,.3g2,.mpeg,.mpg,.mp3,.m4a,.wav,.ogg,.aac,.flac,.zip,text/plain,application/pdf,image/*,video/*,audio/*,application/zip" hidden>
+<div class="shade" id="openSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="ファイルを開く">
+ <div class="sheethead"><h2>ファイルを開く</h2><button class="close" data-close="openSheet" aria-label="閉じる">×</button></div>
+ <label class="pickRow"><span>ファイル・ZIP<small>端末のファイルから1件選択</small></span><span class="pickArrow" aria-hidden="true">›</span><input id="picker" type="file" aria-label="ファイル・ZIPを選択"></label>
+ <label class="pickRow"><span>写真<small>写真ライブラリから1枚選択</small></span><span class="pickArrow" aria-hidden="true">›</span><input id="photoPicker" type="file" accept="image/*" aria-label="写真を選択"></label>
+ <label class="pickRow"><span>動画<small>写真ライブラリから1本選択</small></span><span class="pickArrow" aria-hidden="true">›</span><input id="videoPicker" type="file" accept="video/*" aria-label="動画を選択"></label>
+ <label class="pickRow"><span>複数のファイル<small>まとめて読み込む</small></span><span class="pickArrow" aria-hidden="true">›</span><input id="multiPicker" type="file" multiple aria-label="複数のファイルを選択"></label>
+</section></div>
 <div class="shade" id="fileSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="ファイル一覧"><div class="sheethead"><h2>ファイル一覧</h2><button class="close" data-close="fileSheet" aria-label="閉じる">×</button></div><div class="action-row"><button id="openList">ファイルを開く</button></div><div id="files"></div></section></div>
 <div class="shade" id="menuSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="メニュー">
  <div class="sheethead"><h2>メニュー</h2><button class="close" data-close="menuSheet" aria-label="閉じる">×</button></div>
  <div class="action-row menuPrimary"><button id="menuClips">録画一覧・保存</button><button id="menuFiles">ファイル一覧</button></div>
- <div class="row"><label for="theme">表示</label><select id="theme"><option value="light">生成り</option><option value="dark">ダーク</option></select></div>
+ <div class="row"><label for="theme">表示</label><select id="theme"><option value="light">生成り</option><option value="dark">黒</option></select></div>
  <div class="row"><label for="fontSize">本文の文字<span id="fontValue" class="hint">17px</span></label><input id="fontSize" type="range" min="13" max="25" step="1" value="17"></div>
  <div class="row"><label for="pdfZoom">PDF拡大<span id="zoomValue" class="hint">100%</span></label><input id="pdfZoom" type="range" min="1" max="2" step=".1" value="1"></div>
  <div class="row"><label for="facing">撮影カメラ</label><select id="facing"><option value="environment">背面</option><option value="user">前面</option></select></div>
@@ -133,25 +145,25 @@ header{height:48px;min-height:48px;display:flex;align-items:center;gap:12px;padd
 (()=>{
 const $=id=>document.getElementById(id), reader=$('reader'), content=$('content');
 const formatBytes=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';
-const typeFor=name=>{const x=name.split('.').pop().toLowerCase();if(['txt','md','markdown','csv','log','json'].includes(x))return {kind:'text',mime:'text/plain',ext:x};if(x==='pdf')return {kind:'pdf',mime:'application/pdf',ext:x};const imgs={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',avif:'image/avif',bmp:'image/bmp'};if(imgs[x])return {kind:'image',mime:imgs[x],ext:x};const videos={mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',avi:'video/x-msvideo',mkv:'video/x-matroska','3gp':'video/3gpp','3g2':'video/3gpp2',mpeg:'video/mpeg',mpg:'video/mpeg'};if(videos[x])return {kind:'video',mime:videos[x],ext:x};const audios={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',aac:'audio/aac',flac:'audio/flac'};if(audios[x])return {kind:'audio',mime:audios[x],ext:x};return null};
+const typeFor=name=>{const x=name.split('.').pop().toLowerCase();if(['txt','md','markdown','csv','log','json'].includes(x))return {kind:'text',mime:'text/plain',ext:x};if(x==='pdf')return {kind:'pdf',mime:'application/pdf',ext:x};const imgs={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',avif:'image/avif',bmp:'image/bmp',heic:'image/heic',heif:'image/heif',tif:'image/tiff',tiff:'image/tiff'};if(imgs[x])return {kind:'image',mime:imgs[x],ext:x};const videos={mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',avi:'video/x-msvideo',mkv:'video/x-matroska','3gp':'video/3gpp','3g2':'video/3gpp2',mpeg:'video/mpeg',mpg:'video/mpeg'};if(videos[x])return {kind:'video',mime:videos[x],ext:x};const audios={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',aac:'audio/aac',flac:'audio/flac'};if(audios[x])return {kind:'audio',mime:audios[x],ext:x};return null};
 let statusTimer;function status(msg='',err=false){clearTimeout(statusTimer);$('statusText').textContent=msg;$('statusbar').classList.toggle('error',err);$('statusbar').hidden=!msg;if(msg&&!err)statusTimer=setTimeout(()=>status(),2800)}
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
 let entries=[],current=-1,sequence=0,activeUrl=null,pdfDoc=null,pdfTask=null,pdfRender=null,pdfPage=1,pdfPages=0,pdfLibPromise=null,resizeTimer=null,loading=false;
 const MAX_ENTRY=300*1024*1024,MAX_TEXT=8*1024*1024;
-const allSheets=['fileSheet','menuSheet','clipSheet'];
+const allSheets=['openSheet','fileSheet','menuSheet','clipSheet'];
 function showSheet(id){for(const n of allSheets)$(n).hidden=n!==id;if(id==='fileSheet')renderFileList();if(id==='clipSheet')renderClips()}
 function hideSheets(){for(const n of allSheets)$(n).hidden=true}
 for(const id of allSheets)$(id).addEventListener('click',e=>{if(e.target===$(id))hideSheets()});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',hideSheets));
 $('titleButton').onclick=()=>showSheet('fileSheet');$('menuButton').onclick=()=>showSheet('menuSheet');
 $('menuFiles').onclick=()=>showSheet('fileSheet');$('menuClips').onclick=()=>showSheet('clipSheet');
-function openPicker(){hideSheets();$('picker').value='';$('picker').click()}
+function openPicker(){showSheet('openSheet')}
 $('openTop').onclick=$('openList').onclick=$('emptyOpen').onclick=openPicker;
 const prefs={theme:'light',fontSize:17,pdfZoom:1,facing:'environment',mic:false,previewToggle:false,keepAwake:false};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('quietViewer.prefs')||'{}'));if(localStorage.getItem('apps.top')==='kaori')$('home').href='../kaori/'}catch{}
 for(const k of Object.keys(prefs)){const el=$(k);if(el.type==='checkbox')el.checked=!!prefs[k];else el.value=prefs[k];el.addEventListener('input',()=>{prefs[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;persistPrefs();applyPrefs();if(k==='pdfZoom'&&pdfDoc)schedulePdfRender();if(k==='previewToggle')updatePreview();if(k==='keepAwake')refreshWake()})}
 function persistPrefs(){try{localStorage.setItem('quietViewer.prefs',JSON.stringify(prefs))}catch{}}
-function applyPrefs(){document.documentElement.dataset.theme=prefs.theme==='dark'?'dark':'light';document.documentElement.style.setProperty('--font',Math.max(13,Math.min(25,+prefs.fontSize||17))+'px');$('fontValue').textContent=prefs.fontSize+'px';$('zoomValue').textContent=Math.round(prefs.pdfZoom*100)+'%'}
+function applyPrefs(){document.documentElement.dataset.theme=prefs.theme==='dark'?'dark':'light';document.querySelector('meta[name=theme-color]').content=prefs.theme==='dark'?'#000000':'#f4f1ea';document.documentElement.style.setProperty('--font',Math.max(13,Math.min(25,+prefs.fontSize||17))+'px');$('fontValue').textContent=prefs.fontSize+'px';$('zoomValue').textContent=Math.round(prefs.pdfZoom*100)+'%'}
 applyPrefs();
 let wake=null,wakePending=false;
 async function refreshWake(){if(wakePending)return;if((!prefs.keepAwake||document.hidden)&&wake){await wake.release().catch(()=>{});wake=null}if(prefs.keepAwake&&!document.hidden&&!wake&&navigator.wakeLock){wakePending=true;try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}catch{}finally{wakePending=false}}}
@@ -194,18 +206,21 @@ async function zipDirectory(blob){
  }
  return out
 }
-$('picker').addEventListener('change',async()=>{
- const fs=Array.from($('picker').files||[]);if(!fs.length)return;
- $('openTop').disabled=true;status('ファイルを読み込み中…');const selected=[];let skipped=0,errors=[];
+const pickerIds=['picker','photoPicker','videoPicker','multiPicker'];
+for(const id of pickerIds)$(id).addEventListener('change',readSelection);
+async function readSelection(event){
+ const input=event.currentTarget,fs=Array.from(input.files||[]);if(!fs.length)return;
+ // Capture the File objects before clearing the input; the native picker owns confirmation.
+ input.value='';hideSheets();$('openTop').disabled=true;status('ファイルを読み込み中…');const selected=[];let skipped=0,errors=[];
  try{for(const f of fs){
   if(f.name.toLowerCase().endsWith('.zip')){try{const dir=await zipDirectory(f);for(const e of dir){const t=typeFor(e.name);if(t)selected.push({...e,...t,source:f.name,getBlob:()=>e.getBlob(t.mime)});else skipped++}}catch(e){errors.push(f.name+'：'+e.message)}}
-  else{const t=typeFor(f.name)||(/^(video|audio)\//.test(f.type)?{kind:f.type.split('/')[0],mime:f.type,ext:f.name.split('.').pop().toLowerCase()}:null);if(t)selected.push({name:f.name,size:f.size,...t,source:'',getBlob:async()=>f.type&&(/^(video|audio)\//.test(f.type)||f.type===t.mime)?f:f.slice(0,f.size,t.mime)});else skipped++}
+  else{const t=typeFor(f.name)||(/^(video|audio|image)\//.test(f.type)?{kind:f.type.split('/')[0],mime:f.type,ext:f.name.split('.').pop().toLowerCase()}:null);if(t)selected.push({name:f.name,size:f.size,...t,source:'',getBlob:async()=>f.type&&(/^(video|audio|image)\//.test(f.type)||f.type===t.mime)?f:f.slice(0,f.size,t.mime)});else skipped++}
  }
  if(!selected.length){status(errors.join(' / ')||'対応ファイルが見つかりませんでした。',true);return}
  selected.sort((a,b)=>a.source.localeCompare(b.source,'ja',{numeric:true})||a.name.localeCompare(b.name,'ja',{numeric:true}));
  entries=selected;current=-1;await openEntry(0);if(errors.length||skipped)status([errors.join(' / '),skipped?skipped+'件の非対応ファイルを除外':''].filter(Boolean).join('。'),!!errors.length);
- }catch(e){status(e.message,true)}finally{$('openTop').disabled=false;$('picker').value=''}
-});
+ }catch(e){status(e.message,true)}finally{$('openTop').disabled=false}
+}
 function renderFileList(){
  const root=$('files');root.replaceChildren();
  if(!entries.length){root.append(node('p','footnote','ファイルがありません。'));return}
@@ -312,11 +327,11 @@ function move(delta){
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideSheets();if(allSheets.every(id=>$(id).hidden)&&!e.target.closest('input,select,textarea,video,audio,button')){if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)}});
 // Recorder: document navigation does not replace the capture stream.
-const clips=[];let stream=null,recorder=null,recordState='idle',started=0,recordClock=0,chunks=[],recordBytes=0,stopReason='',recordToken=0;
+const clips=[];let stream=null,recorder=null,recordState='idle',started=0,chunks=[],recordBytes=0,stopReason='',recordToken=0;
 const MAX_RECORDING=300*1024*1024;
 const secs=ms=>{let s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function updateRecorderUI(){
- const active=recordState==='recording',b=$('recButton');b.textContent=active?'■':'●';b.classList.toggle('recording',active);b.disabled=recordState==='starting'||recordState==='stopping';b.setAttribute('aria-label',active?'カメラ録画を停止':'カメラ録画を開始');b.title=active?'録画停止':'録画開始';$('recStatus').textContent=active?'録画 '+secs(performance.now()-started):recordState==='starting'?'準備中':recordState==='stopping'?'保存準備中':'';
+ const active=recordState==='recording',b=$('recButton');b.textContent=active?'■':'●';b.classList.toggle('recording',active);b.disabled=recordState==='starting'||recordState==='stopping';b.setAttribute('aria-label',active?'カメラ録画を停止':'カメラ録画を開始');b.title=active?'録画停止':'録画開始';b.setAttribute('aria-pressed',String(active));b.setAttribute('aria-busy',String(recordState==='starting'||recordState==='stopping'));
 }
 function updatePreview(){const p=$('preview');if(prefs.previewToggle&&stream&&recordState==='recording'){p.hidden=false;if(p.srcObject!==stream)p.srcObject=stream;p.play().catch(()=>{})}else{p.pause();p.srcObject=null;p.hidden=true}}
 function closeStream(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}updatePreview()}
@@ -339,17 +354,17 @@ async function startRecording(){
   r.onerror=e=>{if(r===recorder){stopReason='録画が中断されました。';if(recordState==='recording')stopRecording(stopReason);else if(r.state==='inactive')finishRecording(r)}};
   r.onstop=()=>finishRecording(r);
   for(const t of stream.getVideoTracks())t.addEventListener('ended',()=>{if(r===recorder&&recordState==='recording')stopRecording('カメラとの接続が終了しました。')},{once:true});
-  r.start(2000);started=performance.now();recordState='recording';updateRecorderUI();updatePreview();recordClock=setInterval(updateRecorderUI,500);status();refreshWake();
+  r.start(2000);started=performance.now();recordState='recording';updateRecorderUI();updatePreview();status();refreshWake();
  }catch(e){closeStream();recorder=null;recordState='idle';updateRecorderUI();status(e.name==='NotAllowedError'?'カメラの利用が許可されませんでした。Safariのサイト設定も確認してください。':'録画を開始できませんでした。'+(e.message||''),true)}
 }
 function stopRecording(reason=''){
  if(recordState!=='recording'||!recorder)return;
- recordState='stopping';stopReason=reason;updateRecorderUI();clearInterval(recordClock);
+ recordState='stopping';stopReason=reason;updateRecorderUI();
  const r=recorder;try{if(r.state!=='inactive')r.stop();else finishRecording(r)}catch{finishRecording(r)}
 }
 function finishRecording(r){
  if(r!==recorder)return;
- clearInterval(recordClock);const duration=Math.max(0,performance.now()-started);
+ const duration=Math.max(0,performance.now()-started);
  const mime=r.mimeType||chunks[0]?.type||'video/mp4';let blob=null;if(chunks.length)blob=new Blob(chunks,{type:mime});
  const reason=stopReason;chunks=[];recordBytes=0;recorder=null;closeStream();recordState='idle';updateRecorderUI();
  if(!blob||!blob.size){status((reason?reason+' ':'')+'録画データを取得できませんでした。',true);return}
