@@ -1,9 +1,17 @@
-LOOP GARDEN v3.21
+LOOP GARDEN v3.22
 ==================
 
 Files
 - index.html (loop_garden_v3_16.html in the source zip) : self-contained HTML music loop instrument
 - COPYING.GPL-2.0 : existing licensed sample/soundfont license copy retained from v3.10 package
+
+Changes in v3.22 (2027-01-01)
+- New pad fold 「ラテン」: nylon-string guitar (two articulations of one recording), flamenco claps, a Brazilian funk beat;
+  a small quirky percussion pad in リズム. Guitar: FreePats Spanish Classical Guitar, CC0
+  (github.com/freepats/spanish-classical-guitar). Claps reuse snd/claps.json, the rest snd/sykit.json.
+- New melody folds 「ラテン」 (201-205) and 「映画」 (206-209), written for this app. Progressions 南の坂 and ぜんまい.
+- Five short samples: 夏の宵, 路地の笛, 火花の二重奏, 荒野のぜんまい, 朝の身じたく.
+- Checked by offline rendering and by comparing every earlier pattern before and after; NOT checked by listening.
 
 Changes in v3.21 (2027-01-01)
 - New pad fold 「シンセ」: two 808-style basses, a pulsing synth bass, a hazy pad, the same pad pulsing with the beat, wobbling keys,
