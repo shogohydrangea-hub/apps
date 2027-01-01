@@ -29,7 +29,10 @@ body.scoreonly #kit,body.scoreonly #ped{display:none}body.nopedal #ped{display:n
 @media (prefers-reduced-motion:reduce){#judge{transition:none}}
 @media (orientation:landscape) and (max-width:1000px){#sn{display:none}#chips{gap:6px}#chips button{padding:0 13px}#head .rb{width:40px}#title.long b{white-space:normal;font-size:12px;max-height:33px;text-wrap:balance}#title.long small{display:none}}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#0b0706;margin:8px 0}.seg button{padding:8px 4px;border-radius:11px;color:var(--dim)}.seg button b,.seg button small{display:block;line-height:1.4}.seg button b{font-size:14.5px}.seg button small{font-size:11.5px}.seg button[aria-pressed=true]{background:#ffd59130;color:var(--gold)}
-.fr{min-height:74px}.fr em{font-style:normal;color:#57c58a}.fl{display:flex;gap:6px;margin-top:6px}.fl u{flex:1;max-width:92px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;text-decoration:none}.fl i{height:20px;border-radius:5px;background:#ffffff10;font:800 11px/20px -apple-system,sans-serif;text-align:center;color:#170c08}.ls .rb{margin-left:10px;color:var(--gold)}.ls .rb[aria-pressed=true]{background:#ffd59140}
+.fr{min-height:74px}.fr em{font-style:normal;color:#57c58a}.stp{position:relative;height:22px;margin-top:6px;border-radius:5px;background:linear-gradient(90deg,#ffffff38 1px,#ffffff0d 1px) 0 0/25% 100%}.stp i{position:absolute;border-radius:4px;font:800 10.5px/22px -apple-system,sans-serif;text-align:center;color:#170c08;overflow:hidden}.stp .a{box-shadow:inset 0 0 0 2px #fff}.stp .g{opacity:.45}.stp .f{border-left:4px double #fff}
+.gs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.gs button{min-height:38px;padding:0 12px;border-radius:99px;background:#ffffff12;font-size:13px}.gs small{margin-left:5px;font-size:11px;color:var(--dim)}.gs button[aria-pressed=true]{background:#ffd59130;color:var(--gold);box-shadow:inset 0 0 0 1.5px #ffd59180}
+.gr{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center;background:#0b0706;border-radius:12px;padding:11px 12px;font-size:12px;color:var(--dim)}.gr .stp{margin:0}.nm{display:grid;grid-template-columns:repeat(4,1fr)}.nm i{font-style:normal;font-weight:700;color:var(--ink);padding-left:3px}
+.ls .rb{margin-left:10px;color:var(--gold)}.ls .rb[aria-pressed=true]{background:#ffd59140}
 .lg{display:flex;flex-wrap:wrap;gap:0 14px}.lg button{font-size:12px;color:var(--dim);min-height:34px;border-bottom:0}.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 </style></head><body>
 <div id="app">
@@ -43,4 +46,4 @@ body.scoreonly #kit,body.scoreonly #ped{display:none}body.nopedal #ped{display:n
  <div id="ped"><button class="pd" id="pL" style="--c:var(--hat)"><i></i><em></em><img src="a/hat.webp" alt=""><span><b>左足</b><small>ハイハットペダル</small></span></button><button class="pd" id="pR" style="--c:var(--kick)"><i></i><em></em><img src="a/kick.webp" alt=""><span><b>右足</b><small>バスドラム</small></span></button></div>
 </div>
 <div class="sh" id="sheet" hidden><div class="bx" id="box" role="dialog" aria-modal="true"></div></div>
-<script src="data.js?v=6"></script><script src="app.js?v=6"></script></body></html>
+<script src="data.js?v=8"></script><script src="app.js?v=8"></script></body></html>
