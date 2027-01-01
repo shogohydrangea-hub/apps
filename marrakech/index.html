@@ -42,6 +42,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .sheet{width:100%;max-width:420px;background:var(--panel);border-radius:18px;padding:12px;box-shadow:0 0 0 1px var(--line),inset 0 0 0 4px var(--panel),inset 0 0 0 5px var(--line),0 14px 34px #0006}
 .seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-weight:500}
 .seg button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+.seg[hidden]{display:none}#deck{margin-top:6px}#deck button{min-height:40px}#deck small{margin-left:6px;font-size:12px;opacity:.85}
 #rows{display:grid;gap:6px;margin:8px 0}
 .row{display:flex;gap:8px;align-items:center}
 .row i{width:62px;height:32px;flex:none;background:center/100% 100%}
@@ -120,6 +121,7 @@ td i{display:inline-block;width:32px;height:17px;background:center/100% 100%;ver
   <div class="sheet">
     <button class="sub" id="resume" hidden>前の続きから</button>
     <div class="seg" id="cnt" role="group" aria-label="人数"><button data-n="2">2人</button><button data-n="3">3人</button><button data-n="4">4人</button></div>
+    <div class="seg" id="deck" role="group" aria-label="絨毯の枚数" hidden><button data-d="1">公式<small>2色24枚</small></button><button data-d="0">短め<small>1色12枚</small></button></div>
     <div id="rows"></div>
     <div class="acts"><button class="sub" data-o="rules">遊び方</button><button class="go" id="start">市場を開く</button></div>
   </div>
@@ -143,12 +145,13 @@ td i{display:inline-block;width:32px;height:17px;background:center/100% 100%;ver
   <h3>2. サイコロで進む</h3><p>六つの面は 1・2・2・3・3・4。2と3が出やすいサイコロです。目が出たら、アッサムがその数だけ歩きます。盤の端に来たら、外のタイルの道に沿って折り返し、となりのマスへ戻ります。折り返しも1歩です。</p>
   <h3>3. 通行料を払う</h3><p>ほかの商人の絨毯で止まると、同じ色がつながっているマスの数だけディルハムを払います。払えなければ、あるだけ払って破産です。破産した商人の絨毯は、もう通行料を取りません。</p>
   <h3>4. 絨毯を敷く</h3><p>アッサムのとなりから2マスに1枚。下の絨毯を盤へドラッグするか、光るマスをタップします。矢印で移動、↻で回転、「敷く」か絨毯の✓で決まりです。</p><p>アッサムの足元には敷けません。ほかの絨毯に重ねられますが、1枚をまるごと隠すことはできません。</p>
+  <h3>絨毯の枚数</h3><p>3人は15枚ずつ、4人は12枚ずつ。2人は、2色の絨毯を12枚ずつ混ぜた24枚の山から、上の1枚を順に敷きます。通行料は、踏んだ色のつながりだけを数えます。「短め」は1色12枚です。</p>
   <h3>終わり</h3><p>誰かの絨毯が尽きたら、ほかの商人が1回ずつ打って終わり。所持金と、見えている自分のマスの合計が多い商人の勝ちです。同点なら所持金の多い方、それも同じなら引き分け。</p>
   <h3>昼と夜</h3><p>太陽と月のボタンで、昼・夜・おまかせを切り替えます。おまかせは、対局が進むと日が暮れます。</p>
   <button class="go t" data-c>閉じる</button></div></div>
 <div class="modal" id="menu" hidden><div><h2>メニュー</h2><button class="sub" data-o="rules">遊び方</button><button class="sub" data-o="logm">取引の記録</button><button class="sub" id="quit">入口に戻る</button><p style="text-align:center;font-size:13px;color:var(--dim);margin-top:8px">戻っても、続きから遊べます</p><button class="go t" data-c>対局を続ける</button></div></div>
 <div class="modal" id="logm" hidden><div><h2>取引の記録</h2><div id="logs"></div><button class="go t" data-c>閉じる</button></div></div>
 <div class="modal" id="over" hidden><div><h2 id="ot"></h2><p id="os" style="text-align:center"></p><table id="tb"></table><button class="go" id="again">もう一度遊ぶ</button><button class="sub" id="see">盤を見る</button><button class="sub" id="home">入口に戻る</button></div></div>
-<script src="game.js?v=3"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>

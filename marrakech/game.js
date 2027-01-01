@@ -5,7 +5,12 @@ const N=7,DIRS=['N','E','S','W'],OPP={N:'S',S:'N',E:'W',W:'E'},DELTA={N:[-1,0],S
 const LEFT={N:'W',W:'S',S:'E',E:'N'},RIGHT={N:'E',E:'S',S:'W',W:'N'},FACES=[1,2,2,3,3,4],WEIGHT={1:1/6,2:2/6,3:2/6,4:1/6};
 const LABEL={N:'上',E:'右',S:'下',W:'左'},CORNER={'0,6,N':'W','0,6,E':'S','6,0,S':'E','6,0,W':'N'};
 const COL=[{k:'red',n:'紅の商人'},{k:'blue',n:'藍の商人'},{k:'gold',n:'金の商人'},{k:'green',n:'緑の商人'}];
-const CARPETS={2:12,3:12,4:9},MONEY=30;
+const CARPETS={2:12,3:15,4:12},MONEY=30; // 2人の公式は、1人2色24枚を混ぜた山（duo）。12枚は1色の短め
+const DUO=[[0,2],[1,3]];
+// 絨毯の色：ふつうは持ち主の色。2色の時は、敷いた絨毯（col）と山の一番上（pile[0]）で決まる
+const colOf=t=>t.col??t.owner,nextCol=p=>p.pile&&p.pile.length?p.pile[0]:p.id;
+const shuffled=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rugPic=(i,duo)=>duo?`background:url(a/rug_${COL[DUO[i][0]].k}.webp) 0 0/72% 72% no-repeat,url(a/rug_${COL[DUO[i][1]].k}.webp) 100% 100%/72% 72% no-repeat`:`background-image:url(a/rug_${COL[i].k}.webp)`;
 const $=id=>document.getElementById(id),esc=s=>s.replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store={get(k,d){try{const v=localStorage.getItem('marrakech.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{v===null?localStorage.removeItem('marrakech.'+k):localStorage.setItem('marrakech.'+k,JSON.stringify(v))}catch(e){}}};
@@ -49,7 +54,7 @@ addEventListener('pointerup',()=>{audio();if(opt.music)playMusic()},{capture:tru
 
 /* ===== 昼と夜（m：0が昼、1が夜） ===== */
 const light={m:0,to:0};
-function progress(){if(!S)return 0;const t=S.players.reduce((a,p)=>a+CARPETS[S.players.length],0),l=S.players.reduce((a,p)=>a+(p.out?0:p.left),0);return 1-l/t}
+function progress(){if(!S)return 0;const t=S.players.length*(S.deck||{2:12,3:12,4:9}[S.players.length]),l=S.players.reduce((a,p)=>a+(p.out?0:p.left),0);return 1-l/t}
 function aimLight(now){
   let v=opt.light==='night'?1:opt.light==='day'?0:!S||$('game').hidden?0:Math.min(1,Math.max(0,(progress()-.3)/.4));
   if(v>.5&&light.to<=.5&&!now)sfx('lamp',.7);
@@ -102,7 +107,7 @@ function shadowAt(x,y,m){ // 影の向き：昼は太陽、夜は近いランタ
   if(m<.5)return[.06,.07];let sx=0,sy=0;for(const l of LAMP){const dx=x-l.x,dy=y-l.y,d=Math.hypot(dx,dy)||1,w=1/(d*d+1);sx+=dx/d*w;sy+=dy/d*w}const k=Math.hypot(sx,sy)||1;return[sx/k*.09,sy/k*.09]
 }
 function drawRug(c,g,a=1,part=1,m=light.m){
-  const[p,q]=g.cells,[r1,c1]=p,[r2,c2]=q,hor=r1===r2,cx=(c1+c2)/2-3,cy=(r1+r2)/2-3,img=IM['rug_'+COL[g.owner].k+(S.players[g.owner].out?'_out':'')];if(!img)return;
+  const[p,q]=g.cells,[r1,c1]=p,[r2,c2]=q,hor=r1===r2,cx=(c1+c2)/2-3,cy=(r1+r2)/2-3,img=IM['rug_'+COL[colOf(g)].k+(S.players[g.owner].out?'_out':'')];if(!img)return;
   const seed=Math.sin(g.id*127.1)*43758.5,j=seed-Math.floor(seed),j2=(j*97)%1,L=2.0,W=L*img.height/img.width*1.0;
   c.save();unit(c);c.translate(cx+(j-.5)*.03,cy+(j2-.5)*.03);c.rotate((hor?0:Math.PI/2)+(j-.5)*.045+((c1>c2||r1>r2)?Math.PI:0));c.globalAlpha=a;
   const s=shadowAt(cx,cy,m);c.shadowColor='#1a0a08b0';c.shadowBlur=u*.07;c.shadowOffsetX=s[0]*u;c.shadowOffsetY=s[1]*u;
@@ -172,7 +177,7 @@ function marks(T){
   X.globalAlpha=1;
   if(hl.stops)hl.stops.forEach(s=>badge(s.x,s.y,s.t));
   if(hl.cells&&!hl.draft)for(const[r,c]of hl.cells)tile(r,c,`rgba(255,226,130,${.65+.35*p})`,`rgba(255,220,120,${.12+.16*p})`);
-  if(hl.draft){const d=hl.draft;X.restore();drawRug(X,{cells:[d.a,d.b],owner:S.turn,id:S.seq},.93);X.save();unit(X);const w=d.ax?.48:.98,h=d.ax?.98:.48;X.lineWidth=.07;X.strokeStyle=`rgba(255,226,130,${.6+.4*p})`;X.strokeRect(d.x-w,d.y-h,w*2,h*2)}
+  if(hl.draft){const d=hl.draft;X.restore();drawRug(X,{cells:[d.a,d.b],owner:S.turn,col:nextCol(me()),id:S.seq},.93);X.save();unit(X);const w=d.ax?.48:.98,h=d.ax?.98:.48;X.lineWidth=.07;X.strokeStyle=`rgba(255,226,130,${.6+.4*p})`;X.strokeRect(d.x-w,d.y-h,w*2,h*2)}
   if(hl.toll)hl.toll.forEach(([r,c],i)=>{const k=Math.min(1,((performance.now()-hl.t)-i*110)/(calm?1:300));if(k>0){X.globalAlpha=Math.min(1,k*2.5);tile(r,c,'#ffe28a','#ffdf7e30');if(i)dirham(c-3,r-3,i+1,k);X.globalAlpha=1}});
   X.restore();
 }
@@ -218,7 +223,8 @@ function bounce(r,c,f){
   return f==='N'||f==='S'?{r,c:pair(c,f==='N'),f:OPP[f]}:{r:pair(r,f==='W'),c,f:OPP[f]};
 }
 function move(r,c,f,n){const o=[];for(let i=0;i<n;i++){const a=r+DELTA[f][0],b=c+DELTA[f][1];if(inB(a,b)){o.push({r0:r,c0:c,f0:f,r:a,c:b,f});r=a;c=b}else{const q=bounce(r,c,f);o.push({r0:r,c0:c,f0:f,r:q.r,c:q.c,f:q.f,turn:true});r=q.r;c=q.c;f=q.f}}return o}
-function linked(r,c,o){const seen=new Set([r*N+c]),q=[[r,c]];for(let i=0;i<q.length;i++)for(const[a,b]of near(...q[i])){const t=top(a,b);if(!seen.has(a*N+b)&&t&&t.owner===o){seen.add(a*N+b);q.push([a,b])}}return q}
+function linked(r,c,o){ // oと同じ持ち主・同じ色のつながり
+  const k=colOf(o);const seen=new Set([r*N+c]),q=[[r,c]];for(let i=0;i<q.length;i++)for(const[a,b]of near(...q[i])){const t=top(a,b);if(!seen.has(a*N+b)&&t&&t.owner===o.owner&&colOf(t)===k){seen.add(a*N+b);q.push([a,b])}}return q}
 function seconds([r,c]){const t=top(r,c);return near(r,c).filter(([a,b])=>{if(a===S.assam.r&&b===S.assam.c)return false;const q=top(a,b);return!(t&&q&&t.group===q.group)})}
 const seen=i=>{let n=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++){const t=top(r,c);if(t&&t.owner===i)n++}return n};
 const dirs=f=>f?[LEFT[f],f,RIGHT[f]]:DIRS;
@@ -236,14 +242,15 @@ const later=(f,ms)=>{const g=gen;setTimeout(()=>{if(g===gen)f()},ms)};
 const me=()=>S.players[S.turn],nm=p=>`<b>${esc(p.name)}</b>`,say=t=>$('hint').innerHTML=t;
 function log(t){S.log.unshift(t);if(S.log.length>80)S.log.pop()}
 function btns(...l){const b=$('btns');b.innerHTML='';for(const[t,cls,f]of l){if(t===0){b.append(cls);continue}const e=document.createElement('button');e.className=cls;e.textContent=t;e.onclick=()=>{if(e.dataset.d)return;e.dataset.d=1;f()};b.append(e)}}
-function newGame(cfg){
-  S={players:cfg.map((c,i)=>({id:i,name:c.name||COL[i].n,ai:c.ai||'',money:MONEY,left:CARPETS[cfg.length],out:false})),board:Array.from({length:N},()=>Array.from({length:N},()=>[])),groups:{},seq:1,assam:{r:3,c:3,f:null},turn:0,log:[],end:null,over:false};
+function newGame(cfg,duo){
+  duo=!!duo&&cfg.length===2;const deck=duo?24:CARPETS[cfg.length];
+  S={deck,duo,players:cfg.map((c,i)=>({id:i,name:c.name||COL[i].n,ai:c.ai||'',money:MONEY,left:deck,out:false,...(duo?{pile:shuffled(Array.from({length:24},(_,k)=>DUO[i][k%2]))}:{})})),board:Array.from({length:N},()=>Array.from({length:N},()=>[])),groups:{},seq:1,assam:{r:3,c:3,f:null},turn:0,log:[],end:null,over:false};
   open_();log(`市場が開いた。商人は${cfg.length}人。`);sfx('open',.9);later(begin,calm?200:900);say('市場が開きました。');
 }
 function open_(){gen++;clearFin();anim.rug=anim.walk=hl=null;drag=null;$('title').hidden=true;$('game').hidden=false;$('over').hidden=true;place();btns();players();aimLight(true);dirty=true;fit();playMusic();loading.then(kick)}
 function place(){hero={x:S.assam.c-3,y:S.assam.r-3,f:S.assam.f||'S',s:'',hop:0};kick()}
 function players(){
-  const h=$('ps');if(h.children.length!==S.players.length)h.innerHTML=S.players.map((p,i)=>`<div class="p"><i style="background-image:url(a/rug_${COL[i].k}.webp)"></i><b>${esc(p.name)}</b><div><em title="所持金"><i class="c"></i><span></span></em><em title="残りの絨毯"><span></span>枚</em><em title="見えているマス"><span></span>マス</em></div></div>`).join('');
+  const h=$('ps');if(h.children.length!==S.players.length)h.innerHTML=S.players.map((p,i)=>`<div class="p"><i style="${rugPic(i,S.duo)}"></i><b>${esc(p.name)}</b><div><em title="所持金"><i class="c"></i><span></span></em><em title="残りの絨毯"><span></span>枚</em><em title="見えているマス"><span></span>マス</em></div></div>`).join('');
   S.players.forEach((p,i)=>{const e=h.children[i],s=e.querySelectorAll('span');e.querySelector('b').textContent=p.name;e.className='p'+(i===S.turn&&!S.over?' now':'')+(p.out?' out':'');s[0].textContent=p.money;s[1].textContent=p.left;s[2].textContent=seen(i)});
 }
 function begin(){
@@ -292,7 +299,7 @@ function land(){
   const o=S.players[t.owner];
   if(o===p){log(`${nm(p)}は自分の絨毯の上で足を止めた。`);return lay()}
   if(o.out){log(`${nm(p)}は、市場を去った${nm(o)}の絨毯で足を止めた。支払いはない。`);return lay()}
-  const link=linked(r,c,t.owner),toll=link.length,paid=Math.min(toll,p.money),bust=p.money<toll;
+  const link=linked(r,c,t),toll=link.length,paid=Math.min(toll,p.money),bust=p.money<toll;
   S.phase='pay';hl={toll:link,t:performance.now()};link.forEach((_,i)=>i<12&&sfx('coin'+i%3,.16,1,i*.11));kick();
   say(`${nm(o)}の絨毯、つながり<b>${toll}マス</b>。`+(bust?`<br><b style="color:var(--red)">${paid}ディルハムしか払えず、破産です。</b>`:`<br><b>${paid}ディルハム</b>を払います。`));
   const go=()=>{btns();coins(p.id,o.id,paid);later(()=>{
@@ -315,7 +322,7 @@ let L=[],drag=null;
 function layPanel(){
   const d=hl&&hl.draft;if(d){say('矢印で移動、↻で回転、✓で決定。');btns(['敷く','go',()=>put(d.a,d.b)],['戻す','sub',()=>{hl.draft=null;sfx('tap',.6);layPanel();kick()}]);okT=performance.now();okP=null;const q=$('btns').firstChild;q.style.pointerEvents='none';setTimeout(()=>q.style.pointerEvents='',350);return}
   say('絨毯を<b>盤へドラッグ</b>（タップも可）');const t=document.createElement('div');t.className='tray';
-  for(const ax of [0,1]){const b=document.createElement('button');b.className=ax?'v':'h';b.setAttribute('aria-label',(ax?'縦':'横')+'向きの絨毯');b.innerHTML=`<i style="background-image:url(a/rug_${COL[S.turn].k}.webp)"></i>`;b.disabled=!L.some(l=>l.ax===ax);b.onclick=()=>{if(performance.now()>noClick)draft(L.find(l=>l.ax===ax))};b.addEventListener('pointerdown',e=>grab(e,'tray',b,ax));for(const[k,f]of[['pointermove',dragMove],['pointerup',drop],['pointercancel',dropCancel]])b.addEventListener(k,f);t.append(b)}
+  for(const ax of [0,1]){const b=document.createElement('button');b.className=ax?'v':'h';b.setAttribute('aria-label',(ax?'縦':'横')+'向きの絨毯');b.innerHTML=`<i style="background-image:url(a/rug_${COL[nextCol(me())].k}.webp)"></i>`;b.disabled=!L.some(l=>l.ax===ax);b.onclick=()=>{if(performance.now()>noClick)draft(L.find(l=>l.ax===ax))};b.addEventListener('pointerdown',e=>grab(e,'tray',b,ax));for(const[k,f]of[['pointermove',dragMove],['pointerup',drop],['pointercancel',dropCancel]])b.addEventListener(k,f);t.append(b)}
   btns([0,t]);
 }
 function draft(l,s='snap'){if(!l||S.phase!=='lay')return;hl.draft=l;sfx(s,.75);layPanel();kick()}
@@ -345,7 +352,7 @@ function dragMove(e){
   if(S.phase==='dir'){aim(p);return}if(S.phase!=='lay'||g.kind==='board')return;
   if(g.kind==='tray'&&e.pointerType!=='mouse')p.y-=60/cv.clientWidth*V;p.x+=g.off.x;p.y+=g.off.y;
   const ax=g.ax!=null?g.ax:g.from.ax,l=nearLay(p,.72,ax);if(l!==g.to){g.to=l;if(l)sfx('snap',.5)}hl.draft=l;
-  if(!l){if(!fl){fl=document.createElement('div');fl.className='fl';document.body.append(fl)}const b=cv.getBoundingClientRect(),k=b.width/V;fl.style.cssText=`width:${2*k}px;height:${k*.98}px;left:${b.left+(p.x+V/2)*k-k}px;top:${b.top+(p.y+V/2+HEAD)*k-k*.49}px;transform:rotate(${ax?90:0}deg);background-image:url(a/rug_${COL[S.turn].k}.webp)`}else if(fl){fl.remove();fl=null}
+  if(!l){if(!fl){fl=document.createElement('div');fl.className='fl';document.body.append(fl)}const b=cv.getBoundingClientRect(),k=b.width/V;fl.style.cssText=`width:${2*k}px;height:${k*.98}px;left:${b.left+(p.x+V/2)*k-k}px;top:${b.top+(p.y+V/2+HEAD)*k-k*.49}px;transform:rotate(${ax?90:0}deg);background-image:url(a/rug_${COL[nextCol(me())].k}.webp)`}else if(fl){fl.remove();fl=null}
   kick();
 }
 function drop(e){
@@ -361,7 +368,7 @@ function drop(e){
 function dropCancel(e){const g=drag;if(!g||e&&g.id!==e.pointerId)return;drag=null;if(fl){fl.remove();fl=null}if(S&&S.phase==='lay'&&hl){hl.draft=g.from||null;layPanel()}kick()}
 function aim(p){const dx=p.x-hero.x,dy=p.y-hero.y;if(Math.hypot(dx,dy)<.35)return;const d=Math.abs(dx)>Math.abs(dy)?(dx>0?'E':'W'):(dy>0?'S':'N');if(d!==S.pick)pick(d)}
 function put(a,b){
-  btns();hl=null;S.phase='put';const p=me(),g={id:S.seq++,owner:p.id,cells:[a,b]};S.groups[g.id]=g;for(const[r,c]of[a,b])S.board[r][c].push({owner:p.id,group:g.id});p.left--;
+  btns();hl=null;S.phase='put';const p=me(),col=nextCol(p),g={id:S.seq++,owner:p.id,col,cells:[a,b]};S.groups[g.id]=g;for(const[r,c]of[a,b])S.board[r][c].push({owner:p.id,col,group:g.id});p.left--;if(p.pile)p.pile.shift();
   log(`${nm(p)}が絨毯を敷いた。（残り${p.left}枚）`);if(!p.left&&S.end===null){S.end=p.id;log(`${nm(p)}の絨毯が尽きた。ほかの商人が打ち終えたら、市場は閉まる。`)}
   sfx('rug',.85);anim.rug={g,t:performance.now()};dirty=true;players();kick();say(`${nm(p)}が絨毯を広げました。`);later(next,calm?300:950);
 }
@@ -374,7 +381,7 @@ function finish(){
   S.over=true;S.phase='over';hl=null;btns();players();store.set('save',null);
   const R=S.players.map(p=>({p,v:seen(p.id),t:p.out?-1:p.money+seen(p.id)})).sort((a,b)=>b.t-a.t||b.p.money-a.p.money),w=R.filter(q=>!q.p.out&&q.t===R[0].t&&q.p.money===R[0].p.money);S.win=w.map(q=>q.p.id);
   $('ot').textContent=w.length>1?'引き分け':`${w[0].p.name}の勝利`;$('os').textContent=w.length>1?w.map(q=>q.p.name).join('と')+'が、財産で並んだ。':R[1].t===R[0].t?'財産は並んだが、所持金で上回った。':'路地一番の商人となった。';
-  $('tb').innerHTML='<tr><th>商人</th><th>所持金</th><th>マス</th><th>財産</th></tr>'+R.map(q=>`<tr class="${w.includes(q)?'w':''}"><td><i style="background-image:url(a/rug_${COL[q.p.id].k}.webp)"></i>${esc(q.p.name)}${q.p.out?'（破産）':''}</td>${q.p.out?'<td>—</td><td>—</td><td>—</td>':`<td>${q.p.money}</td><td>${q.v}</td><td>${q.t}</td>`}</tr>`).join('');
+  $('tb').innerHTML='<tr><th>商人</th><th>所持金</th><th>マス</th><th>財産</th></tr>'+R.map(q=>`<tr class="${w.includes(q)?'w':''}"><td><i style="${rugPic(q.p.id,S.duo)}"></i>${esc(q.p.name)}${q.p.out?'（破産）':''}</td>${q.p.out?'<td>—</td><td>—</td><td>—</td>':`<td>${q.p.money}</td><td>${q.v}</td><td>${q.t}</td>`}</tr>`).join('');
   const man=S.players.some(p=>!p.ai);finale(w.length>1?'draw':man&&w[0].p.ai?'lose':'win',w.map(q=>q.p.id));
   if(w.length===1&&w[0].p.ai&&man)$('os').textContent='また明日、市場で。';if(w.length>1)$('os').textContent='財産もぴったり同じ。お茶にしよう。';
 }
@@ -478,18 +485,18 @@ F.onpointerup=()=>{if(!fin||$('over').hidden===false||performance.now()-fin.t<50
 /* ===== NPC ===== */
 // 見習い：気まま　商人：目の前の損得　大商人：次の人の出方まで読む
 function costFor(i,r,c,f,n=1){ // iがこの場所から動く時の、いちばんましな向きの見込み
-  let best=-1e9;for(const d of dirs(f)){let e=0;for(const k in WEIGHT){const s=move(r,c,d,+k).at(-1),t=top(s.r,s.c);if(t&&t.owner!==i&&!S.players[t.owner].out)e-=WEIGHT[k]*linked(s.r,s.c,t.owner).length}best=Math.max(best,e)}return best}
+  let best=-1e9;for(const d of dirs(f)){let e=0;for(const k in WEIGHT){const s=move(r,c,d,+k).at(-1),t=top(s.r,s.c);if(t&&t.owner!==i&&!S.players[t.owner].out)e-=WEIGHT[k]*linked(s.r,s.c,t).length}best=Math.max(best,e)}return best}
 function nextId(){let i=S.turn;do i=(i+1)%S.players.length;while(S.players[i].out);return i}
-function gainTo(i,r,c,f,who){let best=-1e9,g=0;for(const d of dirs(f)){let e=0,m=0;for(const k in WEIGHT){const s=move(r,c,d,+k).at(-1),t=top(s.r,s.c);if(t&&t.owner!==i&&!S.players[t.owner].out){const n=linked(s.r,s.c,t.owner).length;e-=WEIGHT[k]*n;if(t.owner===who)m+=WEIGHT[k]*n}}if(e>best){best=e;g=m}}return{loss:best,mine:g}}
+function gainTo(i,r,c,f,who){let best=-1e9,g=0;for(const d of dirs(f)){let e=0,m=0;for(const k in WEIGHT){const s=move(r,c,d,+k).at(-1),t=top(s.r,s.c);if(t&&t.owner!==i&&!S.players[t.owner].out){const n=linked(s.r,s.c,t).length;e-=WEIGHT[k]*n;if(t.owner===who)m+=WEIGHT[k]*n}}if(e>best){best=e;g=m}}return{loss:best,mine:g}}
 function lays(){const o=[];for(const b of near(S.assam.r,S.assam.c))for(const s of seconds(b))o.push([b,s]);return o}
 function rate(a,b){
   const p=me(),L=p.ai,n=S.players.filter(q=>!q.out).length;let v=0;
-  if(L==='easy')return Math.random();
+  if(L==='easy')return Math.random();const K=S.phase==='dir'?p.id:nextCol(p);
   for(const[r,c]of[a,b]){const t=top(r,c);if(!t||S.players[t.owner].out)v+=1;else if(t.owner!==p.id)v+=1+1/(n-1)}
   if(L==='medium')return v+Math.random()*.8;
-  for(const q of[a,b])S.board[q[0]][q[1]].push({owner:p.id,group:-1});
+  for(const q of[a,b])S.board[q[0]][q[1]].push({owner:p.id,col:K,group:-1});
   const i=nextId(),g=gainTo(i,S.assam.r,S.assam.c,S.assam.f,p.id);v+=g.mine-g.loss*.25*(n>2?.6:1);
-  let big=0;for(const q of[a,b])big=Math.max(big,linked(q[0],q[1],p.id).length);v+=big*.12;
+  let big=0;for(const q of[a,b])big=Math.max(big,linked(q[0],q[1],{owner:p.id,col:K}).length);v+=big*.12;
   // 自分が次に戻って来た時の危なさ
   v+=costFor(p.id,S.assam.r,S.assam.c,S.assam.f)*.2;
   for(const q of[a,b])S.board[q[0]][q[1]].pop();return v+Math.random()*.05;
@@ -498,7 +505,7 @@ function aiLay(){let b=null,m=-1e9;for(const l of lays()){const v=rate(...l);if(
 function aiDir(){
   const p=me(),o=dirs(S.assam.f),keep={...S.assam};if(p.ai==='easy')return o[Math.floor(Math.random()*o.length)];
   let b=o[0],m=-1e9;for(const d of o){let e=Math.random()*.1;for(const k in WEIGHT){const s=move(keep.r,keep.c,d,+k).at(-1),t=top(s.r,s.c);let v=0;
-      if(t&&t.owner!==p.id&&!S.players[t.owner].out){const n=linked(s.r,s.c,t.owner).length;v-=n*(1+1/Math.max(1,S.players.filter(q=>!q.out).length-1));if(n>p.money)v-=25}
+      if(t&&t.owner!==p.id&&!S.players[t.owner].out){const n=linked(s.r,s.c,t).length;v-=n*(1+1/Math.max(1,S.players.filter(q=>!q.out).length-1));if(n>p.money)v-=25}
       if(p.ai==='hard'){Object.assign(S.assam,{r:s.r,c:s.c,f:s.f});const l=lays();if(l.length)v+=Math.max(...l.map(x=>rate(...x)))}
       else v+=(6-Math.abs(s.r-3)-Math.abs(s.c-3))*.1;
       e+=WEIGHT[k]*v}Object.assign(S.assam,keep);if(e>m){m=e;b=d}}return b;
@@ -516,17 +523,18 @@ document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if
 let tt=0;function toast(t){let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.style.cssText='position:absolute;z-index:30;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);background:#1c0d08e0;color:#ffe9bd;padding:8px 16px;border-radius:99px;font-size:14px;white-space:nowrap;pointer-events:none;transition:opacity .3s';document.body.append(e)}e.textContent=t;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,1500)}
 
 /* ===== 入口 ===== */
-let cfg=store.get('cfg',[{ai:''},{ai:'medium'},{ai:'medium'},{ai:'medium'}]),count=store.get('count',2);
-const keepCfg=()=>{document.querySelectorAll('.row').forEach((r,i)=>cfg[i]={name:r.querySelector('input').value.trim(),ai:r.querySelector('select').value});store.set('cfg',cfg);store.set('count',count)};
+let cfg=store.get('cfg',[{ai:''},{ai:'medium'},{ai:'medium'},{ai:'medium'}]),count=store.get('count',2),duo=store.get('duo',true);
+const keepCfg=()=>{document.querySelectorAll('.row').forEach((r,i)=>cfg[i]={name:r.querySelector('input').value.trim(),ai:r.querySelector('select').value});store.set('cfg',cfg);store.set('count',count);store.set('duo',duo)};
 function rows(){
   $('cnt').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===count));
-  $('title').classList.toggle('many',count>2);$('rows').innerHTML=COL.slice(0,count).map((c,i)=>`<div class="row"><i style="background-image:url(a/rug_${c.k}.webp)"></i><input maxlength="10" placeholder="${c.n}" aria-label="${c.n}の名前" value="${esc(cfg[i].name||'')}"><select aria-label="${c.n}を動かす人">${[['','あなた'],['easy','NPC 見習い'],['medium','NPC 商人'],['hard','NPC 大商人']].map(o=>`<option value="${o[0]}"${o[0]===cfg[i].ai?' selected':''}>${o[1]}</option>`).join('')}</select></div>`).join('');
+  $('deck').hidden=count!==2;$('deck').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!+b.dataset.d===duo));$('title').classList.toggle('many',count>2);$('rows').innerHTML=COL.slice(0,count).map((c,i)=>`<div class="row"><i style="${rugPic(i,count===2&&duo)}"></i><input maxlength="10" placeholder="${c.n}" aria-label="${c.n}の名前" value="${esc(cfg[i].name||'')}"><select aria-label="${c.n}を動かす人">${[['','あなた'],['easy','NPC 見習い'],['medium','NPC 商人'],['hard','NPC 大商人']].map(o=>`<option value="${o[0]}"${o[0]===cfg[i].ai?' selected':''}>${o[1]}</option>`).join('')}</select></div>`).join('');
 }
 $('cnt').onclick=e=>{const b=e.target.closest('button');if(b){keepCfg();count=+b.dataset.n;rows()}};
+$('deck').onclick=e=>{const b=e.target.closest('button');if(b){duo=!!+b.dataset.d;keepCfg();rows()}};
 $('rows').onchange=keepCfg;
-$('start').onclick=()=>{document.activeElement&&document.activeElement.blur();keepCfg();audio();$('ps').innerHTML='';newGame(cfg.slice(0,count))};
+$('start').onclick=()=>{document.activeElement&&document.activeElement.blur();keepCfg();audio();$('ps').innerHTML='';newGame(cfg.slice(0,count),duo)};
 $('resume').onclick=()=>{const s=store.get('save');if(!s)return;S=s;$('ps').innerHTML='';open_();begin()};
-$('again').onclick=()=>{$('ps').innerHTML='';newGame(S.players.map(p=>({name:p.name,ai:p.ai})))};
+$('again').onclick=()=>{$('ps').innerHTML='';newGame(S.players.map(p=>({name:p.name,ai:p.ai})),S.duo)};
 $('see').onclick=()=>{$('over').hidden=true;gen++;clearFin();place();aimLight();playMusic();say('市場は閉じました。');btns(['結果を見る','go',result])};
 function home(){gen++;clearFin();anim.rug=anim.walk=hl=null;drag=null;document.querySelectorAll('.modal').forEach(m=>m.hidden=true);$('game').hidden=true;$('title').hidden=false;$('resume').hidden=!store.get('save');aimLight(true);playMusic()}
 $('quit').onclick=$('home').onclick=home;
