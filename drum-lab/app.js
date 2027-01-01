@@ -4,9 +4,11 @@ const $=id=>document.getElementById(id),SND='../loop-garden/snd/';
 const PARTS={crash:{c:'#ff8a3a',say:'シャーン'},hat:{c:'#ffd23c',say:'ツ'},pedal:{c:'#d9a92a',say:'チッ'},ride:{c:'#35c6e8',say:'チーン'},t1:{c:'#2fc27f',say:'トン'},t2:{c:'#b4d62e',say:'トン'},snare:{c:'#4a9dff',say:'タン'},floor:{c:'#a873ff',say:'ドゥン'},kick:{c:'#ff4b57',say:'ドン'}};
 const ROWS=Object.keys(PARTS),ICON=p=>p==='pedal'?'hat':p;
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('drumlab.'+k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem('drumlab.'+k,JSON.stringify(v))}catch{}}};
-const cfg=Object.assign({letter:'both',view:'all',off:0,drum:.9,kick:1.15,music:.55,tap:1,click:false,ramp:false,guide:true},store.get('cfg',{}));
+const cfg=Object.assign({letter:'lr',view:'all',off:0,drum:.9,kick:1.15,music:.55,tap:1,click:false,ramp:false},store.get('cfg',{}));
 const done=store.get('done',{}),seen=store.get('seen',{}),bpms=store.get('bpms',{}),songOf=store.get('songs',{});
+if(cfg.letter==='both')cfg.letter='lr';if(cfg.guide===false)cfg.drum=0;delete cfg.guide;
 const save=()=>store.set('cfg',cfg);
+const handOf=h=>cfg.letter==='none'||!'LR'.includes(h)?'':cfg.letter==='kana'?{L:'ひ',R:'み'}[h]:h;
 let L=LESSONS.find(l=>l.id===store.get('last',''))||LESSONS[0],bpm=70,SONGS=null;
 const img={};for(const k of['kit','hat','crash','ride','t1','t2','snare','floor','kick']){img[k]=new Image();img[k].src='a/'+k+'.webp';img[k].onload=()=>{tiles.clear();kitDirty=true}}
 
@@ -43,7 +45,7 @@ function audio(){
   for(const k of['drum','kick','music','tap','tapkick','click','all']){G[k]=AC.createGain();G[k].connect(master)}vol()}
  return AC.state==='running'?Promise.resolve():AC.resume();
 }
-function vol(){if(!AC)return;const t=AC.currentTime,s=(k,v)=>G[k].gain.setTargetAtTime(v,t,.015),g=cfg.guide?1:0;s('drum',cfg.drum*g);s('kick',cfg.drum*cfg.kick*g);s('music',cfg.music);s('tap',cfg.tap*.95);s('tapkick',cfg.tap*cfg.kick);s('click',.55);s('all',.95)}
+function vol(){if(!AC)return;const t=AC.currentTime,s=(k,v)=>G[k].gain.setTargetAtTime(v,t,.015);s('drum',cfg.drum);s('kick',cfg.drum*cfg.kick);s('music',cfg.music);s('tap',cfg.tap*.95);s('tapkick',cfg.tap*cfg.kick);s('click',.55);s('all',.95)}
 const drums=()=>Promise.all(['kit','cymbals','extra'].map(load));
 let voices=new Set();
 function one(buf,at,v,out,rate=1,dur=null){if(!buf)return null;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=buf;s.playbackRate.value=rate;g.gain.value=v;s.connect(g).connect(out);at=Math.max(at,AC.currentTime);s.start(at);if(dur){g.gain.setValueAtTime(v,at+dur);g.gain.exponentialRampToValueAtTime(.001,at+dur+.05);s.stop(at+dur+.08)}voices.add(s);s.onended=()=>voices.delete(s);return{s,g}}
@@ -112,18 +114,16 @@ const fit=(cv)=>{const r=cv.getBoundingClientRect(),d=Math.min(3,devicePixelRati
 let A=fit($('sc')),K=fit($('kc')),kitDirty=true,drawnTo=-4;const tiles=new Map();
 new ResizeObserver(()=>{A=fit($('sc'));tiles.clear()}).observe($('score'));new ResizeObserver(()=>{K=fit($('kc'));kitDirty=true;kitBg=null}).observe($('kit'));
 const FONT='-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif';
-const geo=()=>{const say=A.h>140?19:0,rh=(A.h-say)/S.rows.length,lab=A.w>560?104:Math.min(50,rh+14),x0=lab+30,fine=S.ev.some(e=>e.gap<.3),view=A.w>560?(fine?6:8):(fine?3.5:4.2),u=(A.w-x0-14)/view,cap=Math.min(rh*.86,A.w>560?60:46);return{say,rh,lab,x0,u,size:Math.min(cap,u*.47),at:e=>Math.round(Math.max(16,Math.min(cap,u*e.gap*.95)))}};
+const geo=()=>{const say=A.h>140?19:0,rh=(A.h-say)/S.rows.length,lab=A.w>560?104:Math.min(50,rh+14),x0=lab+30,fine=S.ev.some(e=>e.gap<.3),view=A.w>560?(fine?6:8):(fine?3.5:4.2),u=(A.w-x0-14)/view,cap=Math.min(rh*.86,A.w>560?60:46,S.ev.some(e=>e.acc)?rh-26:99);return{say,rh,lab,x0,u,size:Math.min(cap,u*.47),at:e=>Math.round(Math.max(16,Math.min(cap,u*e.gap*.95)))}};
 function tile(p,size,h,acc,small,open){
  const key=[p,size|0,h,acc,small,open,cfg.letter].join();let t=tiles.get(key);if(t)return t;const d=A.d,pad=10,c=document.createElement('canvas'),W=(size+pad*2)*d;c.width=c.height=W;const g=c.getContext('2d');g.scale(d,d);g.translate(pad+size/2,pad+size/2);
  const s=size*(small?.74:1),col=PARTS[p].c;g.beginPath();g.roundRect(-s/2,-s/2,s,s,s*.27);g.fillStyle=col;g.globalAlpha=small?.72:.95;g.fill();g.globalAlpha=1;
  const im=img[ICON(p)];if(im.complete&&im.naturalWidth)g.drawImage(im,-s*.43,-s*.43,s*.86,s*.86);
  if(open){g.beginPath();g.arc(-s*.22,-s*.22,s*.2,0,7);g.fillStyle='#2a1600';g.fill();g.lineWidth=Math.max(2,s*.07);g.strokeStyle='#fff';g.beginPath();g.arc(-s*.22,-s*.22,s*.115,0,7);g.stroke()}
  if(acc){g.strokeStyle='#fff';g.lineWidth=2.4;g.lineCap=g.lineJoin='round';const y=-size/2-5;g.beginPath();g.moveTo(-5,y-3.5);g.lineTo(5,y);g.lineTo(-5,y+3.5);g.stroke()}
- const kana={L:'ひ',R:'み',F:'ど',P:'踏'}[h],let_={L:'L',R:'R',F:'足',P:'踏'}[h],r=s*.235,bx=s/2-r-1,by=s/2-r-1,txt=cfg.letter==='lr'?let_:kana;
- if(s<30){ // 小さい印は、文字をまん中に大きく
-  g.font=`800 ${s*.74}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=3.5;g.strokeStyle='#170c08';g.strokeText(txt,0,1);g.fillStyle='#fff';g.fillText(txt,0,1);t={c,o:pad+size/2};tiles.set(key,t);return t}
- g.beginPath();g.arc(bx,by,r,0,7);g.fillStyle='#170c08';g.fill();g.lineWidth=1.2;g.strokeStyle=col;g.stroke();g.fillStyle='#fff';g.font=`700 ${r*1.25}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,bx,by+.5);
- if(cfg.letter==='both'&&size>=32&&(h==='L'||h==='R')){g.beginPath();g.arc(-bx,by,r*.82,0,7);g.fillStyle='#fff3dc';g.fill();g.fillStyle='#3a1a08';g.font=`700 ${r*1.05}px ${FONT}`;g.fillText(let_,-bx,by+.5)}
+ if(h){g.textAlign='center';g.textBaseline='middle';
+  if(s<30){g.font=`800 ${s*.74}px ${FONT}`;g.lineJoin='round';g.lineWidth=3.5;g.strokeStyle='#170c08';g.strokeText(h,0,1);g.fillStyle='#fff';g.fillText(h,0,1)}
+  else{const r=s*.27,q=s/2-r-1;g.beginPath();g.arc(q,q,r,0,7);g.fillStyle='#170c08';g.fill();g.lineWidth=1.2;g.strokeStyle=col;g.stroke();g.fillStyle='#fff';g.font=`800 ${r*1.35}px ${FONT}`;g.fillText(h,q,q+.5)}}
  t={c,o:pad+size/2};tiles.set(key,t);return t;
 }
 const sayAt=new Map();
@@ -141,7 +141,7 @@ function drawScore(b){
  // 叩く線
  const gr=g.createLinearGradient(q.x0-14,0,q.x0+14,0);gr.addColorStop(0,'#ffb84d00');gr.addColorStop(.5,'#ffb84d66');gr.addColorStop(1,'#ffb84d00');g.fillStyle=gr;g.fillRect(q.x0-14,0,28,h-q.say);g.fillStyle='#ffe3a8';g.fillRect(q.x0-1.5,0,3,h-q.say);
  g.save();g.beginPath();g.rect(q.lab,0,w,h);g.clip();
- for(const n of loops)for(const e of S.ev){if(!live(e,n))continue;const t=n*S.len+e.b,x=X(t);if(x<q.lab-q.size||x>w+q.size)continue;const row=S.rows.indexOf(e.p),y=row*q.rh+q.rh/2,small=!e.acc&&e.v<.5&&e.p==='hat',T=tile(e.p,q.at(e),e.h,e.acc,small,e.open);
+ for(const n of loops)for(const e of S.ev){if(!live(e,n))continue;const t=n*S.len+e.b,x=X(t);if(x<q.lab-q.size||x>w+q.size)continue;const row=S.rows.indexOf(e.p),y=row*q.rh+q.rh/2,small=!e.acc&&e.v<.5&&e.p==='hat',T=tile(e.p,q.at(e),e.fill||e.p==='crash'?handOf(e.h):'',e.acc,small,e.open);
   const past=t-b,j=judged.get(n*1000+e.i);let sc=1,al=1;if(past<0){al=Math.max(0,1+past*2.2)*(j!==undefined?1:.8);sc=1-past*.5*(j!==undefined?1:0)}else if(past<.12&&on)sc=1.12;if(al<=0)continue;
   const W=T.c.width/A.d*sc;g.globalAlpha=al;g.drawImage(T.c,x-T.o*sc,y-T.o*sc,W,W)}
  g.restore();g.globalAlpha=1;
@@ -216,9 +216,9 @@ async function demo(d,btn){demoStop();btn.disabled=true;try{await audio();await 
  function hit2(p,at_,v,o){demoT.push(setTimeout(()=>hit(p,at_,v,G_,o),Math.max(0,(at_-AC.currentTime-.12)*1000)))}
 }
 function pattern(l){const b=(l.bars.length>1&&l.fill?l.bars[0]:l.bars[0]),f=l.fill,n=f?16:8,row=(nm,fn)=>`<span class="l">${nm}</span>`+Array.from({length:n},(_,i)=>{const r=fn(i);return`<span${r&&r.a?' class="a"':''}>${r?r.t||r:'　'}</span>`}).join('');
- if(!f)return`<div class="pt" style="--n:8">${row('数え方',i=>i%2?'と':i/2+1)}${row('左手（L）',i=>({X:{t:'ひ',a:1},x:'ひ',o:{t:'ひー'}})[b.h[i]])}${row('右手（R）',i=>b.s[i]==='x'&&'み')}${row('右足',i=>b.k[i]==='x'&&'ど')}</div>`;
+ if(!f)return`<div class="pt" style="--n:8">${row('数え方',i=>i%2?'と':i/2+1)}${row('ハイハット',i=>({X:{t:'●',a:1},x:'●',o:'○'})[b.h[i]])}${row('スネア',i=>b.s[i]==='x'&&'●')}${row('バスドラム',i=>b.k[i]==='x'&&'●')}</div>`;
  const cut=f[0][0],nm={snare:'スネア',t1:'ハイタム',t2:'ロータム',floor:'フロアタム',kick:'右足'};
- return`<div class="pt" style="--n:16;font-size:12.5px">${row('数え方',i=>i%4?(i%4===2?'と':'・'):i/4+1)}${row('ハイハット',i=>i<cut&&i%2===0&&'ひ')}${row('スネア',i=>{const e=f.find(e=>e[0]===i&&e[1]==='snare');return e?(e[2]==='L'?'ひ':'み'):i<cut&&i%2===0&&b.s[i/2]==='x'&&'み'})}${['t1','t2','floor'].filter(p=>f.some(e=>e[1]===p)).map(p=>row(nm[p],i=>{const e=f.find(e=>e[0]===i&&e[1]===p);return e&&(e[2]==='L'?'ひ':'み')})).join('')}${row('右足',i=>f.some(e=>e[0]===i&&e[1]==='kick')||i<cut&&i%2===0&&b.k[i/2]==='x'?'ど':0)}</div>`}
+ return`<div class="pt" style="--n:16;font-size:12.5px">${row('数え方',i=>i%4?(i%4===2?'と':'・'):i/4+1)}${row('ハイハット',i=>i<cut&&i%2===0&&'●')}${row('スネア',i=>{const e=f.find(e=>e[0]===i&&e[1]==='snare');return e?(handOf(e[2])||'●'):i<cut&&i%2===0&&b.s[i/2]==='x'&&'●'})}${['t1','t2','floor'].filter(p=>f.some(e=>e[1]===p)).map(p=>row(nm[p],i=>{const e=f.find(e=>e[0]===i&&e[1]===p);return e&&(handOf(e[2])||'●')})).join('')}${row('バスドラム',i=>f.some(e=>e[0]===i&&e[1]==='kick')||i<cut&&i%2===0&&b.k[i/2]==='x'?'●':0)}</div>`}
 function intro(){const l=L;l.terms.forEach(k=>mark(k));
  sheet(head(l.t,l.ch)+`<p>${rich(l.d)}</p><h3>${l.fill?'4小節目の形':'1小節の形'}</h3>${pattern(l)}<h3>出てくる言葉</h3><p>${l.terms.map(k=>`<button class="tm" data-t="${k}" style="margin-right:14px">${TERMS[k].n}</button>`).join('')}</p><div class="two"><button class="big sub" id="ls">お手本を聴く</button><button class="big" id="go">練習する</button></div>`);here=intro;
  $('ls').onclick=()=>{const i=$('ls');i.textContent==='止める'?(demoStop(),i.textContent='お手本を聴く'):(preview(l),i.textContent='止める')};$('go').onclick=()=>{closeSheet();start()}}
@@ -229,21 +229,21 @@ function list(){let ch='';sheet(head('練習を選ぶ',`できた ${LESSONS.filt
  for(const b of $('box').querySelectorAll('[data-c]'))b.onclick=()=>{const k=b.dataset.c;if(done[k])delete done[k];else done[k]=1;store.set('done',done);b.setAttribute('aria-pressed',!!done[k]);b.firstChild.textContent=done[k]?'✓':'';$('box').querySelector('.hd small').textContent=`できた ${LESSONS.filter(l=>done[l.id]).length} / ${LESSONS.length}`;title()};
  $('box').querySelector('.ls.on')?.scrollIntoView({block:'center'})}
 function settings(){const rng=(k,n,s,a,b,st,f=v=>Math.round(v*100)+'%')=>`<div class="st"><span>${n}<small data-v="${k}">${s||f(cfg[k])}</small></span><input type="range" data-r="${k}" min="${a}" max="${b}" step="${st}" value="${cfg[k]}" aria-label="${n}"></div>`,chk=(k,n,s)=>`<label class="st"><span>${n}<small>${s}</small></span><input type="checkbox" data-k="${k}"${cfg[k]?' checked':''}></label>`,sel=(k,n,o,v)=>`<div class="st"><span>${n}</span><select data-s="${k}" aria-label="${n}">${o.map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('')}</select></div>`;
- sheet(head('設定')+sel('song','この練習の曲',Object.entries(SONGS||{}).map(([k,s])=>[k,s.name]),songOf[L.id]||L.song)+sel('view','画面',[['all','ぜんぶ'],['nopedal','足のボタンなし'],['scoreonly','譜面だけ（セットの前用）']],cfg.view)+sel('letter','手の文字',[['both','ひ・み と L・R'],['kana','ひ・み'],['lr','L・R']],cfg.letter)
+ sheet(head('設定')+sel('song','この練習の曲',Object.entries(SONGS||{}).map(([k,s])=>[k,s.name]),songOf[L.id]||L.song)+sel('view','画面',[['all','ぜんぶ'],['nopedal','足のボタンなし'],['scoreonly','譜面だけ（セットの前用）']],cfg.view)+sel('letter','フィルインの手の印',[['lr','L・R'],['kana','ひ・み'],['none','なし']],cfg.letter)
  +chk('ramp','だんだん速く','4小節ごとに2ずつ上がる')+chk('click','メトロノーム','拍に合わせて「コッ」と鳴る')
- +'<h3>音量</h3>'+rng('drum','お手本のドラム','',0,1.3,.05)+rng('kick','バスドラムだけ','',.5,2,.05)+rng('music','曲','',0,1,.05)+rng('tap','自分で叩いた音','',0,1.3,.05)
+ +'<h3>音量</h3>'+rng('kick','バスドラムだけ','',.5,2,.05)+rng('music','曲','',0,1,.05)+rng('tap','自分で叩いた音','',0,1.3,.05)
  +'<h3>ずれの調整</h3>'+`<div class="st"><span>画面と判定を遅らせる<small>いま <b data-v="off">${cfg.off}</b> ミリ秒。ぴったり叩いても「遅い」と出る時は増やす。Bluetoothのイヤホンは150〜250くらい</small></span><input type="range" data-r="off" min="-60" max="400" step="5" value="${cfg.off}" aria-label="ずれの調整"></div>`);here=settings;
  for(const r of $('box').querySelectorAll('[data-r]'))r.oninput=()=>{const k=r.dataset.r;cfg[k]=+r.value;$('box').querySelector(`[data-v="${k}"]`).textContent=k==='off'?cfg[k]:Math.round(cfg[k]*100)+'%';save();vol()};
  for(const r of $('box').querySelectorAll('[data-k]'))r.onchange=()=>{cfg[r.dataset.k]=r.checked;save()};
  for(const r of $('box').querySelectorAll('[data-s]'))r.onchange=()=>{const k=r.dataset.s;if(k==='song'){songOf[L.id]=r.value;store.set('songs',songOf);title()}else{cfg[k]=r.value;save();view();tiles.clear()}}}
 function tempo(){sheet(head('速さ','BPM')+`<div class="st"><span style="font-size:34px;font-weight:700" id="tv">${bpm}</span><input type="range" id="tr2" style="width:66%" min="30" max="180" value="${bpm}" aria-label="BPM"></div><div class="two"><button class="big sub" id="t0">この練習の目安 ${L.bpm}</button><button class="big" data-x>決定</button></div><p style="font-size:12.5px;color:var(--dim)">1ずつ変えるのは、外の − と ＋。長く押すと続けて変わる。まず余裕で叩ける速さまで下げて、崩れなくなったら上げていこう。</p>`);const f=v=>{setBpm(v);$('tv').textContent=bpm;$('tr2').value=bpm};$('tr2').oninput=()=>f(+$('tr2').value);$('t0').onclick=()=>f(L.bpm)}
 const view=()=>{document.body.classList.toggle('nopedal',cfg.view==='nopedal');document.body.classList.toggle('scoreonly',cfg.view==='scoreonly')};
-function title(){const[b,s]=$('title').querySelectorAll('b,small');b.textContent=L.t;$('title').classList.toggle('long',L.t.length>13);s.textContent=(done[L.id]?'✓ ':'')+L.ch+(song()?'　♪ '+song().name:'')}
+function title(){const[b,s]=$('title').querySelectorAll('b,small');b.textContent=L.t;$('title').classList.toggle('long',L.t.length>12);s.textContent=(done[L.id]?'✓ ':'')+L.ch+(song()?'　♪ '+song().name:'')}
 function pick(l){stop();L=l;S=build(l);sayMap();tiles.clear();store.set('last',l.id);setBpm(bpms[l.id]||l.bpm,false);$('pL').classList.toggle('rest',!S.rows.includes('pedal'));$('pL').querySelector('small').textContent=S.rows.includes('pedal')?'ハイハットペダル':'踏んだままでOK';title()}
 
 /* ---------- つなぐ ---------- */
 $('title').onclick=list;$('info').onclick=intro;$('book').onclick=book;$('gear').onclick=settings;$('play').onclick=()=>on?stop():start();$('bpm').onclick=tempo;
-$('guide').onclick=()=>{cfg.guide=!cfg.guide;save();vol();guideUI()};const guideUI=()=>{$('guide').setAttribute('aria-pressed',cfg.guide);$('guide').textContent=cfg.guide?'お手本の音 あり':'お手本の音 なし'};
+$('gv').value=cfg.drum;$('gv').oninput=()=>{cfg.drum=+$('gv').value;save();vol();guideUI()};$('gv').onchange=()=>$('gv').blur();const guideUI=()=>{$('guide').classList.toggle('off',!cfg.drum);$('gt').textContent=cfg.drum?'お手本':'お手本 なし'};
 for(const[id,d]of[['dn',-1],['up',1]]){let t;const end=()=>{clearTimeout(t);t=0},go=()=>{setBpm(bpm+d);t=setTimeout(rep,420)},rep=()=>{setBpm(bpm+d);t=setTimeout(rep,70)};$(id).addEventListener('pointerdown',e=>{e.preventDefault();end();go()});for(const n of['pointerup','pointercancel','pointerleave'])$(id).addEventListener(n,end);$(id).addEventListener('click',e=>{if(e.detail===0)setBpm(bpm+d)})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});addEventListener('pagehide',stop);
 const songsReady=fetch('songs.json').then(r=>r.json()).then(j=>{SONGS=j;title()}).catch(()=>{SONGS={}});

@@ -68,6 +68,6 @@ const TERMS={
  n16:{c:3,n:'16分音符',e:'じゅうろくぶおんぷ',s:'1拍に4つ。「タカタカ」。',l:'8分音符の倍の細かさ。',ex:'「16分のフィル」',demo:{bars:[{h:'........',s:'........',k:'........'}],fill:seq(0,1,P('snare','snare','snare','snare','snare','snare','snare','snare'))}},
  bpm:{c:3,n:'BPM',e:'テンポ',s:'曲の速さ。1分間に何拍あるか。',l:'60なら1秒に1拍。数字が大きいほど速い。',ex:'「BPM120くらいで」'},
  count:{c:3,n:'カウント',e:'',s:'始める前の「1、2、3、4」。',l:'スティックを打ち合わせて、全員に速さを知らせる。ドラムの大事な役目。',ex:'「カウントください」',demo:{count:1}},
- lr:{c:3,n:'L と R',e:'Left / Right',s:'譜面で使う、左手（L）と右手（R）の印。',l:'このアプリの「ひ」がL、「み」がR。',ex:'「RLRLで叩いて」'}
+ lr:{c:3,n:'L と R',e:'Left / Right',s:'譜面で使う、左手（L）と右手（R）の印。',l:'左右が入れ替わるフィルインで特に役立つ。',ex:'「RLRLで叩いて」'}
 };
 const PART_TERM={hat:'hihat',pedal:'hhpedal',snare:'snare',kick:'kick',t1:'t1',t2:'t2',floor:'floor',crash:'crash',ride:'ride'};
