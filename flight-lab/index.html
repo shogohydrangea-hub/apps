@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>FLIGHT LAB — 飛行実験</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:500 13px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;color:#e7f2ff;background:#091320;--line:#94d8ee55;--cyan:#8be9ff}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#496b82 0,#243c54 35%,#101c2e 72%,#08111d 100%)}
+canvas{position:absolute;width:100%;height:100%;display:block;inset:0;touch-action:none}
+.hud{position:absolute;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 12px);display:flex;flex-direction:column;justify-content:space-between}
+.top,.bottom{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.top{align-items:center}
+.brand{display:flex;align-items:center;gap:8px;letter-spacing:.14em;font-weight:700;font-size:11px;white-space:nowrap}
+.brand b{font-weight:800;color:var(--cyan)}
+.readings{display:flex;gap:20px;align-items:center;color:#b2c9d9;font-size:10px;letter-spacing:.09em}
+.readings div{display:grid;align-content:center;text-align:center;min-width:46px}
+.readings strong{font:600 20px/1.1 ui-monospace,monospace;letter-spacing:0;color:#f1f9ff}
+#status{color:#acdae7;white-space:nowrap;font-size:10px;letter-spacing:0}
+button,a{pointer-events:auto}
+button{font:inherit;cursor:pointer;touch-action:none;color:#effaff;border:1px solid #8cd1e95f;background:#0b1929c9;border-radius:9px;padding:9px 12px}
+button:active,button.pressed{background:#61bfd54d;border-color:var(--cyan);color:white}
+button:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.small{font-size:11px;padding:6px 9px;white-space:nowrap}
+.bottom{align-items:flex-end}
+.controls{display:flex;gap:8px}
+.act{height:54px;min-width:66px;display:grid;place-content:center;text-align:center;gap:1px;letter-spacing:.08em;font-size:10px;box-shadow:0 3px 14px #0005}
+.act b{font-size:19px;line-height:1}
+#fire{height:76px;width:76px;border-radius:50%;border:1px solid #8be9ffaa;background:#1a3d50d9;color:#d9faff;box-shadow:0 0 16px #54c9e326;align-self:flex-end}
+#fire b{font-size:25px}
+.aim{position:absolute;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%);border:1px solid #d8f6ff8e;border-radius:50%;opacity:.82}
+.aim::before,.aim::after{content:"";position:absolute;background:#d8f6ff}
+.aim::before{width:40px;height:1px;left:-7px;top:13px}
+.aim::after{height:40px;width:1px;top:-7px;left:13px}
+.aim.hit{border-color:#9cffa3;box-shadow:0 0 20px #7eff96;opacity:1}
+.aim.hit::before,.aim.hit::after{background:#9cffa3}
+#notice{position:absolute;top:calc(env(safe-area-inset-top) + 57px);left:50%;transform:translateX(-50%);text-align:center;font-size:12px;white-space:nowrap;color:#ddf8ff;background:#0a172ab0;padding:5px 11px;border-radius:5px;opacity:0;transition:opacity .2s}
+#notice.show{opacity:1}
+#stick{width:80px;height:80px;border:1px solid #a7daea50;border-radius:50%;position:relative;display:none;pointer-events:auto;touch-action:none;background:#0d23304d}
+#stick.on{display:block}
+#stick i{position:absolute;width:32px;height:32px;left:23px;top:23px;border-radius:50%;background:#74c7de66;border:1px solid #afe8f6b0;pointer-events:none}
+.left{display:flex;gap:10px;align-items:flex-end}
+.tabs{display:flex;gap:6px;align-items:center}
+.overlay{position:absolute;inset:0;background:#06111cd9;display:grid;place-content:center;padding:15px calc(env(safe-area-inset-right) + 14px) 15px calc(env(safe-area-inset-left) + 14px);z-index:4;pointer-events:auto;overflow:auto;touch-action:pan-y}
+.overlay[hidden]{display:none}
+.panel{max-width:550px;min-width:min(490px,90vw);padding:18px 23px;border:1px solid #81c0db4a;border-radius:15px;background:linear-gradient(140deg,#142a3b,#09141f);box-shadow:0 14px 40px #0006}
+.panel h1{font-size:clamp(23px,5.7vw,35px);letter-spacing:.13em;margin:0 0 5px;color:#e8f6ff;font-weight:700;line-height:1}
+.panel .sub{font-size:11px;letter-spacing:.18em;color:#8ad9e9;margin-bottom:12px}
+.panel p{margin:8px 0;color:#b4c8d4;font-size:12px}
+.panel .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.primary{background:#8be9ff;color:#0c2637;border-color:transparent;font-weight:800}
+.panel label{display:flex;align-items:center;gap:9px;font-size:12px;margin:9px 0;color:#c8e7ed;pointer-events:auto}
+input[type=range]{width:130px;accent-color:#8be9ff}
+input[type=checkbox]{accent-color:#8be9ff}
+a{color:#a5e6fa;text-decoration:none}
+#rotate{display:none;background:#0b1929;z-index:10;text-align:center}
+#rotate h2{font-size:18px;margin:0 0 8px}
+#rotate p{color:#abc7d7;margin:0 0 12px}
+@media (orientation:portrait){#rotate{display:grid}}
+@media(max-height:400px) and (orientation:landscape){.panel{padding:12px 18px}.panel p{margin:5px 0}.panel .sub{margin-bottom:6px}.readings{gap:12px}.readings strong{font-size:16px}.act{height:49px;min-width:57px}#fire{width:64px;height:64px}#stick{width:65px;height:65px}#stick i{width:28px;height:28px;left:17px;top:17px}}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="view" aria-label="3D飛行空間"></canvas>
+<div class="hud">
+ <div class="top">
+  <div class="brand"><b>FLIGHT</b> LAB</div>
+  <div class="readings"><div>速度<strong id="speed">0</strong></div><div>命中<strong id="score">0</strong></div><div>接触<strong id="bumps">0</strong></div></div>
+  <div class="tabs"><span id="status">待機中</span><button class="small" id="recenter">中立</button><button class="small" id="pause">設定</button></div>
+ </div>
+ <div class="aim" id="aim"></div><div id="notice" role="status"></div>
+ <div class="bottom">
+  <div class="left"><div id="stick" aria-label="移動パッド"><i></i></div><div class="controls"><button class="act" id="slow"><b>−</b>減速</button><button class="act" id="fast"><b>＋</b>加速</button></div></div>
+  <button class="act" id="fire" aria-label="射撃"><b>⊕</b>射撃</button>
+ </div>
+</div>
+<section id="start" class="overlay">
+ <div class="panel"><h1>FLIGHT LAB</h1><div class="sub">飛行実験 / プロトタイプ</div>
+ <p>端末を横に持ち、自然な姿勢を中立として記録します。<br>左右・前後に軽く傾けて、空間を飛び回ってください。</p>
+ <p>加減速は長押し、射撃はタップまたは長押し。光る無人標的を狙おう。</p>
+ <div id="error" role="alert" style="color:#ffb4a6;font-size:12px"></div>
+ <div class="actions"><button id="gyroStart" class="primary">ジャイロで開始</button><button id="touchStart">タッチ・キーで開始</button><a class="small back" href="../">入口へ</a></div>
+ </div>
+</section>
+<section id="settings" class="overlay" hidden>
+ <div class="panel"><h1 style="font-size:22px">設定</h1>
+ <label>感度 <input type="range" id="sensitivity" min="0.5" max="2" step=".1" value="1.0"><span id="senseValue">1.0</span></label>
+ <div style="display:flex;gap:18px;flex-wrap:wrap"><label><input type="checkbox" id="flipX"> 左右反転</label><label><input type="checkbox" id="flipY"> 上下反転</label></div>
+ <p>ジャイロは中立ボタンでいつでも再調整できます。PCでは矢印／WASD、Q/Eで加減速、Spaceで射撃。</p>
+ <div class="actions"><button class="primary" id="resume">再開</button><button id="chooseGyro">ジャイロへ</button><button id="chooseTouch">タッチへ</button><button id="restart">リセット</button><a class="small back" href="../">入口へ</a></div>
+ </div>
+</section>
+<section id="rotate" class="overlay"><div><h2>スマホを横向きに</h2><p>両手で持って飛行します。</p><a class="small back" href="../">入口へ戻る</a></div></section>
+</div>
+<script>
+'use strict';
+(() => {
+const $=id=>document.getElementById(id), canvas=$('view');
+try{if(localStorage.getItem('apps.top')==='kaori')document.querySelectorAll('.back').forEach(a=>a.href='../kaori/')}catch{}
+const gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:true,powerPreference:'high-performance'});
+if(!gl){$('error').textContent='WebGLを使用できません。このブラウザでは飛行できません。';$('gyroStart').disabled=$('touchStart').disabled=true;return}
+const vs=`
+attribute vec3 aPos; attribute vec3 aNorm;
+uniform vec3 uOffset,uScale,uCamera; uniform vec2 uRot; uniform float uAspect,uFov;
+varying float vLight,vDist;
+void main(){
+  float cy=cos(uRot.x),sy=sin(uRot.x),cz=cos(uRot.y),sz=sin(uRot.y);
+  vec3 p=aPos*uScale;
+  p=vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy);
+  p=vec3(p.x*cz-p.y*sz,p.x*sz+p.y*cz,p.z);
+  vec3 n=normalize(aNorm);
+  n=vec3(n.x*cy+n.z*sy,n.y,-n.x*sy+n.z*cy);
+  n=vec3(n.x*cz-n.y*sz,n.x*sz+n.y*cz,n.z);
+  vec3 q=p+uOffset-uCamera;
+  float z=q.z,near=.1,far=220.;
+  gl_Position=vec4(q.x*uFov/uAspect,q.y*uFov,(z*(far+near)-2.*far*near)/(far-near),z);
+  vLight=.48+.52*max(0.,dot(n,normalize(vec3(-.45,.82,-.35))));
+  vDist=z;
+}`;
+const fs=`
+precision mediump float;
+varying float vLight,vDist; uniform vec3 uColor; uniform float uGlow;
+void main(){float fog=smoothstep(65.,205.,vDist);vec3 col=uColor*mix(vLight,1.,uGlow);gl_FragColor=vec4(mix(col,vec3(.20,.31,.41),fog*.8),1.);}
+`;
+function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+let program;
+try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program)}catch(e){$('error').textContent='3D描画の初期化に失敗しました。';console.error(e);return}
+const loc={};for(const n of ['aPos','aNorm'])loc[n]=gl.getAttribLocation(program,n);for(const n of ['uOffset','uScale','uCamera','uRot','uAspect','uFov','uColor','uGlow'])loc[n]=gl.getUniformLocation(program,n);
+gl.enable(gl.DEPTH_TEST);gl.enableVertexAttribArray(loc.aPos);gl.enableVertexAttribArray(loc.aNorm);gl.clearColor(0,0,0,0);gl.uniform1f(loc.uFov,1.58);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function mesh(faces){const a=[];for(const face of faces){for(let i=1;i<face.length-1;i++){const v=[face[0],face[i],face[i+1]],n=cross(v[1].map((w,j)=>w-v[0][j]),v[2].map((w,j)=>w-v[0][j]));for(const p of v)a.push(...p,...n)}}const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return {b,count:a.length/6}}
+const cube=mesh([
+ [[-1,-1,-1],[-1,1,-1],[1,1,-1],[1,-1,-1]], [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
+ [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]], [[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]],
+ [[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]], [[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]]
+]);
+const oct=mesh((()=>{const r=[[1,0,0],[0,0,1],[-1,0,0],[0,0,-1]],f=[];for(let i=0;i<4;i++){f.push([[0,1,0],r[(i+1)%4],r[i]],[[0,-1,0],r[i],r[(i+1)%4]])}return f})());
+const ring=mesh((()=>{const f=[],n=20;for(let i=0;i<n;i++){const a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n;const p=(r,t,z)=>[r*Math.cos(t),r*Math.sin(t),z];const A=p(1,a,-.11),B=p(1,b,-.11),C=p(.79,b,-.11),D=p(.79,a,-.11),E=p(1,a,.11),F=p(1,b,.11),G=p(.79,b,.11),H=p(.79,a,.11);f.push([A,D,C,B],[E,F,G,H],[A,B,F,E],[D,H,G,C])}return f})());
+const ship=mesh([
+ [[0,.1,2.4],[-.64,.22,-.75],[.64,.22,-.75]],[[0,.1,2.4],[.64,.22,-.75],[0,-.38,-.65]],[[0,.1,2.4],[0,-.38,-.65],[-.64,.22,-.75]],
+ [[-.64,.22,-.75],[0,-.38,-.65],[.64,.22,-.75]],
+ [[-.3,.03,1.05],[-2.3,.01,-1.05],[-.42,.04,-.65]],[[.3,.03,1.05],[.42,.04,-.65],[2.3,.01,-1.05]],
+ [[-.25,.04,-.35],[-1.1,.44,-1.3],[-.1,.2,-1.1]],[[.25,.04,-.35],[.1,.2,-1.1],[1.1,.44,-1.3]]
+]);
+let bound=null;
+function draw(m,x,y,z,sx,sy,sz,color,yaw=0,roll=0,glow=0){if(m!==bound){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(loc.aPos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(loc.aNorm,3,gl.FLOAT,false,24,12);bound=m}gl.uniform3f(loc.uOffset,x,y,z);gl.uniform3f(loc.uScale,sx,sy,sz);gl.uniform3fv(loc.uColor,color);gl.uniform2f(loc.uRot,yaw,roll);gl.uniform1f(loc.uGlow,glow);gl.drawArrays(gl.TRIANGLES,0,m.count)}
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), rand=(a,b)=>a+Math.random()*(b-a), mix=(a,b,t)=>a+(b-a)*t;
+let last=performance.now(), sim=0, mode='none', playing=false, paused=false, x=0,y=0,z=0,vx=0,vy=0,speed=22,throttle=22,score=0,bumps=0,cooldown=0,roll=0,flashTime=0;
+const targets=[],debris=[],shots=[],stars=[],particles=[];
+const ROCK=[.31,.40,.48], ROCK2=[.39,.48,.51], CYAN=[.23,.92,1], GOLD=[1,.67,.28], WHITE=[.77,.92,1], DARK=[.09,.19,.29];
+function placeTarget(o,depth){o.x=rand(-15,15);o.y=rand(-8,8);o.z=z+depth;o.spin=rand(-1,1);o.phase=rand(0,6.28);o.hit=false}
+function placeDebris(o,depth){o.x=rand(-33,33);o.y=rand(-15,18);o.z=z+depth;o.r=rand(.65,2.9);o.spin=rand(-1,1);o.angle=rand(0,6.28);o.bump=false}
+function reset(){x=y=z=vx=vy=roll=score=bumps=sim=cooldown=0;speed=throttle=22;targets.length=debris.length=shots.length=particles.length=0;for(let i=0;i<12;i++){let t={};placeTarget(t,35+i*13);targets.push(t)}targets[0].x=0;targets[0].y=0;targets[0].z=45;for(let i=0;i<42;i++){const t={};placeDebris(t,18+i*4.5);if(Math.abs(t.x)<5&&Math.abs(t.y)<4)t.x+=t.x<0?-8:8;debris.push(t)}hud()}
+for(let i=0;i<80;i++)stars.push({x:rand(-105,105),y:rand(-55,55),z:rand(5,180),r:rand(.025,.11)});
+function resize(){const dpr=Math.min(devicePixelRatio||1,1.7),w=Math.max(1,Math.floor(canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}gl.uniform1f(loc.uAspect,w/h)}
+addEventListener('resize',resize);
+const held={fast:false,slow:false,fire:false}, keys=new Set();
+for(const id of Object.keys(held)){const b=$(id);const down=e=>{if(!playing||paused)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}held[id]=true;b.classList.add('pressed');if(id==='fire')fire()};const up=()=>{held[id]=false;b.classList.remove('pressed')};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up)}
+let touchX=0,touchY=0,stickId=null;
+function setStick(e){const r=$('stick').getBoundingClientRect(),dx=(e.clientX-r.left-r.width/2)/(r.width*.39),dy=(e.clientY-r.top-r.height/2)/(r.height*.39);touchX=clamp(dx,-1,1);touchY=clamp(-dy,-1,1);$('stick').firstElementChild.style.transform='translate('+touchX*r.width*.28+'px,'+(-touchY*r.height*.28)+'px)'}
+$('stick').addEventListener('pointerdown',e=>{e.preventDefault();stickId=e.pointerId;$('stick').setPointerCapture(e.pointerId);setStick(e)});
+$('stick').addEventListener('pointermove',e=>{if(e.pointerId===stickId)setStick(e)});
+function releaseStick(){stickId=null;touchX=touchY=0;$('stick').firstElementChild.style.transform='none'}
+for(const evt of ['pointerup','pointercancel','lostpointercapture'])$('stick').addEventListener(evt,releaseStick);
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','w','a','s','d','q','e'].includes(e.key)){e.preventDefault();keys.add(e.key.toLowerCase());if(e.key===' '&&!e.repeat&&playing&&!paused)fire()}if(e.key==='Escape'&&playing)showSettings(!paused)});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+function clearInput(){for(const k in held){held[k]=false;$(k).classList.remove('pressed')}keys.clear();releaseStick()}
+addEventListener('blur',clearInput);document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){clearInput();showSettings(true)}});
+let sensor=null,base=null,dirAngle=null,lastSensor=0,waitSensor=0,listener=false;
+const RAD=Math.PI/180,DEG=180/Math.PI;
+function screenAngle(){const legacy=Number(window.orientation),a=Number(screen.orientation?.angle);return Number.isFinite(legacy)&&legacy!==0?legacy:Number.isFinite(a)?a:0}
+function wrap(v){return ((v+180)%360+360)%360-180}
+function sensorEvent(e){if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;const b=e.beta*RAD,g=e.gamma*RAD,a=screenAngle()*RAD;
+ // Normalize gravity direction into the actual screen axes without relying on alpha/compass.
+ const dx=-Math.sin(g)*Math.cos(b),dy=Math.sin(b),dz=Math.cos(g)*Math.cos(b);
+ const sx=dx*Math.cos(a)+dy*Math.sin(a),sy=-dx*Math.sin(a)+dy*Math.cos(a);
+ sensor={r:Math.atan2(sx,Math.hypot(sy,dz))*DEG,p:Math.atan2(sy,dz)*DEG};
+ lastSensor=performance.now();
+ if(mode==='gyro'&&(!base||dirAngle!==screenAngle())){base={...sensor};dirAngle=screenAngle();notice('中立位置を設定しました')}
+}
+function calibrate(){if(sensor&&performance.now()-lastSensor<2000){base={...sensor};dirAngle=screenAngle();notice('中立位置を設定しました')}else{base=null;notice('センサーの反応待ち')}}
+async function requestGyro(){
+ try{if(!window.DeviceOrientationEvent)throw Error('このブラウザは傾きセンサーに非対応です。');if(typeof DeviceOrientationEvent.requestPermission==='function'){let permission=await DeviceOrientationEvent.requestPermission();if(permission!=='granted')throw Error('傾きの利用が許可されませんでした。')};if(!listener){window.addEventListener('deviceorientation',sensorEvent,true);listener=true}setMode('gyro');waitSensor=performance.now();return true}catch(e){$('error').textContent=e.message||'センサーを利用できません。タッチでお試しください。';notice('センサーを利用できません');return false}
+}
+function setMode(m){mode=m;base=null;$('stick').classList.toggle('on',m==='touch');$('recenter').hidden=m!=='gyro';if(m==='gyro'){calibrate();waitSensor=performance.now()}else releaseStick()}
+function start(){playing=true;paused=false;$('start').hidden=true;$('settings').hidden=true;last=performance.now();notice('準備完了');hud()}
+$('gyroStart').onclick=async()=>{if(await requestGyro())start()};$('touchStart').onclick=()=>{setMode('touch');start()};
+$('chooseGyro').onclick=async()=>{if(await requestGyro())showSettings(false)};$('chooseTouch').onclick=()=>{setMode('touch');showSettings(false)};
+$('recenter').onclick=calibrate;$('pause').onclick=()=>{if(playing)showSettings(true)};$('resume').onclick=()=>showSettings(false);$('restart').onclick=()=>{reset();if(mode==='gyro')calibrate();showSettings(false)};
+$('sensitivity').oninput=()=>$('senseValue').textContent=Number($('sensitivity').value).toFixed(1);
+function showSettings(p){paused=p;$('settings').hidden=!p;clearInput();last=performance.now()}
+function shape(v){const dead=2.0,range=18,sign=Math.sign(v),a=Math.max(0,Math.abs(v)-dead);return sign*clamp(a/(range-dead),0,1)}
+function input(){
+ let ax=touchX,ay=touchY;
+ if(mode==='gyro'){ax=ay=0;if(sensor&&base&&performance.now()-lastSensor<1500){const s=+$('sensitivity').value;ax=shape(-wrap(sensor.r-base.r)*s)*($('flipX').checked?-1:1);ay=shape(wrap(sensor.p-base.p)*s)*($('flipY').checked?-1:1)}}
+ if(keys.has('arrowleft')||keys.has('a'))ax=-1;if(keys.has('arrowright')||keys.has('d'))ax=1;if(keys.has('arrowup')||keys.has('w'))ay=1;if(keys.has('arrowdown')||keys.has('s'))ay=-1;
+ return [ax,ay]
+}
+let nTimer=0;function notice(s){$('notice').textContent=s;$('notice').classList.add('show');clearTimeout(nTimer);nTimer=setTimeout(()=>$('notice').classList.remove('show'),1500)}
+function fire(){if(cooldown>0||!playing||paused)return;cooldown=.16;shots.push({x,y,z:z+2.7,last:z+2.7});if(shots.length>80)shots.shift()}
+function burst(t){for(let i=0;i<13;i++)particles.push({x:t.x,y:t.y,z:t.z,vx:rand(-6,6),vy:rand(-6,6),vz:rand(-6,6),life:rand(.25,.75),r:rand(.035,.13)});if(particles.length>100)particles.splice(0,particles.length-100)}
+function update(dt){sim+=dt;cooldown=Math.max(0,cooldown-dt);
+ const [ax,ay]=input(),smoothing=1-Math.exp(-dt*7);
+ vx=mix(vx,ax*15,smoothing);vy=mix(vy,ay*12,smoothing);
+ x=clamp(x+vx*dt,-22,22);y=clamp(y+vy*dt,-12,12);
+ roll=mix(roll,-ax*.45,smoothing);
+ if(held.fast||keys.has('e'))throttle=clamp(throttle+dt*15,5,48);
+ if(held.slow||keys.has('q'))throttle=clamp(throttle-dt*15,5,48);
+ speed=mix(speed,throttle,1-Math.exp(-dt*3));z+=speed*dt;
+ if(held.fire||keys.has(' '))fire();
+ for(const t of targets){if(t.z<z-8||t.hit)placeTarget(t,rand(105,190));}
+ for(const o of debris){if(o.z<z-12)placeDebris(o,rand(85,195));else{const dx=o.x-x,dy=o.y-y,dz=o.z-z;if(!o.bump&&dx*dx+dy*dy+dz*dz<(o.r+.65)**2){o.bump=true;bumps++;speed*=.45;throttle=Math.max(5,throttle*.7);notice('接触！');flashTime=.36}}}
+ for(let i=shots.length-1;i>=0;i--){const p=shots[i];p.last=p.z;p.z+=(speed+110)*dt;let hit=false;for(const t of targets){if(!t.hit&&p.last-1<t.z&&p.z+1>t.z&&Math.hypot(t.x-p.x,t.y-p.y)<1.7){t.hit=true;score++;burst(t);$('aim').classList.add('hit');setTimeout(()=>$('aim').classList.remove('hit'),150);hit=true;break}}if(hit||p.z>z+195)shots.splice(i,1)}
+ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}
+ if(flashTime>0)flashTime-=dt;
+ if(mode==='gyro'&&performance.now()-waitSensor>2800&&(!sensor||performance.now()-lastSensor>2000)){$('status').textContent='センサー待ち';}
+}
+function hud(){ $('speed').textContent=Math.round(speed*3.6);$('score').textContent=score;$('bumps').textContent=bumps;
+ $('status').textContent=mode==='gyro'?(lastSensor&&performance.now()-lastSensor<2000?'傾き操作':'センサー待ち'):mode==='touch'?'タッチ操作':'待機中'}
+function render(){resize();bound=null;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform3f(loc.uCamera,x,y+1.0,z-7.5);
+ // Sparse luminous landmarks, with depth movement and no texture assets.
+ for(const s of stars){const dz=((s.z-z*.18)%180+180)%180+5;draw(cube,s.x,s.y,z+dz,s.r,s.r,s.r,[.50,.68,.81],0,0,1)}
+ for(const o of debris){if(o.z<z-6||o.z>z+210)continue;draw(oct,o.x,o.y,o.z,o.r,o.r*.79,o.r*1.2,o.r>1.6?ROCK:ROCK2,sim*.35*o.spin+o.angle,sim*.17*o.spin)}
+ for(const t of targets){if(t.hit||t.z<z-4||t.z>z+212)continue;draw(ring,t.x,t.y,t.z,1.65,1.65,1.5,CYAN,0,sim*.4+t.phase,1);draw(oct,t.x,t.y,t.z,.55,.55,.65,GOLD,sim*2,sim*.5,1);draw(cube,t.x,t.y,t.z+.6,.17,.17,.25,WHITE,0,0,1)}
+ for(const p of shots)draw(cube,p.x,p.y,p.z,.055,.055,1.3,CYAN,0,0,1);
+ for(const p of particles)draw(oct,p.x,p.y,p.z,p.r,p.r,p.r,GOLD,0,0,1);
+ draw(ship,x,y,z,.65,.65,.65,flashTime>0?[1,.35,.23]:WHITE,0,roll);
+ draw(oct,x,y+.16,z+.05,.19,.16,.48,DARK,0,roll);
+ draw(cube,x-.27,y-.05,z-.77,.13,.09,.12,CYAN,0,roll,1);draw(cube,x+.27,y-.05,z-.77,.13,.09,.12,CYAN,0,roll,1);
+}
+let hudClock=0;
+function frame(now){const dt=clamp((now-last)/1000,0,.05);last=now;if(playing&&!paused){update(dt);hudClock+=dt;if(hudClock>.09){hudClock=0;hud()}}render();requestAnimationFrame(frame)}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();playing=false;$('start').hidden=false;$('error').textContent='3D表示が停止しました。ページを再読み込みしてください。'});
+reset();resize();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
