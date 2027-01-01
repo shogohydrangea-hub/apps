@@ -1,9 +1,18 @@
-LOOP GARDEN v3.20
+LOOP GARDEN v3.21
 ==================
 
 Files
 - index.html (loop_garden_v3_16.html in the source zip) : self-contained HTML music loop instrument
 - COPYING.GPL-2.0 : existing licensed sample/soundfont license copy retained from v3.10 package
+
+Changes in v3.21 (2027-01-01)
+- New pad fold 「シンセ」: two 808-style basses, a pulsing synth bass, a hazy pad, the same pad pulsing with the beat, wobbling keys,
+  and six synthesized percussion pads. All synthesized for this app and stored as snd/sy*.json.
+- REAL entries take low (notes below it move up an octave), pulse (volume dips on each beat) and file (share another bank).
+  REAL_DRUMS hit positions may be fractional, for rolls faster than a sixteenth.
+- New melody fold 「シンセ」: eight phrases (191-198) written for this app. Progressions 月蝕 and 水底.
+- Four short samples: 影の冠, 水底の灯, すき間の部屋, 霧の港.
+- Checked by offline rendering and by comparing every earlier pattern before and after; NOT checked by listening.
 
 Changes in v3.20 (2027-01-01)
 - New pad fold 「エレキ」: electric bass, electric guitar (clean, short cut notes, distorted) and a muted-string scratch.
