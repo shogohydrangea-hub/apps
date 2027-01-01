@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4f1ea">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' blob:; font-src 'self' blob: data:; object-src 'none'; frame-src blob:;">
-<title>余白 — 資料ビューア</title>
+<title>Quiet Viewer — 資料ビューア</title>
 <style>
 :root{color-scheme:light;--bg:#f4f1ea;--paper:#fcfaf5;--ink:#39372f;--muted:#79766b;--line:#d9d5cb;--accent:#78584d;--overlay:#35332e66;--font:17px;--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",Georgia,serif}
 :root[data-theme=dark]{color-scheme:dark;--bg:#000;--paper:#111;--ink:#e9e7e0;--muted:#aaa7a1;--line:#2b2b2b;--accent:#d7a89b;--overlay:#000a}
@@ -25,7 +25,7 @@ a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 #content{min-height:100%;width:100%;padding:0;margin:0}
 .empty{min-height:100%;display:grid;place-items:center;text-align:center;color:var(--muted)}
 .empty-inner{max-width:min(380px,90%);padding:32px 4px}
-.empty h1{color:var(--ink);font:400 42px/1.25 var(--serif);letter-spacing:.18em;margin:0 0 26px}
+.empty h1{color:var(--ink);font:400 clamp(24px,8vw,40px)/1.25 var(--serif);letter-spacing:.04em;margin:0 0 26px}
 .empty p{font-size:12px;line-height:1.9;margin:12px auto;color:var(--muted)}
 .openLine{font-family:var(--serif);font-size:17px;padding:0 20px;border-bottom:1px solid var(--line)}
 .openLine:hover{color:var(--accent)}
@@ -39,7 +39,6 @@ a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .tool{width:46px;height:48px;padding:0;display:grid;place-items:center;flex-shrink:0;font-size:23px;font-weight:400;line-height:1;color:var(--muted)}
 #recButton{font-size:19px;color:var(--ink)}
 #recButton:disabled{visibility:hidden}#clipPlayer{display:block;width:50%;max-height:21dvh;background:black}#clipWatch{display:flex;align-items:center;gap:10px;margin:6px 0}#clipWatch button{font-size:12px;color:var(--muted)}.clip.playing{box-shadow:inset 2px 0 var(--accent);padding-left:10px}
-#undoBar{position:fixed;bottom:calc(60px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:12;background:var(--paper);border:1px solid var(--line);padding:0 12px;border-radius:8px;font-size:12px;white-space:nowrap}#undoBar button{margin-left:8px;text-decoration:underline}
 #toolbar::before{content:attr(data-state);font-size:12px;color:var(--accent)}
 #menuButton{font-size:25px}
 #statusText{flex:1;min-width:0;overflow-wrap:anywhere;max-height:5.8em;overflow:auto}#statusbar{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:12px;color:var(--muted);text-align:left;padding:0 8px 0 12px;border-top:1px solid var(--line);background:var(--bg);white-space:normal;line-height:1.45}
@@ -48,14 +47,10 @@ a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 #menuSheet .sheet{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
 #menuSheet .sheethead{flex:none}
 .menu-body{min-height:0;overflow:auto;overscroll-behavior:contain}
-.menu-tabs{flex:none;display:flex;justify-content:flex-end;gap:20px;border-top:1px solid var(--line);padding:0 2px;margin-top:4px}
+.menu-tabs{flex:none;display:flex;justify-content:flex-end;gap:48px;border-top:1px solid var(--line);padding:0 2px;margin-top:4px}
 .menu-tabs button{color:var(--muted);opacity:.65;font-size:17px;min-width:48px;padding:0 6px}
-.menu-tabs [role=tablist]{display:flex;flex:1;justify-content:space-between;gap:8px}#clearAll{margin-right:0;font-size:19px}#clearAll:disabled{opacity:.23}.menu-tabs button[aria-selected=true]{color:var(--ink);opacity:1;text-decoration:underline;text-underline-offset:5px}
+.menu-tabs [role=tablist]{display:flex;gap:0}#clearAll{margin-right:0;font-size:19px}#clearAll:disabled{opacity:.23}.menu-tabs button[aria-selected=true]{color:var(--ink);opacity:1;text-decoration:underline;text-underline-offset:5px}
 #cameraCheck{font-size:12px;color:var(--muted);padding:0 2px;white-space:nowrap}
-#cameraDetails{font-size:12px;color:var(--muted);padding:5px 0 10px}
-#cameraDetails summary{cursor:pointer;min-height:38px;display:flex;align-items:center;gap:7px}
-#cameraDetails summary::before{content:"›"}#cameraDetails[open] summary::before{content:"⌄"}
-#cameraDetails select{max-width:73%;font-size:12px}
 #cameraSummary{font-size:11px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere;min-height:18px}
 .pickRow{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 3px;border-bottom:1px solid var(--line);cursor:pointer}
 .pickRow:last-child{border-bottom:0}
@@ -82,7 +77,6 @@ a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .pdf-page{width:100%;margin:0 auto;display:flex;justify-content:center;align-items:flex-start;overflow:visible}
 .pdf-page canvas{display:block;background:#fff}
 .pdf-loading{font-size:12px;color:var(--muted);text-align:center;padding:40px 12px}
-#preview{position:absolute;right:12px;bottom:12px;z-index:2;width:min(150px,34vw);aspect-ratio:4/3;object-fit:cover;border-radius:3px;background:#242421;box-shadow:0 1px 5px #0003;pointer-events:none}
 #paneWrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .shade{position:fixed;inset:0;background:var(--overlay);z-index:6;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .sheet{width:min(480px,100%);max-height:min(82dvh,720px);overflow:auto;overscroll-behavior:contain;background:var(--paper);border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;padding:14px 18px 20px}
@@ -109,7 +103,7 @@ a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .clip .delete{color:var(--muted)}
 .errorbox{max-width:530px;margin:40px auto;color:var(--muted);font-size:14px;line-height:1.8}
 @media (orientation:landscape) and (max-height:500px){
- #toolbar{min-height:47px}.tool{height:46px}.sheet{max-height:89dvh}.empty-inner{padding:8px}.empty h1{font-size:35px;margin:0 0 8px}.empty p{margin:5px auto}
+ #toolbar{min-height:47px}.tool{height:46px}.sheet{max-height:89dvh}.empty-inner{padding:8px}.empty h1{font-size:29px;margin:0 0 8px}.empty p{margin:5px auto}
 }
 @media(max-width:355px){#toolbar{padding-left:3px;padding-right:3px;gap:1px}.tool{width:43px}#actions{gap:0}.cam{width:44px}}
 </style>
@@ -117,12 +111,12 @@ a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 <body>
 <div id="app">
 <div id="paneWrap">
- <main id="reader" tabindex="-1"><div id="content" class="empty"><div class="empty-inner"><h1>余白</h1><button class="openLine" id="emptyOpen">ファイルを開く</button><p>テキスト・PDF・画像・動画・音声・ZIP</p></div></div></main>
- <video id="preview" playsinline muted autoplay hidden aria-label="録画用カメラのプレビュー"></video>
+ <main id="reader" tabindex="-1"><div id="content" class="empty"><div class="empty-inner"><h1>Quiet Viewer</h1><button class="openLine" id="emptyOpen">ファイルを開く</button><p>テキスト・PDF・画像・動画・音声・ZIP</p></div></div></main>
+ <video id="preview" playsinline muted autoplay hidden aria-hidden="true"></video>
 </div>
 <div id="statusbar"><span id="statusText" role="status"></span>
  <div id="cameras" role="group" aria-label="撮影カメラ">
-  <button class="cam" data-camera="F" aria-label="前面カメラ" aria-pressed="false">F</button><button class="cam" data-camera="0.5" aria-label="超広角カメラ" aria-pressed="false">0.5</button><button class="cam" data-camera="1" aria-label="標準カメラ" aria-pressed="true">1</button><button class="cam" data-camera="2.5" aria-label="望遠カメラ" aria-pressed="false">望遠</button><button class="tool" id="recButton" disabled aria-label="録画停止" title="録画停止">■</button>
+  <button class="cam" data-camera="F" aria-label="前面カメラ" aria-pressed="false">F</button><button class="cam" data-camera="0.5" aria-label="超広角カメラ" aria-pressed="false">0.5</button><button class="cam" data-camera="1" aria-label="標準カメラ" aria-pressed="true">1</button><button class="cam" data-camera="2.5" aria-label="望遠カメラ" aria-pressed="false">T</button><button class="tool" id="recButton" disabled aria-label="録画停止" title="録画停止">■</button>
  </div>
 </div>
 <footer id="toolbar">
@@ -148,21 +142,16 @@ a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
   <div class="action-row"><a id="home" href="../">アトリエへ</a></div>
  </div>
  <div class="menu-body" id="captureSettings" role="tabpanel" aria-labelledby="captureTab" hidden>
-  <div class="action-row menuPrimary"><button id="menuClips">録画一覧・保存</button></div>
-  <div class="row"><label for="mic">マイク録音<span class="hint">次回の録画開始時に適用</span></label><input type="checkbox" id="mic"></div>
-  <div class="row"><label for="previewToggle">カメラプレビュー<span class="hint">録画中のみ表示</span></label><input type="checkbox" id="previewToggle"></div>
+  <div class="action-row menuPrimary"><button id="menuClips">List</button></div>
   <div class="row"><span>カメラ</span><button id="cameraCheck" type="button">カメラを確認</button></div><div id="cameraSummary" role="status"></div>
-  <div class="row"><label for="teleName">望遠の表示名</label><select id="teleName"><option value="">自動</option><option>2</option><option>2.5</option><option>3</option><option>4</option><option>5</option><option>8</option></select></div><details id="cameraDetails"><summary>カメラの割り当て</summary><div id="cameraAssignments"></div><p class="footnote">ブラウザが提供するカメラのみ利用できます。カメラ名で録画開始、■で停止。望遠の倍率は機種に合わせて設定できます。録画中に切り替えると別の動画になります。</p></details>
-  <p class="footnote">資料と撮影映像は端末内で処理します。録画中の強制終了は未保存の映像を失う可能性があります。</p>
  </div>
- <div class="menu-tabs"><button id="clearAll" title="録画履歴を一括削除" aria-label="録画履歴を一括削除" disabled>×</button><div role="tablist" aria-label="設定の切り替え"><button id="viewTab" role="tab" aria-label="ビュー" title="ビュー" aria-selected="true" aria-controls="viewSettings">□</button><button id="captureTab" role="tab" aria-label="撮影" title="撮影" aria-selected="false" aria-controls="captureSettings">●</button></div></div>
+ <div class="menu-tabs"><button id="clearAll" title="録画履歴を一括削除" aria-label="録画履歴を一括削除" disabled>□</button><div role="tablist" aria-label="設定の切り替え"><button id="viewTab" role="tab" aria-label="ビュー" title="ビュー" aria-selected="true" aria-controls="viewSettings">■</button><button id="captureTab" role="tab" aria-label="撮影" title="撮影" aria-selected="false" aria-controls="captureSettings">●</button></div></div>
 </section></div>
 <div class="shade" id="clipSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="録画一覧">
- <div class="sheethead"><h2>録画一覧</h2><button class="close" data-close="clipSheet" aria-label="閉じる">×</button></div>
+ <div class="sheethead"><h2>List</h2><button class="close" data-close="clipSheet" aria-label="閉じる">×</button></div>
  <div id="clipWatch" hidden><button id="endWatch">再生を閉じる</button><video id="clipPlayer" playsinline controls></video></div>
- <div id="clips"></div><p class="footnote">停止した録画はこのブラウザに保管します。容量不足やサイトデータ削除で消えることがあるので、大切な動画は端末にも保存してください。</p>
+ <div id="clips"></div>
 </section></div>
-<div id="undoBar" hidden role="status"><span id="undoText"></span><button id="undoClear">取り消す</button></div>
 <script>
 'use strict';
 (()=>{
@@ -184,11 +173,10 @@ $('menuButton').onclick=()=>showSheet('menuSheet');
 $('menuFiles').onclick=()=>showSheet('fileSheet');$('menuClips').onclick=()=>showSheet('clipSheet');
 function openPicker(){showSheet('openSheet')}
 $('menuOpen').onclick=$('openList').onclick=$('emptyOpen').onclick=openPicker;
-const prefs={theme:'light',fontSize:17,pdfZoom:1,mic:true,previewToggle:false,keepAwake:true,camera:'1',cameraOverrides:{},teleName:"",version:2};
-try{const old=JSON.parse(localStorage.getItem('quietViewer.prefs')||'{}');for(const k of ['theme','fontSize','pdfZoom','previewToggle','camera','cameraOverrides','teleName','lensHelp'])if(old[k]!==undefined)prefs[k]=old[k];if(old.version===2){for(const k of ['mic','keepAwake'])if(typeof old[k]==='boolean')prefs[k]=old[k]}else if(old.facing==='user')prefs.camera='F';if(localStorage.getItem('apps.top')==='kaori')$('home').href='../kaori/'}catch{}
+const prefs={theme:'light',fontSize:17,pdfZoom:1,keepAwake:true,camera:'1',version:2};
+try{const old=JSON.parse(localStorage.getItem('quietViewer.prefs')||'{}');for(const k of ['theme','fontSize','pdfZoom','camera','micHelp'])if(old[k]!==undefined)prefs[k]=old[k];if(old.version===2){for(const k of ['keepAwake'])if(typeof old[k]==='boolean')prefs[k]=old[k]}else if(old.facing==='user')prefs.camera='F';if(localStorage.getItem('apps.top')==='kaori')$('home').href='../kaori/'}catch{}
 if(!['F','0.5','1','2.5'].includes(prefs.camera))prefs.camera='1';
-if(!prefs.cameraOverrides||typeof prefs.cameraOverrides!=='object')prefs.cameraOverrides={};
-for(const k of ['theme','fontSize','pdfZoom','mic','previewToggle','keepAwake']){const el=$(k);if(el.type==='checkbox')el.checked=!!prefs[k];else el.value=prefs[k];el.addEventListener('input',()=>{prefs[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;persistPrefs();applyPrefs();if(k==='pdfZoom'&&pdfDoc)schedulePdfRender();if(k==='previewToggle')updatePreview();if(k==='keepAwake')refreshWake()})}
+for(const k of ['theme','fontSize','pdfZoom','keepAwake']){const el=$(k);if(el.type==='checkbox')el.checked=!!prefs[k];else el.value=prefs[k];el.addEventListener('input',()=>{prefs[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;persistPrefs();applyPrefs();if(k==='pdfZoom'&&pdfDoc)schedulePdfRender();if(k==='keepAwake')refreshWake()})}
 function persistPrefs(){try{localStorage.setItem('quietViewer.prefs',JSON.stringify(prefs))}catch{}}
 persistPrefs();
 function applyPrefs(){document.documentElement.dataset.theme=prefs.theme==='dark'?'dark':'light';document.querySelector('meta[name=theme-color]').content=prefs.theme==='dark'?'#000000':'#f4f1ea';document.documentElement.style.setProperty('--font',Math.max(13,Math.min(25,+prefs.fontSize||17))+'px');$('fontValue').textContent=prefs.fontSize+'px';$('zoomValue').textContent=Math.round(prefs.pdfZoom*100)+'%'}
@@ -255,7 +243,7 @@ function renderFileList(){
  for(let i=0;i<entries.length;i++){const e=entries[i],b=node('button','listItem');b.setAttribute('aria-current',i===current?'true':'false');b.append(node('span','type',e.ext),node('span','name',e.name),node('span','size',formatBytes(e.size)));b.onclick=()=>{hideSheets();openEntry(i)};root.append(b)}
 }
 function updateNavigation(){
- const e=entries[current];reader.setAttribute('aria-label',e?.name||'余白');
+ const e=entries[current];reader.setAttribute('aria-label',e?.name||'Quiet Viewer');
  if(!e){$('prev').disabled=$('next').disabled=true;return}
  const pdf=e.kind==='pdf'&&pdfPages>0;
  $('prev').disabled=loading||(!current&&(!pdf||pdfPage<=1));$('next').disabled=loading||(current===entries.length-1&&(!pdf||pdfPage>=pdfPages))
@@ -363,25 +351,26 @@ function classifyCamera(label){
  const l=String(label||'').toLowerCase();
  if(/front|facetime|selfie|user.fac|前面|フロント|インカメラ/.test(l))return 'F';
  if(/ultra.?wide|超広角|0[.,]5\s*(?:x|×|倍)/.test(l))return '0.5';
- if(/telephoto|tele.photo|望遠|2[.,]5\s*(?:x|×|倍)/.test(l))return '2.5';
+ if(factor(l)>1||/telephoto|tele.photo|望遠|2[.,]5\s*(?:x|×|倍)/.test(l))return '2.5';
  if(/wide.?angle|wide.camera|広角|back|rear|environment|背面|バックカメラ|外側/.test(l))return '1';
  return null
 }
 function mapCameras(){
- const result={};const available=new Map(cameraCatalog.map(d=>[d.deviceId,d]));
+ const result={};
  const used=new Set();
- // Explicit assignments win, but an identifier is never assigned to two physical-camera buttons.
- for(const key of CAMERA_KEYS){const d=available.get(prefs.cameraOverrides[key]);if(d&&!used.has(d.deviceId)){result[key]=d;used.add(d.deviceId)}}
  const ordered=[...cameraCatalog].sort((a,b)=>{const priority=d=>/triple|dual|fusion|トリプル|デュアル/.test(d.label.toLowerCase())?2:/wide|広角/.test(d.label.toLowerCase())?0:1;return priority(a)-priority(b)});
  for(const d of ordered){const key=classifyCamera(d.label);if(key&&!result[key]&&!used.has(d.deviceId)){result[key]=d;used.add(d.deviceId)}}
  cameraMap=result
 }
-$('teleName').value=prefs.teleName;
-$('teleName').onchange=()=>{prefs.teleName=$('teleName').value;persistPrefs();renderCameraUI()};
+function factor(label){
+ const name=String(label||'');const m=name.match(/(?:^|[^0-9.,])(\d+(?:[.,]\d+)?)\s*(?:[x×]|倍)/i)||name.match(/(?:^|\s)[x×]\s*(\d+(?:[.,]\d+)?)/i);
+ return m?Number(m[1].replace(',','.')):null
+}
 function lensLabel(k){
- if(k!=='2.5')return k;
- const m=cameraMap[k]?.label.match(/(\d+(?:[.,]\d+)?)\s*(?:x|×|倍)/i);
- return prefs.teleName||m?.[1]||'望遠'
+ if(k==='F')return k;
+ const n=factor(cameraMap[k]?.label);
+ if(n&&n<100)return String(n);
+ return k==='2.5'?'T':k
 }
 function renderCameraUI(){
  const busy=checkingCamera||recordState==='starting'||recordState==='stopping';
@@ -392,17 +381,7 @@ function renderCameraUI(){
 
  $('cameraCheck').disabled=busy;$('cameraCheck').textContent=checkingCamera?'確認中…':'カメラを確認';
  $('cameraSummary').textContent=cameraCatalogKnown?CAMERA_KEYS.map(k=>lensLabel(k)+' '+(cameraMap[k]?'○':k==='F'?'前面指定':k==='1'?'背面指定':'—')).join('　'):'「カメラを確認」で追加のレンズを探せます。';
- const dest=$('cameraAssignments');dest.replaceChildren();
- if(!cameraCatalog.length){dest.append(node('p','footnote','「カメラを確認」で利用できるカメラを確認してください。'));return}
- for(const key of CAMERA_KEYS){
-  const row=node('div','row'),label=node('label','',lensLabel(key)+' '+cameraNames[key]),sel=node('select');
-  label.htmlFor='assign'+key;sel.id='assign'+key;sel.add(new Option('自動',''));
-  cameraCatalog.forEach((d,i)=>sel.add(new Option(d.label||'カメラ '+(i+1),d.deviceId)));
-  sel.value=prefs.cameraOverrides[key]||'';sel.disabled=busy||recordState!=='idle';
-  sel.onchange=()=>{const id=sel.value;if(id&&Object.entries(cameraMap).some(([k,d])=>k!==key&&d.deviceId===id)){status('同じカメラを複数のボタンには割り当てられません。',true);renderCameraUI();return}
-   if(id)prefs.cameraOverrides[key]=id;else delete prefs.cameraOverrides[key];persistPrefs();mapCameras();renderCameraUI()};
-  row.append(label,sel);dest.append(row)
- }
+
 }
 async function refreshCameras(){
  if(!navigator.mediaDevices?.enumerateDevices)return;
@@ -430,7 +409,7 @@ async function selectCamera(key){
  if(extra&&!cameraMap[key]){await checkCameras();if(!cameraMap[key]){status(cameraNames[key]+'カメラをブラウザから指定できません。撮影設定で利用可能なカメラをご確認ください。',true);return}}
  if(recordState==='recording'){switchTo=key;switchingCamera=true;stopRecording();return}
  if(recordState==='idle'){
- if(!prefs.lensHelp){if(!confirm(cameraNames[key]+'カメラで録画を開始しますか？ マイクは'+(prefs.mic?'オン':'オフ')+'です。次回からカメラ名で即開始、■で停止します。'))return;prefs.lensHelp=true}
+ if(!prefs.micHelp){if(!confirm(cameraNames[key]+'カメラで録画を開始しますか？ マイクは常にオンです。次回からカメラ名で即開始、■で停止します。'))return;prefs.micHelp=true}
  prefs.camera=key;persistPrefs();startRecording()}
 }
 document.querySelectorAll('.cam').forEach(b=>b.onclick=()=>selectCamera(b.dataset.camera));$('cameraCheck').onclick=checkCameras;
@@ -441,8 +420,7 @@ function updateRecorderUI(){
  $('toolbar').dataset.state=recordState==='starting'?'準備中':recordState==='stopping'?'保存準備中':'';
  $('recButton').disabled=recordState!=='recording';renderCameraUI();
 }
-function updatePreview(){const p=$('preview');if(stream&&recordState==='recording'){p.hidden=!prefs.previewToggle;if(p.srcObject!==stream)p.srcObject=stream;p.play().catch(()=>{})}else{p.pause();p.srcObject=null;p.hidden=true}}
-function closeStream(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}updatePreview()}
+function closeStream(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}const v=$('preview');v.pause();v.srcObject=null}
 function waitForVideo(s){
  const v=$('preview');v.muted=true;v.srcObject=s;
  return new Promise((ok,fail)=>{
@@ -461,7 +439,7 @@ function awaitFinalData(r){
 async function startRecording(){
  if(recordState!=='idle'||checkingCamera)return;
  if(!window.MediaRecorder||!navigator.mediaDevices?.getUserMedia){switchingCamera=false;updateRecorderUI();status('このブラウザでは動画録画を利用できません。Safariで開いてください。',true);return}
- const isSwitch=switchingCamera;recordState='starting';const token=++recordToken,key=prefs.camera,mic=!!prefs.mic;updateRecorderUI();if(!isSwitch)status('カメラの許可を確認しています。');
+ const isSwitch=switchingCamera;recordState='starting';const token=++recordToken,key=prefs.camera,mic=true;updateRecorderUI();if(!isSwitch)status('カメラの許可を確認しています。');
  const verify=()=>{if(token!==recordToken||document.hidden)throw Error('画面を表示した状態で開始してください。')};
  let candidate=null;
  try{
@@ -492,7 +470,7 @@ async function startRecording(){
    else{clearTimeout(finishTimeout);finishTimeout=setTimeout(()=>finishRecording(r),900)}
   };
   for(const t of stream.getVideoTracks())t.addEventListener('ended',()=>{if(r===recorder&&recordState==='recording')stopRecording('カメラとの接続が終了しました。')},{once:true});
-  r.start(1000);started=performance.now();recordState='recording';switchingCamera=false;updateRecorderUI();updatePreview();status();refreshWake();
+  r.start(1000);started=performance.now();recordState='recording';switchingCamera=false;updateRecorderUI();status();refreshWake();
  }catch(e){if(candidate)for(const t of candidate.getTracks())t.stop();closeStream();recorder=null;recordState='idle';switchTo=null;switchingCamera=false;updateRecorderUI();status(e.name==='NotAllowedError'?'カメラ・マイクの利用が許可されませんでした。Safariのサイト設定も確認してください。':(isSwitch?'切り替え後の録画を開始できませんでした。前の録画は一覧から保存できます。':'録画を開始できませんでした。')+(e.message||''),true)}
 }
 function stopRecording(reason=''){
@@ -548,26 +526,18 @@ async function restore(){
  clips.sort((a,b)=>b.created-a.created);if(!$('clipSheet').hidden)renderClips()
  }catch{status('このブラウザでは録画履歴を保持できません。端末に保存してください。',true)}
 }
-let restored=false,clearing=false,removed=[],undoTimer;
+let restored=false,clearing=false;
 function syncClear(){$('clearAll').disabled=!restored||clearing||pending.size>0||!clips.length}
 restore().finally(()=>{restored=true;syncClear()});
-function forgetUndo(){clearTimeout(undoTimer);removed=[];$('undoBar').hidden=true}
 $('clearAll').onclick=async()=>{
  if($('clearAll').disabled)return;
  const batch=clips.slice();clearing=true;syncClear();
  try{
   if(batch.some(c=>c.saved))await storeOp('readwrite',store=>{for(const c of batch)store.delete(c.id)});
-  forgetUndo();removed=batch;
   for(const c of batch){const i=clips.indexOf(c);if(i>=0)clips.splice(i,1)}
-  $('undoText').textContent=batch.length+'件の録画を削除';$('undoBar').hidden=false;
-  undoTimer=setTimeout(forgetUndo,8000);if(!$('clipSheet').hidden)renderClips()
+  if(!$('clipSheet').hidden)renderClips()
  }catch{alert('履歴を削除できませんでした。')}
  finally{clearing=false;syncClear()}
-};
-$('undoClear').onclick=()=>{
- const batch=removed;forgetUndo();
- for(const c of batch){c.saved=false;c.failed=false;clips.push(c);archive(c)}
- clips.sort((a,b)=>b.created-a.created);if(!$('clipSheet').hidden)renderClips()
 };
 function renderClips(){
  closeWatch();syncClear();
