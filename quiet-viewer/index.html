@@ -419,7 +419,21 @@ function updateRecorderUI(){
  $('toolbar').dataset.state=recordState==='starting'?'準備中':recordState==='stopping'?'保存準備中':'';
  $('recButton').disabled=recordState!=='recording';renderCameraUI();
 }
-function closeStream(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}const v=$('preview');v.pause();v.srcObject=null}
+let previousAudioType;
+function prepareAudio(type){
+ try{
+  const session=navigator.audioSession;
+  if(!session)return;
+  previousAudioType??=session.type||'auto';
+  session.type=type
+ }catch{}
+}
+function restoreAudio(){
+ if(previousAudioType===undefined)return;
+ try{navigator.audioSession.type=previousAudioType}catch{}
+ previousAudioType=undefined
+}
+function closeStream(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}const v=$('preview');v.pause();v.srcObject=null;restoreAudio()}
 function waitForVideo(s){
  const v=$('preview');v.muted=true;v.srcObject=s;
  return new Promise((ok,fail)=>{
@@ -440,8 +454,11 @@ async function startRecording(){
  if(!window.MediaRecorder||!navigator.mediaDevices?.getUserMedia){switchingCamera=false;updateRecorderUI();status('このブラウザでは動画録画を利用できません。Safariで開いてください。',true);return}
  const isSwitch=switchingCamera;recordState='starting';const token=++recordToken,key=prefs.camera,mic=true;updateRecorderUI();if(!isSwitch)status('カメラの許可を確認しています。');
  const verify=()=>{if(token!==recordToken||document.hidden)throw Error('画面を表示した状態で開始してください。')};
+ for(let attempt=0;attempt<2;attempt++){
  let candidate=null;
  try{
+  prepareAudio(attempt?'auto':'play-and-record');
+  if(attempt){await new Promise(resolve=>setTimeout(resolve,350));verify()}
   const exact=cameraMap[key]?.deviceId;
   candidate=await navigator.mediaDevices.getUserMedia({video:cameraConstraints(key),audio:mic});verify();
   await refreshCameras();verify();
@@ -470,7 +487,13 @@ async function startRecording(){
   };
   for(const t of stream.getVideoTracks())t.addEventListener('ended',()=>{if(r===recorder&&recordState==='recording')stopRecording('カメラとの接続が終了しました。')},{once:true});
   r.start(1000);started=performance.now();recordState='recording';switchingCamera=false;updateRecorderUI();status();refreshWake();
- }catch(e){if(candidate)for(const t of candidate.getTracks())t.stop();closeStream();recorder=null;recordState='idle';switchTo=null;switchingCamera=false;updateRecorderUI();status(e.name==='NotAllowedError'?'カメラ・マイクの利用が許可されませんでした。Safariのサイト設定も確認してください。':(isSwitch?'切り替え後の録画を開始できませんでした。前の録画は一覧から保存できます。':'録画を開始できませんでした。')+(e.message||''),true)}
+  return
+ }catch(e){if(candidate)for(const t of candidate.getTracks())t.stop();closeStream();recorder=null;
+ const conflict=/audio\s*session.*(?:category|capture)/i.test(e.message||'');
+ if(conflict&&!attempt&&token===recordToken&&!document.hidden)continue;
+ recordState='idle';switchTo=null;switchingCamera=false;updateRecorderUI();status(conflict?'マイクを開始できません。他のアプリの通話や再生を止めて、Safariで開き直してください。':e.name==='NotAllowedError'?'カメラ・マイクの利用が許可されませんでした。Safariのサイト設定も確認してください。':(isSwitch?'切り替え後の録画を開始できませんでした。前の録画は一覧から保存できます。':'録画を開始できませんでした。')+(e.message||''),true)}
+ return
+ }
 }
 function stopRecording(reason=''){
  if(recordState!=='recording'||!recorder)return;
