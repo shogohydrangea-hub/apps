@@ -101,7 +101,8 @@ a{color:#a5e6fa;text-decoration:none}
 const $=id=>document.getElementById(id), canvas=$('view');
 try{if(localStorage.getItem('apps.top')==='kaori')document.querySelectorAll('.back').forEach(a=>a.href='../kaori/')}catch{}
 const gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:true,powerPreference:'high-performance'});
-if(!gl){$('error').textContent='WebGLを使用できません。このブラウザでは飛行できません。';$('gyroStart').disabled=$('touchStart').disabled=true;return}
+const ctx=gl?null:canvas.getContext('2d',{alpha:true});
+if(!gl&&!ctx){$('error').textContent='描画機能を使用できません。';$('gyroStart').disabled=$('touchStart').disabled=true;return}
 const vs=`
 attribute vec3 aPos; attribute vec3 aNorm;
 uniform vec3 uOffset,uScale,uCamera; uniform vec2 uRot; uniform float uAspect,uFov;
@@ -127,11 +128,11 @@ void main(){float fog=smoothstep(65.,205.,vDist);vec3 col=uColor*mix(vLight,1.,u
 `;
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 let program;
-try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program)}catch(e){$('error').textContent='3D描画の初期化に失敗しました。';console.error(e);return}
-const loc={};for(const n of ['aPos','aNorm'])loc[n]=gl.getAttribLocation(program,n);for(const n of ['uOffset','uScale','uCamera','uRot','uAspect','uFov','uColor','uGlow'])loc[n]=gl.getUniformLocation(program,n);
-gl.enable(gl.DEPTH_TEST);gl.enableVertexAttribArray(loc.aPos);gl.enableVertexAttribArray(loc.aNorm);gl.clearColor(0,0,0,0);gl.uniform1f(loc.uFov,1.58);
+if(gl)try{program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program)}catch(e){$('error').textContent='3D描画の初期化に失敗しました。';console.error(e);return}
+const loc={};if(gl){for(const n of ['aPos','aNorm'])loc[n]=gl.getAttribLocation(program,n);for(const n of ['uOffset','uScale','uCamera','uRot','uAspect','uFov','uColor','uGlow'])loc[n]=gl.getUniformLocation(program,n);
+gl.enable(gl.DEPTH_TEST);gl.enableVertexAttribArray(loc.aPos);gl.enableVertexAttribArray(loc.aNorm);gl.clearColor(0,0,0,0);gl.uniform1f(loc.uFov,1.58);}
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-function mesh(faces){const a=[];for(const face of faces){for(let i=1;i<face.length-1;i++){const v=[face[0],face[i],face[i+1]],n=cross(v[1].map((w,j)=>w-v[0][j]),v[2].map((w,j)=>w-v[0][j]));for(const p of v)a.push(...p,...n)}}const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return {b,count:a.length/6}}
+function mesh(faces){if(!gl)return {faces};const a=[];for(const face of faces){for(let i=1;i<face.length-1;i++){const v=[face[0],face[i],face[i+1]],n=cross(v[1].map((w,j)=>w-v[0][j]),v[2].map((w,j)=>w-v[0][j]));for(const p of v)a.push(...p,...n)}}const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return {b,count:a.length/6}}
 const cube=mesh([
  [[-1,-1,-1],[-1,1,-1],[1,1,-1],[1,-1,-1]], [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
  [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]], [[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]],
@@ -145,8 +146,25 @@ const ship=mesh([
  [[-.3,.03,1.05],[-2.3,.01,-1.05],[-.42,.04,-.65]],[[.3,.03,1.05],[.42,.04,-.65],[2.3,.01,-1.05]],
  [[-.25,.04,-.35],[-1.1,.44,-1.3],[-.1,.2,-1.1]],[[.25,.04,-.35],[.1,.2,-1.1],[1.1,.44,-1.3]]
 ]);
-let bound=null;
-function draw(m,x,y,z,sx,sy,sz,color,yaw=0,roll=0,glow=0){if(m!==bound){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(loc.aPos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(loc.aNorm,3,gl.FLOAT,false,24,12);bound=m}gl.uniform3f(loc.uOffset,x,y,z);gl.uniform3f(loc.uScale,sx,sy,sz);gl.uniform3fv(loc.uColor,color);gl.uniform2f(loc.uRot,yaw,roll);gl.uniform1f(loc.uGlow,glow);gl.drawArrays(gl.TRIANGLES,0,m.count)}
+let bound=null,cam=[0,0,0],soft=[];
+function softwareFlush(){
+ const W=canvas.width,H=canvas.height,F=H*.79;
+ const project=p=>[W*.5+(p[0]-cam[0])*F/(p[2]-cam[2]),H*.5-(p[1]-cam[1])*F/(p[2]-cam[2])];
+ const rgb=(c,l,d)=>{let fog=Math.max(0,Math.min(1,(d-65)/140))*.8;return 'rgb('+c.map((v,i)=>Math.round(clamp(v*l*(1-fog)+[.20,.31,.41][i]*fog,0,1)*255)).join(',')+')'};
+ soft.sort((a,b)=>b.z-a.z);
+ for(const o of soft){
+  let d=o.z-cam[2];if(d<.45||d>220)continue;
+  const [px,py]=project([o.x,o.y,o.z]),scale=F/d;
+  if(o.m===ring){ctx.strokeStyle=rgb(o.color,1,d);ctx.lineWidth=Math.max(1,scale*.18);ctx.beginPath();ctx.ellipse(px,py,o.sx*scale,o.sy*scale,0,0,Math.PI*2);ctx.stroke();continue}
+  if(o.m===cube&&o.sx<.15&&o.sy<.15){ctx.fillStyle=rgb(o.color,1,d);ctx.fillRect(px-Math.max(1,o.sx*scale),py-Math.max(1,o.sy*scale),Math.max(2,o.sx*scale*2),Math.max(2,o.sy*scale*2));continue}
+  const cy=Math.cos(o.yaw),sy=Math.sin(o.yaw),cz=Math.cos(o.roll),sz=Math.sin(o.roll);
+  const world=p=>{let x=p[0]*o.sx,y=p[1]*o.sy,z=p[2]*o.sz;let a=x*cy+z*sy,b=-x*sy+z*cy;return [a*cz-y*sz+o.x,a*sz+y*cz+o.y,b+o.z]};
+  const faces=o.m.faces.map(face=>{let pts=face.map(world),z=pts.reduce((n,p)=>n+p[2],0)/pts.length,normal=cross(pts[1].map((v,j)=>v-pts[0][j]),pts[2].map((v,j)=>v-pts[0][j])),len=Math.hypot(...normal)||1,l=.48+.52*Math.max(0,(-.45*normal[0]+.82*normal[1]-.35*normal[2])/len);return {pts,z,l:o.glow?1:l}}).sort((a,b)=>b.z-a.z);
+  for(const f of faces){if(f.pts.some(p=>p[2]-cam[2]<.15))continue;const q=f.pts.map(project);ctx.fillStyle=rgb(o.color,f.l,d);ctx.beginPath();ctx.moveTo(...q[0]);for(let i=1;i<q.length;i++)ctx.lineTo(...q[i]);ctx.closePath();ctx.fill()}
+ }
+ soft.length=0;
+}
+function draw(m,x,y,z,sx,sy,sz,color,yaw=0,roll=0,glow=0){if(!gl){soft.push({m,x,y,z,sx,sy,sz,color,yaw,roll,glow});return}if(m!==bound){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(loc.aPos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(loc.aNorm,3,gl.FLOAT,false,24,12);bound=m}gl.uniform3f(loc.uOffset,x,y,z);gl.uniform3f(loc.uScale,sx,sy,sz);gl.uniform3fv(loc.uColor,color);gl.uniform2f(loc.uRot,yaw,roll);gl.uniform1f(loc.uGlow,glow);gl.drawArrays(gl.TRIANGLES,0,m.count)}
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), rand=(a,b)=>a+Math.random()*(b-a), mix=(a,b,t)=>a+(b-a)*t;
 let last=performance.now(), sim=0, mode='none', playing=false, paused=false, x=0,y=0,z=0,vx=0,vy=0,speed=22,throttle=22,score=0,bumps=0,cooldown=0,roll=0,flashTime=0;
 const targets=[],debris=[],shots=[],stars=[],particles=[];
@@ -155,7 +173,7 @@ function placeTarget(o,depth){o.x=rand(-15,15);o.y=rand(-8,8);o.z=z+depth;o.spin
 function placeDebris(o,depth){o.x=rand(-33,33);o.y=rand(-15,18);o.z=z+depth;o.r=rand(.65,2.9);o.spin=rand(-1,1);o.angle=rand(0,6.28);o.bump=false}
 function reset(){x=y=z=vx=vy=roll=score=bumps=sim=cooldown=0;speed=throttle=22;targets.length=debris.length=shots.length=particles.length=0;for(let i=0;i<12;i++){let t={};placeTarget(t,35+i*13);targets.push(t)}targets[0].x=0;targets[0].y=0;targets[0].z=45;for(let i=0;i<42;i++){const t={};placeDebris(t,18+i*4.5);if(Math.abs(t.x)<5&&Math.abs(t.y)<4)t.x+=t.x<0?-8:8;debris.push(t)}hud()}
 for(let i=0;i<80;i++)stars.push({x:rand(-105,105),y:rand(-55,55),z:rand(5,180),r:rand(.025,.11)});
-function resize(){const dpr=Math.min(devicePixelRatio||1,1.7),w=Math.max(1,Math.floor(canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}gl.uniform1f(loc.uAspect,w/h)}
+function resize(){const dpr=Math.min(devicePixelRatio||1,1.7),w=Math.max(1,Math.floor(canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;if(gl)gl.viewport(0,0,w,h)}if(gl)gl.uniform1f(loc.uAspect,w/h)}
 addEventListener('resize',resize);
 const held={fast:false,slow:false,fire:false}, keys=new Set();
 for(const id of Object.keys(held)){const b=$(id);const down=e=>{if(!playing||paused)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}held[id]=true;b.classList.add('pressed');if(id==='fire')fire()};const up=()=>{held[id]=false;b.classList.remove('pressed')};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up)}
@@ -220,7 +238,7 @@ function update(dt){sim+=dt;cooldown=Math.max(0,cooldown-dt);
 }
 function hud(){ $('speed').textContent=Math.round(speed*3.6);$('score').textContent=score;$('bumps').textContent=bumps;
  $('status').textContent=mode==='gyro'?(lastSensor&&performance.now()-lastSensor<2000?'傾き操作':'センサー待ち'):mode==='touch'?'タッチ操作':'待機中'}
-function render(){resize();bound=null;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform3f(loc.uCamera,x,y+1.0,z-7.5);
+function render(){resize();bound=null;cam=[x,y+1.0,z-7.5];if(gl){gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform3f(loc.uCamera,...cam)}else ctx.clearRect(0,0,canvas.width,canvas.height);
  // Sparse luminous landmarks, with depth movement and no texture assets.
  for(const s of stars){const dz=((s.z-z*.18)%180+180)%180+5;draw(cube,s.x,s.y,z+dz,s.r,s.r,s.r,[.50,.68,.81],0,0,1)}
  for(const o of debris){if(o.z<z-6||o.z>z+210)continue;draw(oct,o.x,o.y,o.z,o.r,o.r*.79,o.r*1.2,o.r>1.6?ROCK:ROCK2,sim*.35*o.spin+o.angle,sim*.17*o.spin)}
@@ -230,11 +248,12 @@ function render(){resize();bound=null;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFF
  draw(ship,x,y,z,.65,.65,.65,flashTime>0?[1,.35,.23]:WHITE,0,roll);
  draw(oct,x,y+.16,z+.05,.19,.16,.48,DARK,0,roll);
  draw(cube,x-.27,y-.05,z-.77,.13,.09,.12,CYAN,0,roll,1);draw(cube,x+.27,y-.05,z-.77,.13,.09,.12,CYAN,0,roll,1);
+ if(!gl)softwareFlush();
 }
 let hudClock=0;
 function frame(now){const dt=clamp((now-last)/1000,0,.05);last=now;if(playing&&!paused){update(dt);hudClock+=dt;if(hudClock>.09){hudClock=0;hud()}}render();requestAnimationFrame(frame)}
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();playing=false;$('start').hidden=false;$('error').textContent='3D表示が停止しました。ページを再読み込みしてください。'});
-reset();resize();requestAnimationFrame(frame);
+if(!gl)$('error').textContent='簡易3D描画で動作します。';reset();resize();requestAnimationFrame(frame);
 })();
 </script>
 </body>
