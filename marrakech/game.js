@@ -7,6 +7,8 @@ const LABEL={N:'上',E:'右',S:'下',W:'左'},CORNER={'0,6,N':'W','0,6,E':'S','6
 const COL=[{k:'red',n:'紅の商人'},{k:'blue',n:'藍の商人'},{k:'gold',n:'金の商人'},{k:'green',n:'緑の商人'}];
 const CARPETS={2:12,3:15,4:12},MONEY=30; // 2人は、公式と同じ24枚か、短めの12枚。色は1人1色
 // duo：1人2色だった時の続きを開くためだけに残してある
+// 柄は1色に3つ。敷く順に替わるだけで、つながりや点は色で決まる
+const PAT=['','2','3'],nextPat=p=>PAT[p.left%3];
 const DUO=[[0,2],[1,3]];
 // 絨毯の色：ふつうは持ち主の色。2色の時は、敷いた絨毯（col）と山の一番上（pile[0]）で決まる
 const colOf=t=>t.col??t.owner,nextCol=p=>p.pile&&p.pile.length?p.pile[0]:p.id;
@@ -76,10 +78,10 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{
 });
 
 /* ===== 絵 ===== */
-const IM={},names=['coin','board_day','board_night','lantern_0','lantern_1',...DIRS.flatMap(d=>['','a','b'].map(s=>'assam_'+d+s)),...COL.map(c=>'rug_'+c.k)];
+const IM={},names=['coin','board_day','board_night','lantern_0','lantern_1',...DIRS.flatMap(d=>['','a','b'].map(s=>'assam_'+d+s)),...COL.flatMap(c=>PAT.map(p=>'rug_'+c.k+p))];
 let ready=false;
 const loading=Promise.all(names.map(n=>new Promise(ok=>{const i=new Image();i.onload=()=>{IM[n]=i;ok()};i.onerror=()=>ok();i.src='a/'+n+'.webp'}))).then(()=>{
-  for(const c of COL){const i=IM['rug_'+c.k];if(!i)continue;const k=mk(i.width,i.height),x=k.getContext('2d');x.drawImage(i,0,0);try{const d=x.getImageData(0,0,k.width,k.height),a=d.data;for(let j=0;j<a.length;j+=4){const g=(a[j]*.3+a[j+1]*.59+a[j+2]*.11)*.75+45;a[j]=g*1.03;a[j+1]=g;a[j+2]=g*.93}x.putImageData(d,0,0)}catch(e){}IM['rug_'+c.k+'_out']=k}
+  for(const c of COL.flatMap(c=>PAT.map(p=>({k:c.k+p})))){const i=IM['rug_'+c.k];if(!i)continue;const k=mk(i.width,i.height),x=k.getContext('2d');x.drawImage(i,0,0);try{const d=x.getImageData(0,0,k.width,k.height),a=d.data;for(let j=0;j<a.length;j+=4){const g=(a[j]*.3+a[j+1]*.59+a[j+2]*.11)*.75+45;a[j]=g*1.03;a[j+1]=g;a[j+2]=g*.93}x.putImageData(d,0,0)}catch(e){}IM['rug_'+c.k+'_out']=k}
   for(const n of names)if(/assam|lantern/.test(n)&&IM[n]){ // やわらかい影の型
     const k=mk(72,72),x=k.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(IM[n],0,0,72,72);x.globalCompositeOperation='source-in';x.fillStyle='#1a0a12';x.fillRect(0,0,72,72);
     x.globalCompositeOperation='destination-in';const g=x.createLinearGradient(0,60,0,8);g.addColorStop(0,'#000');g.addColorStop(1,'#0005');x.fillStyle=g;x.fillRect(0,0,72,72);IM['sh_'+n]=k}
@@ -107,7 +109,7 @@ function shadowAt(x,y,m){ // 影の向き：昼は太陽、夜は近いランタ
   if(m<.5)return[.06,.07];let sx=0,sy=0;for(const l of LAMP){const dx=x-l.x,dy=y-l.y,d=Math.hypot(dx,dy)||1,w=1/(d*d+1);sx+=dx/d*w;sy+=dy/d*w}const k=Math.hypot(sx,sy)||1;return[sx/k*.09,sy/k*.09]
 }
 function drawRug(c,g,a=1,part=1,m=light.m){
-  const[p,q]=g.cells,[r1,c1]=p,[r2,c2]=q,hor=r1===r2,cx=(c1+c2)/2-3,cy=(r1+r2)/2-3,img=IM['rug_'+COL[colOf(g)].k+(S.players[g.owner].out?'_out':'')];if(!img)return;
+  const[p,q]=g.cells,[r1,c1]=p,[r2,c2]=q,hor=r1===r2,cx=(c1+c2)/2-3,cy=(r1+r2)/2-3,img=IM['rug_'+COL[colOf(g)].k+(g.pat||'')+(S.players[g.owner].out?'_out':'')];if(!img)return;
   const seed=Math.sin(g.id*127.1)*43758.5,j=seed-Math.floor(seed),j2=(j*97)%1,L=2.0,W=L*img.height/img.width*1.0;
   c.save();unit(c);c.translate(cx+(j-.5)*.03,cy+(j2-.5)*.03);c.rotate((hor?0:Math.PI/2)+(j-.5)*.045+((c1>c2||r1>r2)?Math.PI:0));c.globalAlpha=a;
   const s=shadowAt(cx,cy,m);c.shadowColor='#1a0a08b0';c.shadowBlur=u*.07;c.shadowOffsetX=s[0]*u;c.shadowOffsetY=s[1]*u;
@@ -184,7 +186,7 @@ function marks(T){
   X.globalAlpha=1;
   if(hl.stops)hl.stops.forEach(s=>shy(s.x,s.y)||badge(s.x,s.y,s.t));
   if(hl.cells&&!hl.draft)for(const[r,c]of hl.cells)tile(r,c,`rgba(255,226,130,${.65+.35*p})`,`rgba(255,220,120,${.12+.16*p})`);
-  if(hl.draft){const d=hl.draft;X.restore();drawRug(X,{cells:[d.a,d.b],owner:S.turn,col:nextCol(me()),id:S.seq},.93);X.save();unit(X);const w=d.ax?.48:.98,h=d.ax?.98:.48;X.lineWidth=.07;X.strokeStyle=`rgba(255,226,130,${.6+.4*p})`;X.strokeRect(d.x-w,d.y-h,w*2,h*2)}
+  if(hl.draft){const d=hl.draft;X.restore();drawRug(X,{cells:[d.a,d.b],owner:S.turn,col:nextCol(me()),pat:nextPat(me()),id:S.seq},.93);X.save();unit(X);const w=d.ax?.48:.98,h=d.ax?.98:.48;X.lineWidth=.07;X.strokeStyle=`rgba(255,226,130,${.6+.4*p})`;X.strokeRect(d.x-w,d.y-h,w*2,h*2)}
   if(hl.toll)hl.toll.forEach(([r,c],i)=>{const k=Math.min(1,((performance.now()-hl.t)-i*(hl.gap||110))/(calm?1:300));if(k>0){X.globalAlpha=Math.min(1,k*2.5);tile(r,c,'#ffe28a','#ffdf7e30');if(!shy(c-3,r-3))dirham(c-3,r-3,i+1,k);X.globalAlpha=1}});
   X.restore();
 }
@@ -331,7 +333,7 @@ let L=[],drag=null;
 function layPanel(){
   const d=hl&&hl.draft;if(d){say('矢印で移動、↻で回転、✓で決定。');btns(['敷く','go',()=>put(d.a,d.b)],['戻す','sub',()=>{hl.draft=null;sfx('tap',.6);layPanel();kick()}]);okT=performance.now();okP=null;const q=$('btns').firstChild;q.style.pointerEvents='none';setTimeout(()=>q.style.pointerEvents='',350);return}
   say('絨毯を<b>盤へドラッグ</b>（タップも可）');const t=document.createElement('div');t.className='tray';
-  for(const ax of [0,1]){const b=document.createElement('button');b.className=ax?'v':'h';b.setAttribute('aria-label',(ax?'縦':'横')+'向きの絨毯');b.innerHTML=`<i style="background-image:url(a/rug_${COL[nextCol(me())].k}.webp)"></i>`;b.disabled=!L.some(l=>l.ax===ax);b.onclick=()=>{if(performance.now()>noClick)draft(L.find(l=>l.ax===ax))};b.addEventListener('pointerdown',e=>grab(e,'tray',b,ax));for(const[k,f]of[['pointermove',dragMove],['pointerup',drop],['pointercancel',dropCancel]])b.addEventListener(k,f);t.append(b)}
+  for(const ax of [0,1]){const b=document.createElement('button');b.className=ax?'v':'h';b.setAttribute('aria-label',(ax?'縦':'横')+'向きの絨毯');b.innerHTML=`<i style="background-image:url(a/rug_${COL[nextCol(me())].k+nextPat(me())}.webp)"></i>`;b.disabled=!L.some(l=>l.ax===ax);b.onclick=()=>{if(performance.now()>noClick)draft(L.find(l=>l.ax===ax))};b.addEventListener('pointerdown',e=>grab(e,'tray',b,ax));for(const[k,f]of[['pointermove',dragMove],['pointerup',drop],['pointercancel',dropCancel]])b.addEventListener(k,f);t.append(b)}
   btns([0,t]);
 }
 function draft(l,s='snap'){if(!l||S.phase!=='lay')return;hl.draft=l;sfx(s,.75);layPanel();kick()}
@@ -361,7 +363,7 @@ function dragMove(e){
   if(S.phase==='dir'){aim(p);return}if(S.phase!=='lay'||g.kind==='board')return;
   if(g.kind==='tray'&&e.pointerType!=='mouse')p.y-=60/cv.clientWidth*V;p.x+=g.off.x;p.y+=g.off.y;
   const ax=g.ax!=null?g.ax:g.from.ax,l=nearLay(p,.72,ax);if(l!==g.to){g.to=l;if(l)sfx('snap',.5)}hl.draft=l;
-  if(!l){if(!fl){fl=document.createElement('div');fl.className='fl';document.body.append(fl)}const b=cv.getBoundingClientRect(),k=b.width/V;fl.style.cssText=`width:${2*k}px;height:${k*.98}px;left:${b.left+(p.x+V/2)*k-k}px;top:${b.top+(p.y+V/2+HEAD)*k-k*.49}px;transform:rotate(${ax?90:0}deg);background-image:url(a/rug_${COL[nextCol(me())].k}.webp)`}else if(fl){fl.remove();fl=null}
+  if(!l){if(!fl){fl=document.createElement('div');fl.className='fl';document.body.append(fl)}const b=cv.getBoundingClientRect(),k=b.width/V;fl.style.cssText=`width:${2*k}px;height:${k*.98}px;left:${b.left+(p.x+V/2)*k-k}px;top:${b.top+(p.y+V/2+HEAD)*k-k*.49}px;transform:rotate(${ax?90:0}deg);background-image:url(a/rug_${COL[nextCol(me())].k+nextPat(me())}.webp)`}else if(fl){fl.remove();fl=null}
   kick();
 }
 function drop(e){
@@ -377,7 +379,7 @@ function drop(e){
 function dropCancel(e){const g=drag;if(!g||e&&g.id!==e.pointerId)return;drag=null;if(fl){fl.remove();fl=null}if(S&&S.phase==='lay'&&hl){hl.draft=g.from||null;layPanel()}kick()}
 function aim(p){const dx=p.x-hero.x,dy=p.y-hero.y;if(Math.hypot(dx,dy)<.35)return;const d=Math.abs(dx)>Math.abs(dy)?(dx>0?'E':'W'):(dy>0?'S':'N');if(d!==S.pick)pick(d)}
 function put(a,b){
-  btns();hl=null;S.phase='put';const p=me(),col=nextCol(p),was=[a,b].map(([r,c])=>{const t=top(r,c);return t&&!S.players[t.owner].out?t.owner:-1}),g={id:S.seq++,owner:p.id,col,cells:[a,b]};S.groups[g.id]=g;for(const[r,c]of[a,b])S.board[r][c].push({owner:p.id,col,group:g.id});p.left--;if(p.pile)p.pile.shift();
+  btns();hl=null;S.phase='put';const p=me(),col=nextCol(p),was=[a,b].map(([r,c])=>{const t=top(r,c);return t&&!S.players[t.owner].out?t.owner:-1}),g={id:S.seq++,owner:p.id,col,pat:nextPat(p),cells:[a,b]};S.groups[g.id]=g;for(const[r,c]of[a,b])S.board[r][c].push({owner:p.id,col,group:g.id});p.left--;if(p.pile)p.pile.shift();
   log(`${nm(p)}が絨毯を敷いた。（残り${p.left}枚）`);if(!p.left&&S.end===null){S.end=p.id;log(`${nm(p)}の絨毯が尽きた。ほかの商人が打ち終えたら、市場は閉まる。`)}
   gain(p.id,[a,b],was);sfx('rug',.85);anim.rug={g,t:performance.now()};dirty=true;players();kick();say(`${nm(p)}が絨毯を広げました。`);later(next,calm?300:950);
 }
