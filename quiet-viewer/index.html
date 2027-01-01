@@ -35,7 +35,6 @@ header{height:48px;min-height:48px;display:flex;align-items:center;gap:12px;padd
 .openLine{font-family:var(--serif);font-size:17px;padding:0 20px;border-bottom:1px solid var(--line)}
 .openLine:hover{color:var(--accent)}
 #toolbar{display:flex;align-items:center;justify-content:space-between;min-height:52px;border-top:1px solid var(--line);padding:0 8px 0 16px;gap:4px;background:var(--bg);z-index:3}
-#position{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38%;font-variant-numeric:tabular-nums}
 #actions{display:flex;align-items:center;justify-content:flex-end;gap:1px;flex:1;min-width:0}
 .tool{width:46px;height:48px;padding:0;display:grid;place-items:center;flex-shrink:0;font-size:23px;font-weight:400;line-height:1;color:var(--muted)}
 #recButton{font-size:19px;color:var(--ink)}
@@ -44,7 +43,7 @@ header{height:48px;min-height:48px;display:flex;align-items:center;gap:12px;padd
 #menuButton{font-size:25px}
 #statusbar{font-size:12px;color:var(--muted);text-align:left;padding:7px 16px;border-top:1px solid var(--line);background:var(--bg);white-space:normal;line-height:1.45}
 #statusbar.error{color:var(--accent)}
-#statusbar button{font-size:12px;min-height:30px;text-decoration:underline;text-underline-offset:3px;padding:0 10px 0 0}
+.menuPrimary{border-bottom:1px solid var(--line)}
 .prose{font:400 var(--font)/1.95 var(--serif);max-width:720px;margin:0 auto;overflow-wrap:anywhere;word-break:normal;letter-spacing:.025em}
 .prose.raw{white-space:pre-wrap}
 .prose p{margin:0 0 1.05em}
@@ -92,7 +91,7 @@ header{height:48px;min-height:48px;display:flex;align-items:center;gap:12px;padd
 @media (orientation:landscape) and (max-height:500px){
  header{height:38px;min-height:38px}#toolbar{min-height:47px}.tool{height:46px}#content{padding-top:15px;padding-bottom:20px}.sheet{max-height:89dvh}.empty-inner{padding:8px}.empty h1{font-size:35px;margin:0 0 8px}.empty p{margin:5px auto}.media video,.media img{max-height:calc(100dvh - 105px)}
 }
-@media(max-width:355px){#toolbar{padding-left:8px;padding-right:3px}.tool{width:44px}#recStatus{font-size:10px}#position{max-width:25%}#source{max-width:33%}#content{padding-left:16px;padding-right:16px}}
+@media(max-width:355px){#toolbar{padding-left:8px;padding-right:3px}.tool{width:44px}#recStatus{font-size:10px}#source{max-width:33%}#content{padding-left:16px;padding-right:16px}}
 </style>
 </head>
 <body>
@@ -105,16 +104,16 @@ header{height:48px;min-height:48px;display:flex;align-items:center;gap:12px;padd
  <main id="reader" tabindex="-1"><div id="content" class="empty"><div class="empty-inner"><h1>余白</h1><button class="openLine" id="emptyOpen">ファイルを開く</button><p>テキスト・PDF・画像・動画・音声・ZIP</p></div></div></main>
  <video id="preview" playsinline muted autoplay hidden aria-label="録画用カメラのプレビュー"></video>
 </div>
-<div id="statusbar" hidden><span id="statusText"></span><button id="clipLink" hidden>録画一覧・保存</button></div>
+<div id="statusbar" hidden role="status"><span id="statusText"></span></div>
 <footer id="toolbar">
- <span id="position" aria-live="polite">未読込</span>
- <div id="actions"><span id="recStatus" aria-live="polite"></span><button class="tool" id="prev" aria-label="戻る" disabled>‹</button><button class="tool" id="next" aria-label="進む" disabled>›</button><button class="tool" id="recButton" aria-label="カメラ録画を開始" title="録画開始">●</button><button class="tool" id="menuButton" aria-label="メニュー">⋯</button></div>
+ <div id="actions"><span id="recStatus" aria-live="polite"></span><button class="tool" id="prev" aria-label="戻る" disabled>‹</button><button class="tool" id="next" aria-label="進む" disabled>›</button><button class="tool" id="recButton" aria-label="カメラ録画を開始" title="録画開始">●</button><button class="tool" id="menuButton" aria-label="メニュー">≡</button></div>
 </footer>
 </div>
-<input id="picker" type="file" multiple accept=".txt,.md,.markdown,.csv,.log,.json,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.avif,.bmp,.mp4,.m4v,.mov,.webm,.mp3,.m4a,.wav,.ogg,.aac,.flac,.zip,text/plain,application/pdf,image/*,video/*,audio/*,application/zip" hidden>
+<input id="picker" type="file" multiple accept=".txt,.md,.markdown,.csv,.log,.json,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.avif,.bmp,.mp4,.m4v,.mov,.webm,.avi,.mkv,.3gp,.3g2,.mpeg,.mpg,.mp3,.m4a,.wav,.ogg,.aac,.flac,.zip,text/plain,application/pdf,image/*,video/*,audio/*,application/zip" hidden>
 <div class="shade" id="fileSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="ファイル一覧"><div class="sheethead"><h2>ファイル一覧</h2><button class="close" data-close="fileSheet" aria-label="閉じる">×</button></div><div class="action-row"><button id="openList">ファイルを開く</button></div><div id="files"></div></section></div>
 <div class="shade" id="menuSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="メニュー">
  <div class="sheethead"><h2>メニュー</h2><button class="close" data-close="menuSheet" aria-label="閉じる">×</button></div>
+ <div class="action-row menuPrimary"><button id="menuClips">録画一覧・保存</button><button id="menuFiles">ファイル一覧</button></div>
  <div class="row"><label for="theme">表示</label><select id="theme"><option value="light">生成り</option><option value="dark">ダーク</option></select></div>
  <div class="row"><label for="fontSize">本文の文字<span id="fontValue" class="hint">17px</span></label><input id="fontSize" type="range" min="13" max="25" step="1" value="17"></div>
  <div class="row"><label for="pdfZoom">PDF拡大<span id="zoomValue" class="hint">100%</span></label><input id="pdfZoom" type="range" min="1" max="2" step=".1" value="1"></div>
@@ -122,7 +121,7 @@ header{height:48px;min-height:48px;display:flex;align-items:center;gap:12px;padd
  <div class="row"><label for="mic">マイク録音<span class="hint">次回の撮影開始時に適用</span></label><input type="checkbox" id="mic"></div>
  <div class="row"><label for="previewToggle">カメラプレビュー<span class="hint">録画中のみ表示</span></label><input type="checkbox" id="previewToggle"></div>
  <div class="row"><label for="keepAwake">画面のスリープ防止<span class="hint">閲覧・録画中に画面を維持</span></label><input type="checkbox" id="keepAwake"></div>
- <div class="action-row"><button id="menuFiles">ファイル一覧</button><button id="menuClips">録画一覧・保存</button><a id="home" href="../">アトリエへ</a></div>
+ <div class="action-row"><a id="home" href="../">アトリエへ</a></div>
  <p class="footnote">資料と撮影映像は端末内で処理します。録画中の強制終了は未保存の映像を失う可能性があります。</p>
 </section></div>
 <div class="shade" id="clipSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="録画一覧">
@@ -134,8 +133,8 @@ header{height:48px;min-height:48px;display:flex;align-items:center;gap:12px;padd
 (()=>{
 const $=id=>document.getElementById(id), reader=$('reader'), content=$('content');
 const formatBytes=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';
-const typeFor=name=>{const x=name.split('.').pop().toLowerCase();if(['txt','md','markdown','csv','log','json'].includes(x))return {kind:'text',mime:'text/plain',ext:x};if(x==='pdf')return {kind:'pdf',mime:'application/pdf',ext:x};const imgs={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',avif:'image/avif',bmp:'image/bmp'};if(imgs[x])return {kind:'image',mime:imgs[x],ext:x};const videos={mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm'};if(videos[x])return {kind:'video',mime:videos[x],ext:x};const audios={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',aac:'audio/aac',flac:'audio/flac'};if(audios[x])return {kind:'audio',mime:audios[x],ext:x};return null};
-function status(msg='',err=false){$('statusText').textContent=msg;$('statusbar').classList.toggle('error',err);$('statusbar').hidden=!msg&&!clips.length;$('clipLink').hidden=!clips.length}
+const typeFor=name=>{const x=name.split('.').pop().toLowerCase();if(['txt','md','markdown','csv','log','json'].includes(x))return {kind:'text',mime:'text/plain',ext:x};if(x==='pdf')return {kind:'pdf',mime:'application/pdf',ext:x};const imgs={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',avif:'image/avif',bmp:'image/bmp'};if(imgs[x])return {kind:'image',mime:imgs[x],ext:x};const videos={mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',avi:'video/x-msvideo',mkv:'video/x-matroska','3gp':'video/3gpp','3g2':'video/3gpp2',mpeg:'video/mpeg',mpg:'video/mpeg'};if(videos[x])return {kind:'video',mime:videos[x],ext:x};const audios={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',aac:'audio/aac',flac:'audio/flac'};if(audios[x])return {kind:'audio',mime:audios[x],ext:x};return null};
+let statusTimer;function status(msg='',err=false){clearTimeout(statusTimer);$('statusText').textContent=msg;$('statusbar').classList.toggle('error',err);$('statusbar').hidden=!msg;if(msg&&!err)statusTimer=setTimeout(()=>status(),2800)}
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
 let entries=[],current=-1,sequence=0,activeUrl=null,pdfDoc=null,pdfTask=null,pdfRender=null,pdfPage=1,pdfPages=0,pdfLibPromise=null,resizeTimer=null,loading=false;
 const MAX_ENTRY=300*1024*1024,MAX_TEXT=8*1024*1024;
@@ -145,7 +144,7 @@ function hideSheets(){for(const n of allSheets)$(n).hidden=true}
 for(const id of allSheets)$(id).addEventListener('click',e=>{if(e.target===$(id))hideSheets()});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',hideSheets));
 $('titleButton').onclick=()=>showSheet('fileSheet');$('menuButton').onclick=()=>showSheet('menuSheet');
-$('menuFiles').onclick=()=>showSheet('fileSheet');$('menuClips').onclick=()=>showSheet('clipSheet');$('clipLink').onclick=()=>showSheet('clipSheet');
+$('menuFiles').onclick=()=>showSheet('fileSheet');$('menuClips').onclick=()=>showSheet('clipSheet');
 function openPicker(){hideSheets();$('picker').value='';$('picker').click()}
 $('openTop').onclick=$('openList').onclick=$('emptyOpen').onclick=openPicker;
 const prefs={theme:'light',fontSize:17,pdfZoom:1,facing:'environment',mic:false,previewToggle:false,keepAwake:false};
@@ -178,7 +177,7 @@ async function zipDirectory(blob){
   const getBlob=async(mime='application/octet-stream')=>{
    if(flags&1)throw Error('パスワード付きZIPは未対応です。');
    if(compressed===0xffffffff||uncompressed===0xffffffff||local===0xffffffff)throw Error('ZIP64形式のファイルは未対応です。');
-   if(uncompressed>MAX_ENTRY)throw Error('このファイルは試作版の上限300MBを超えています。');
+   if(uncompressed>MAX_ENTRY&&!(method===0&&/^(video|audio)\//.test(mime)))throw Error('ZIP内の圧縮ファイルは300MBまでです。動画をZIPから取り出し、直接開いてください。');
    if(local+30>blob.size)throw Error('ZIPのデータ位置が不正です。');
    const lh=new DataView(await blob.slice(local,local+30).arrayBuffer());if(u32(lh,0)!==0x04034b50)throw Error('ZIPのローカルヘッダーが不正です。');
    const start=local+30+u16(lh,26)+u16(lh,28);if(start+compressed>blob.size)throw Error('ZIPのデータが途中で切れています。');
@@ -200,7 +199,7 @@ $('picker').addEventListener('change',async()=>{
  $('openTop').disabled=true;status('ファイルを読み込み中…');const selected=[];let skipped=0,errors=[];
  try{for(const f of fs){
   if(f.name.toLowerCase().endsWith('.zip')){try{const dir=await zipDirectory(f);for(const e of dir){const t=typeFor(e.name);if(t)selected.push({...e,...t,source:f.name,getBlob:()=>e.getBlob(t.mime)});else skipped++}}catch(e){errors.push(f.name+'：'+e.message)}}
-  else{const t=typeFor(f.name);if(t)selected.push({name:f.name,size:f.size,...t,source:'',getBlob:async()=>f.type===t.mime?f:f.slice(0,f.size,t.mime)});else skipped++}
+  else{const t=typeFor(f.name)||(/^(video|audio)\//.test(f.type)?{kind:f.type.split('/')[0],mime:f.type,ext:f.name.split('.').pop().toLowerCase()}:null);if(t)selected.push({name:f.name,size:f.size,...t,source:'',getBlob:async()=>f.type&&(/^(video|audio)\//.test(f.type)||f.type===t.mime)?f:f.slice(0,f.size,t.mime)});else skipped++}
  }
  if(!selected.length){status(errors.join(' / ')||'対応ファイルが見つかりませんでした。',true);return}
  selected.sort((a,b)=>a.source.localeCompare(b.source,'ja',{numeric:true})||a.name.localeCompare(b.name,'ja',{numeric:true}));
@@ -214,8 +213,8 @@ function renderFileList(){
 }
 function updateNavigation(){
  const e=entries[current];$('source').textContent=e?.source||'';$('source').hidden=!e?.source;$('fileTitle').textContent=e?.name||'余白';
- if(!e){$('position').textContent='未読込';$('prev').disabled=$('next').disabled=true;return}
- const pdf=e.kind==='pdf'&&pdfPages>0;$('position').textContent=pdf?pdfPage+' / '+pdfPages+' 頁':(current+1)+' / '+entries.length+' 件';
+ if(!e){$('prev').disabled=$('next').disabled=true;return}
+ const pdf=e.kind==='pdf'&&pdfPages>0;
  $('prev').disabled=loading||(!current&&(!pdf||pdfPage<=1));$('next').disabled=loading||(current===entries.length-1&&(!pdf||pdfPage>=pdfPages))
 }
 function releaseContent(){
@@ -291,8 +290,16 @@ async function openEntry(i){
   }else{
    activeUrl=URL.createObjectURL(blob);const wrapper=node('figure','media');wrapper.style.margin='0';
    if(e.kind==='image'){const im=node('img');im.alt=e.name;im.src=activeUrl;im.onerror=()=>{if(seq===sequence)status('画像を表示できませんでした。',true)};wrapper.append(im)}
-   else{const media=node(e.kind);media.src=activeUrl;media.controls=true;media.preload='metadata';if(e.kind==='video')media.playsInline=true;media.onerror=()=>{if(seq===sequence){const link=node('a','','元ファイルを保存');link.href=activeUrl;link.download=e.name;wrapper.append(node('p','footnote','端末が動画・音声の形式に対応していない可能性があります。'),link)}};wrapper.append(media)}
-   wrapper.append(node('figcaption','',e.name));content.replaceChildren(wrapper)
+   else{
+    const media=node(e.kind);media.controls=true;media.preload='metadata';if(e.kind==='video'){media.playsInline=true;media.setAttribute('playsinline','');media.setAttribute('webkit-playsinline','')}
+    const choices=[...new Set([blob.type||e.mime,e.mime,...(['mov','m4v','mp4'].includes(e.ext)?['video/mp4','video/quicktime']:[]),''].filter(x=>x!==undefined))];let attempt=0;
+    const setMediaSource=()=>{if(seq!==sequence)return;const old=activeUrl;const type=choices[attempt];activeUrl=URL.createObjectURL(blob.type===type?blob:blob.slice(0,blob.size,type));media.src=activeUrl;media.load();if(old)URL.revokeObjectURL(old)};
+    media.onerror=()=>{if(seq!==sequence||!media.error)return;const error=media.error.code;if(error===1)return;if(++attempt<choices.length){setMediaSource();return}
+     const link=node('a','','元ファイルを保存');link.href=activeUrl;link.download=e.name;
+     wrapper.append(node('p','footnote',(e.kind==='video'?'動画':'音声')+'を再生できませんでした（エラー '+error+'、'+e.ext.toUpperCase()+'、'+formatBytes(blob.size)+'）。'+(e.kind==='video'?'一般的なMP4（H.264/AAC）形式をお試しください。':'')),link)};
+    wrapper.append(media);wrapper.append(node('figcaption','',e.name));content.replaceChildren(wrapper);setMediaSource();
+   }
+   if(e.kind==='image'){wrapper.append(node('figcaption','',e.name));content.replaceChildren(wrapper)}
   }
   if(seq===sequence)status();
  }catch(err){if(seq===sequence){errorContent('このファイルを表示できませんでした。'+(err?.message?' '+err.message:''),blob);status('読み込みエラー',true)}}
@@ -315,7 +322,7 @@ function updatePreview(){const p=$('preview');if(prefs.previewToggle&&stream&&re
 function closeStream(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}updatePreview()}
 function preferredMime(){
  if(!window.MediaRecorder)return '';
- const list=prefs.mic?['video/mp4','video/webm;codecs=vp8,opus','video/webm']:['video/mp4','video/webm;codecs=vp8','video/webm'];
+ const list=prefs.mic?['video/mp4;codecs=avc1.42001f,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']:['video/mp4;codecs=avc1.42001f','video/mp4','video/webm;codecs=vp8','video/webm'];
  return typeof MediaRecorder.isTypeSupported==='function'?list.find(x=>MediaRecorder.isTypeSupported(x))||'':''
 }
 async function startRecording(){
@@ -348,15 +355,15 @@ function finishRecording(r){
  if(!blob||!blob.size){status((reason?reason+' ':'')+'録画データを取得できませんでした。',true);return}
  const stamp=new Date(),pad=n=>String(n).padStart(2,'0'),name=stamp.getFullYear()+pad(stamp.getMonth()+1)+pad(stamp.getDate())+'_'+pad(stamp.getHours())+pad(stamp.getMinutes())+pad(stamp.getSeconds())+'.'+(mime.includes('webm')?'webm':'mp4');
  const clip={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),name,blob,mime,duration};
- clips.unshift(clip);status((reason?reason+' ':'')+'録画終了。録画一覧から保存できます。');if(!$('clipSheet').hidden)renderClips();
+ clips.unshift(clip);status(reason||'',!!reason);if(!$('clipSheet').hidden)renderClips();
 }
 $('recButton').onclick=()=>{if(recordState==='recording')stopRecording();else if(recordState==='idle')startRecording()};
 function renderClips(){
  const root=$('clips');root.replaceChildren();if(!clips.length){root.append(node('p','footnote','保存できる録画はありません。'));return}
  for(const clip of clips){const box=node('div','clip');const title=node('div','',clip.name);const info=node('div','info',secs(clip.duration)+'　'+formatBytes(clip.blob.size));const actions=node('div','action-row');
- const download=node('button','','保存');download.onclick=()=>{const url=URL.createObjectURL(clip.blob),a=document.createElement('a');a.href=url;a.download=clip.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status('録画の保存操作を開始しました。')};actions.append(download);
+ const download=node('button','','保存');download.onclick=()=>{const url=URL.createObjectURL(clip.blob),a=document.createElement('a');a.href=url;a.download=clip.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status()};actions.append(download);
  const f=new File([clip.blob],clip.name,{type:clip.mime});if(navigator.share&&navigator.canShare?.({files:[f]})){const share=node('button','','共有・ファイル保存');share.onclick=()=>navigator.share({files:[f],title:clip.name}).catch(e=>{if(e.name!=='AbortError')status('共有できませんでした。保存ボタンをお試しください。',true)});actions.append(share)}
- const remove=node('button','delete','削除');remove.onclick=()=>{if(confirm('この録画を一覧から削除しますか？')){clips.splice(clips.indexOf(clip),1);renderClips();status(clips.length?'':'録画一覧を空にしました。')}};actions.append(remove);box.append(title,info,actions);root.append(box)
+ const remove=node('button','delete','削除');remove.onclick=()=>{if(confirm('この録画を一覧から削除しますか？')){clips.splice(clips.indexOf(clip),1);renderClips();status()}};actions.append(remove);box.append(title,info,actions);root.append(box)
  }
 }
 document.addEventListener('visibilitychange',()=>{refreshWake();if(document.hidden){if(recordState==='starting')recordToken++;if(recordState==='recording')stopRecording('画面が非表示になったため録画を停止しました。')}});
