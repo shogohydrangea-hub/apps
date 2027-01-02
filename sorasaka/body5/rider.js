@@ -1,6 +1,6 @@
 // 風織りの旅人：からだ・顔・仮の髪。骨で動き、下着の色・柄・高さを変えられる
 import * as T from '../three.min.js';
-const Q='?v=11',base=new URL('.',import.meta.url).href,get=(f,k)=>fetch(base+f+Q).then(r=>r.ok?r[k]():Promise.reject(Error(f)));
+const Q='?v=13',base=new URL('.',import.meta.url).href,get=(f,k)=>fetch(base+f+Q).then(r=>r.ok?r[k]():Promise.reject(Error(f)));
 const canvasWord=()=>{const c=document.createElement('canvas');c.width=1024;c.height=128;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,1024,128);x.fillStyle='#fff';x.textBaseline='middle';x.textAlign='center';x.font='600 74px "Avenir Next","Helvetica Neue",Arial,sans-serif';try{x.letterSpacing='10px'}catch{}x.fillText('KAZE ORI',512,68);const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.colorSpace=T.NoColorSpace;t.anisotropy=4;return t};
 // pat 0 無地 1 横しま 2 水玉 3 チェック／band 帯の幅（20以上で文字入り）／rise 帯を上げる量（1/1165m）
 export const WEAR={
@@ -25,7 +25,11 @@ const face=geo(take(Int16Array,'fpos'),take(Uint16Array,'fidx'),fa),lash=geo(tak
  for(const l of m.values())if(l.length>1){let s=new T.Vector3();for(const i of l)s.add(new T.Vector3().fromBufferAttribute(q,i));s.normalize();for(const i of l)q.setXYZ(i,s.x,s.y,s.z)}}
 const load=(u,flip=true)=>new T.TextureLoader().loadAsync(u).then(t=>{t.colorSpace=T.NoColorSpace;t.flipY=flip;t.anisotropy=4;t.needsUpdate=true;return t}).catch(()=>null);
 const [accent,atlas]=await Promise.all([load(base+'accent.png'+Q),load(base+'face.png'+Q,false)]);
-const vs=`attribute vec3 a;attribute vec4 bi,bw;uniform vec4 rq[${names.length}],dq[${names.length}];
+const vs=`attribute vec3 a;attribute vec4 bi,bw;
+#ifdef SH
+attribute vec3 dp,dn;
+#endif
+uniform vec4 rq[${names.length}],dq[${names.length}];
 vec3 spin(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 uniform float line;varying vec3 N,P,A,W;varying vec2 U;
 void main(){P=vec3(position.x*1165.,1979.-position.y*1165.,position.z*1165.);A=a;W=normal;
@@ -33,8 +37,12 @@ void main(){P=vec3(position.x*1165.,1979.-position.y*1165.,position.z*1165.);A=a
 U=uv;
 #endif
 vec4 q0=rq[int(bi.x)],r=vec4(0.),d=vec4(0.);for(int i=0;i<4;i++){int k=int(bi[i]);float w=bw[i]*(dot(q0,rq[k])<0.?-1.:1.);r+=w*rq[k];d+=w*dq[k];}
-float lr=length(r);r/=lr;d/=lr;vec3 p=spin(r,position)+2.*(r.w*d.xyz-d.w*r.xyz+cross(r.xyz,d.xyz));
-N=normalize(normalMatrix*spin(r,normal));vec4 m=modelViewMatrix*vec4(p,1.);if(line>0.)m.xyz+=N*line*(P.y>1925.&&P.z>70.?.45:(abs(P.x)>470.&&P.y>1000.)?.6:1.);gl_Position=projectionMatrix*m;}`;
+float lr=length(r);r/=lr;d/=lr;vec3 X=position,Y=normal;
+#ifdef SH
+X+=dp;Y=normalize(Y+dn);
+#endif
+vec3 p=spin(r,X)+2.*(r.w*d.xyz-d.w*r.xyz+cross(r.xyz,d.xyz));
+N=normalize(normalMatrix*spin(r,Y));vec4 m=modelViewMatrix*vec4(p,1.);if(line>0.)m.xyz+=N*line*(P.y>1925.&&P.z>70.?.45:(abs(P.x)>470.&&P.y>1000.)?.6:1.);gl_Position=projectionMatrix*m;}`;
 const common=`precision highp float;uniform float line,clay,hairOn;uniform vec3 hv;varying vec3 N,P,A,W;varying vec2 U;
 float aa(float d){return clamp(.5-d/max(fwidth(d),.0001),0.,1.);}
 float ln(float d,float w){return 1.-smoothstep(w*.4,w*1.1+fwidth(d),abs(d));}
@@ -91,9 +99,16 @@ void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;float k=floor(
 const hex=h=>new T.Vector3((h>>16&255)/255,(h>>8&255)/255,(h&255)/255),nb=names.length,R=names.map(()=>new T.Quaternion()),D=names.map(()=>new T.Vector4(0,0,0,0));
 const U={accent:{value:accent},atlas:{value:atlas},word:{value:canvasWord()},clay:{value:0},hairOn:{value:1},hv:{value:new T.Vector3()},rq:{value:R},dq:{value:D},flex:{value:new T.Vector2(1,1)},full:{value:0},rise:{value:0},band:{value:0},pat:{value:0},trim:{value:0},c1:{value:hex(0)},c2:{value:hex(0)},c3:{value:hex(0)}};
 const mat=(fs,l,o={})=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,side:l?T.BackSide:T.DoubleSide,uniforms:{...U,line:{value:l}},...o});
-const L=.0013,F={defines:{FACE:1}},group=new T.Group(),hm=[];
-for(const[g,m]of[[body,mat(fsBody,0)],[body,mat(fsBody,L)],[hair,mat(fsHair,0)],[hair,mat(fsHair,L)],[face,mat(fsFace,0,F)],[face,mat(fsFace,L,F)],[lash,mat(fsFace,0,{...F,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})]]){const o=new T.Mesh(g,m);o.frustumCulled=false;group.add(o);if(g===hair)hm.push(o)}
+const SH={defines:{SH:1}},L=.0013,F={defines:{FACE:1}},group=new T.Group(),hm=[];
+for(const[g,m]of[[body,mat(fsBody,0,SH)],[body,mat(fsBody,L,SH)],[hair,mat(fsHair,0)],[hair,mat(fsHair,L)],[face,mat(fsFace,0,F)],[face,mat(fsFace,L,F)],[lash,mat(fsFace,0,{...F,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})]]){const o=new T.Mesh(g,m);o.frustumCulled=false;group.add(o);if(g===hair)hm.push(o)}
 // 骨：J 立ち姿の関節、pos/rot いまの関節。bone(名前, 回転, 位置)
+// 肩の形：腕の向きごとに計算しておいた補正を混ぜ、先頭の数千点だけ書きかえる
+const CR=meta.corr||{dir:[],inv:[],k:1},NL=P.n_l||0,NR=P.n_r||0,DP=new T.BufferAttribute(new Float32Array(n*3),3),DN=new T.BufferAttribute(new Float32Array(n*3),3);for(const[k,a]of[['dp',DP],['dn',DN]]){a.setUsage(T.DynamicDrawUsage);body.setAttribute(k,a)}
+const got=NL>0,cd={l:got&&take(Int16Array,'cd_l'),r:got&&take(Int16Array,'cd_r')},cn={l:got&&take(Int8Array,'cn_l'),r:got&&take(Int8Array,'cn_r')},n0=body.attributes.normal.array.slice(0,(NL+NR)*3),was={l:null,r:null},KD=CR.dir.length,wk=new Float32Array(KD);
+const shoulders=()=>{if(!got)return;let ch=false;for(const[s,sg,o,m]of[['l',1,0,NL],['r',-1,NL,NR]]){t.copy(J['lowerarm_'+s]).sub(J['upperarm_'+s]).normalize().applyQuaternion(rot['upperarm_'+s]).applyQuaternion(q.copy(rot.spine_03).invert());t.x*=sg;if(was[s]&&was[s].distanceToSquared(t)<1e-7)continue;was[s]=(was[s]||new T.Vector3()).copy(t);ch=true;
+ const f=CR.dir.map(d=>Math.exp(CR.k*(d[0]*t.x+d[1]*t.y+d[2]*t.z-1)));for(let i=0;i<KD;i++){let v=0;for(let k=0;k<KD;k++)v+=CR.inv[i][k]*f[k];wk[i]=v}let sum=0;for(const v of wk)sum+=v;if(sum>.2)for(let i=0;i<KD;i++)wk[i]/=sum;
+ const M=m*3,A=DP.array,B=DN.array,O=o*3;A.fill(0,O,O+M);B.fill(0,O,O+M);for(let k=0;k<KD;k++){const w=wk[k];if(Math.abs(w)<.004)continue;const c=cd[s],e=cn[s],h=k*M,a=w/16000,b=w/127;for(let i=0;i<M;i++){A[O+i]+=c[h+i]*a;B[O+i]+=e[h+i]*b}}for(let i=O;i<O+M;i++)B[i]-=n0[i]}
+ if(ch)for(const a of[DP,DN]){if(a.addUpdateRange){a.clearUpdateRanges();a.addUpdateRange(0,(NL+NR)*3)}a.needsUpdate=true}};
 const J={},pos={},rot={};names.forEach((k,i)=>{J[k]=new T.Vector3(...meta.joints[k]);pos[k]=J[k].clone();rot[k]=R[i]});
 const ix=Object.fromEntries(names.map((k,i)=>[k,i])),t=new T.Vector3(),q=new T.Quaternion(),a=new T.Vector3(),b=new T.Vector3();
 return{group,J,pos,rot,names,U,
@@ -101,4 +116,4 @@ return{group,J,pos,rot,names,U,
  rest(){for(const k of names){this.bone(k,q.identity().clone(),J[k])}},
  wear(w,o={}){const s={...(WEAR[w]||w),...o};for(const k of['rise','band','pat','trim','full'])U[k].value=s[k]||0;for(const k of['c1','c2','c3'])U[k].value.copy(hex(s[k]))},
  hair(on){hm.forEach(o=>o.visible=on);U.hairOn.value=+on},clay(on){U.clay.value=+on},
- look(cam){group.updateWorldMatrix(true,false);cam.updateMatrixWorld();cam.matrixWorld.extractBasis(t,t,b);group.getWorldQuaternion(q);a.set(1,0,0).applyQuaternion(rot.head).applyQuaternion(q);const x=a.dot(b);a.set(0,0,1).applyQuaternion(rot.head).applyQuaternion(q);const z=a.dot(b);a.set(1,0,0).applyQuaternion(rot.spine_03).applyQuaternion(q);U.hv.value.set(x,a.dot(b),z);const fl=k=>{b.copy(J['calf_'+k]).sub(J['thigh_'+k]).normalize();a.copy(b).applyQuaternion(rot['thigh_'+k]).applyQuaternion(q.copy(rot.pelvis).invert());return Math.min(1,Math.max(0,1.25-a.angleTo(b)*1.9))};U.flex.value.set(fl('l'),fl('r'))}}}
+ look(cam){shoulders();group.updateWorldMatrix(true,false);cam.updateMatrixWorld();cam.matrixWorld.extractBasis(t,t,b);group.getWorldQuaternion(q);a.set(1,0,0).applyQuaternion(rot.head).applyQuaternion(q);const x=a.dot(b);a.set(0,0,1).applyQuaternion(rot.head).applyQuaternion(q);const z=a.dot(b);a.set(1,0,0).applyQuaternion(rot.spine_03).applyQuaternion(q);U.hv.value.set(x,a.dot(b),z);const fl=k=>{b.copy(J['calf_'+k]).sub(J['thigh_'+k]).normalize();a.copy(b).applyQuaternion(rot['thigh_'+k]).applyQuaternion(q.copy(rot.pelvis).invert());return Math.min(1,Math.max(0,1.25-a.angleTo(b)*1.9))};U.flex.value.set(fl('l'),fl('r'))}}}

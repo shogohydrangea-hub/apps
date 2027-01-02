@@ -1,4 +1,4 @@
-import numpy as np,json,os
+import numpy as np,json,os,joints
 from scipy.ndimage import gaussian_filter,gaussian_filter1d as G
 d=np.load('sculpt.npz');R=d['X'].copy();T=d['T'];wh=d['wh'];W0=d['W'];C0=d['C'];hand=d['hand'];wa=d['wa'];R[:,1]=1979-R[:,1];T=T[:,::1];ZC=665.
 def top4(W): # four bones per point without a jump where the fifth drops out
@@ -113,6 +113,21 @@ fr_=np.clip((z+38)/50,0,1);k=1-wm*0;C_0=np.array([0,178.,2.]);R=C_0+(R-C_0)*k[:,
 def hp(P):
  az=np.degrees(np.arctan2(np.abs(P[:,0]),P[:,2]-hc[2]));return np.clip((hl(az)+9-P[:,1])/14,0,1)*(P[:,1]<275)
 tint=hp(R)*(wh>.15);ftint=(Fk==0)*(1.-FC['E'])
+# ---- arms: weights laid out from the anatomy instead of the stock rig. The torso side stays with the ribs right up to the armpit; twist is spread along the upper arm and forearm
+bn_=bn_+['upperarm_tw_l','upperarm_tw_r','lowerarm_tw_l','lowerarm_tw_r'];JR=joints.fit();W0=np.c_[W0,np.zeros((len(W0),4))]
+M_=conv(R_);ss=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))
+for sd_,sg_ in(('_l',1),('_r',-1)):
+ ix=lambda k:bn_.index(k+sd_);S_,E_,H_=[np.array(JR[k+sd_]) for k in('upperarm','lowerarm','hand')];x=M_[:,0]*sg_;y=M_[:,1];z=M_[:,2];on=x>0
+ L1_=np.linalg.norm(E_-S_);L2_=np.linalg.norm(H_-E_);ax_=(H_-S_)/np.linalg.norm(H_-S_);s_=(M_-S_)@ax_
+ xb=np.where(y<1.265,.127+(1.265-y)*.55,np.interp(y,[1.265,1.385],[.127,.106]));wd=np.interp(y,[1.24,1.265,1.30,1.345,1.40],[.007,.009,.019,.032,.040])+.008*ss((np.abs(z-.005)-.035)/.03)
+ aw=ss((x-xb+wd)/(2.4*wd))*on;aw=np.where(s_>.085,np.where(x>xb,1,aw),aw)
+ arm_=['upperarm','lowerarm','hand']+[f+'_0%d'%q for f in('index','middle','ring','pinky','thumb') for q in(1,2,3)];ai=[ix(k) for k in arm_];hi_=ai[2:]
+ hw=W0[:,hi_].sum(1);tot=W0.sum(1);oth=[q for q in range(W0.shape[1]) if q not in ai];rest_=W0[:,oth].copy();rs=rest_.sum(1)
+ fb=np.zeros(W0.shape[1]);fb[ix('clavicle')]=.5;fb[bn_.index('spine_03')]=.5;f_=ss((.12-rs)/.12)[:,None];rest_=rest_/np.maximum(rs,1e-6)[:,None]*(1-f_)+fb[oth]*f_
+ el=ss((s_-(L1_-.030))/.060);tu=ss((s_-.045)/(L1_-.065));tl=ss((s_-L1_-.025)/(L2_-.045));A_=np.zeros_like(W0);hk=np.clip(hw/np.maximum(tot,1e-6),0,1)
+ A_[:,ix('upperarm')]=(1-el)*(1-tu);A_[:,ix('upperarm_tw')]=(1-el)*tu;A_[:,ix('lowerarm')]=el*(1-tl);A_[:,ix('lowerarm_tw')]=el*tl;A_*=(1-hk)[:,None];A_[:,hi_]=W0[:,hi_]/np.maximum(hw,1e-6)[:,None]*hk[:,None]
+ N_=A_*aw[:,None];N_[:,oth]+=rest_*(1-aw)[:,None];W0=np.where(on[:,None],N_,W0)
+W0/=W0.sum(1)[:,None];JX={'upperarm_tw_l':JR['upperarm_l'],'upperarm_tw_r':JR['upperarm_r'],'lowerarm_tw_l':JR['lowerarm_l'],'lowerarm_tw_r':JR['lowerarm_r']}
 # upper chest: calm the small ridges between neck and bust (normals showed them as sinews)
 mc=np.clip((R[:,1]-335)/30,0,1)*np.clip((500-R[:,1])/50,0,1)*np.clip((R[:,2]-0)/25,0,1)*np.clip((115-np.abs(R[:,0]))/30,0,1)*(wa<.3)
 uc,ic=np.unique(np.round(R,2),axis=0,return_inverse=True);ic=ic.ravel();ec=np.unique(np.sort(ic[np.r_[T[:,:2],T[:,1:],T[:,[2,0]]]],1),axis=0);ec=ec[ec[:,0]!=ec[:,1]];MC=CM((np.ones(2*len(ec)),(np.r_[ec[:,0],ec[:,1]],np.r_[ec[:,1],ec[:,0]])),shape=(len(uc),)*2);MC=(DG(1/np.maximum(np.asarray(MC.sum(1)).ravel(),1))@MC).tocsr();mu=np.zeros(len(uc));mu[ic]=mc
@@ -144,5 +159,5 @@ for n_,x in parts:mp[n_]=[len(blob),int(x.size)];blob+=pad(x.tobytes())
 open(O+'/body.bin','wb').write(blob)
 # joints follow the deformed surface
 import joints
-JJ=joints.fit();JJ.update({str(k):[round(float(c)/1165,4) for c in v_] for k,v_ in zip(d['Jk'],d['Jv'])})
+JJ=joints.fit();JJ.update(JX);JJ.update({str(k):[round(float(c)/1165,4) for c in v_] for k,v_ in zip(d['Jk'],d['Jv'])})
 json.dump({'parts':mp,'bones':bn_,'joints':JJ},open(O+'/body.json','w'),separators=(',',':'));print(len(blob),'body',len(B),len(T),'hair',len(VV),len(t),'face',len(Ft));import shutil;shutil.copy('face.png',O+'/face.png')

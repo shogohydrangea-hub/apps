@@ -18,7 +18,7 @@
 - `one.py` 顔・耳・首・頭を一枚の皮膚につなぐ。`sil.py` は正面・斜め・横顔の輪郭を目標の線へ寄せる
 - `pack.py` 目の開口、首と体の合わせ、絵の貼り込み（`face.png`）
 - `hair.py` 仮の髪と書き出し（`joints.py` 関節の位置）／`accent.py` 設定画の細かい塗りだけを取り出す
-- 作り直し：作業フォルダに HairSample_Female.vrm を置き、`MPFB=<mpfb2の場所>` を付けて fit2 → sculpt → face → one → pack → hair の順。最後に `python3 accent.py accent.png`（numpy scipy pillow scikit-image matplotlib pymeshlab fast-simplification）
+- 作り直し：作業フォルダに HairSample_Female.vrm を置き、`MPFB=<mpfb2の場所>` を付けて fit2 → sculpt → face → one → pack → hair の順。続けて、書き出した body.bin/json を base.bin/json に写し、`corr.py`（腕を上げた時などの肩・脇の正しい形を15方向ぶん作って足す。描画時に `rider.js` が腕の向きで混ぜる）。最後に `python3 accent.py accent.png`（numpy scipy pillow scikit-image matplotlib pymeshlab fast-simplification）
 - `body.bin` の中身の位置は `body.json` の `parts`。`joints` は関節の位置（m、足裏 y=0、前 +Z）
 
 ## 使い方（`rider.js`）
