@@ -113,6 +113,11 @@ fr_=np.clip((z+38)/50,0,1);k=1-wm*0;C_0=np.array([0,178.,2.]);R=C_0+(R-C_0)*k[:,
 def hp(P):
  az=np.degrees(np.arctan2(np.abs(P[:,0]),P[:,2]-hc[2]));return np.clip((hl(az)+9-P[:,1])/14,0,1)*(P[:,1]<275)
 tint=hp(R)*(wh>.15);ftint=(Fk==0)*(1.-FC['E'])
+# upper chest: calm the small ridges between neck and bust (normals showed them as sinews)
+mc=np.clip((R[:,1]-335)/30,0,1)*np.clip((500-R[:,1])/50,0,1)*np.clip((R[:,2]-0)/25,0,1)*np.clip((115-np.abs(R[:,0]))/30,0,1)*(wa<.3)
+uc,ic=np.unique(np.round(R,2),axis=0,return_inverse=True);ic=ic.ravel();ec=np.unique(np.sort(ic[np.r_[T[:,:2],T[:,1:],T[:,[2,0]]]],1),axis=0);ec=ec[ec[:,0]!=ec[:,1]];MC=CM((np.ones(2*len(ec)),(np.r_[ec[:,0],ec[:,1]],np.r_[ec[:,1],ec[:,0]])),shape=(len(uc),)*2);MC=(DG(1/np.maximum(np.asarray(MC.sum(1)).ravel(),1))@MC).tocsr();mu=np.zeros(len(uc));mu[ic]=mc
+for _ in range(45):uc=uc+(MC@uc-uc)*mu[:,None]*.6;uc=uc-(MC@uc-uc)*mu[:,None]*.52
+R=np.where(mc[:,None]>0,uc[ic],R);C0=C0*(1-.8*mc)
 # finer, rounded triangles where hems run and joints fold (waist to hip, bust, knees): edges split at the middle, pushed out to the curve
 ny=nrm(R,T);rg=((((R[:,1]>452)&(R[:,1]<622))|((R[:,1]>768)&(R[:,1]<992)))&(hand<.1)&((wa<.25)|(R[:,1]<560))).astype(bool)
 es=np.sort(np.r_[T[:,:2],T[:,1:],T[:,[2,0]]],1);eu,ei=np.unique(es,axis=0,return_inverse=True);ei=ei.ravel().reshape(3,-1).T;sp=rg[eu].all(1);nid=np.full(len(eu),-1);nid[sp]=len(R)+np.arange(sp.sum());e0,e1=eu[sp].T

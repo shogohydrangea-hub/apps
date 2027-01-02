@@ -1,5 +1,5 @@
 import * as T from '../three.min.js';
-import {createRider} from './rider.js?v=9';
+import {createRider} from './rider.js?v=10';
 const $=i=>document.getElementById(i),stage=$('stage'),R='../art/body-ref/';
 const views=[['back',Math.PI],['back45',Math.PI-.785],['side',Math.PI/2],['front',0]];
 const girl=await createRider().catch(e=>{$('msg').textContent='読み込めませんでした。再読み込みしてください';throw e});girl.wear('green');let clay=false;

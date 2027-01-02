@@ -1,6 +1,6 @@
 // 風織りの旅人：からだ・顔・仮の髪。骨で動き、下着の色・柄・高さを変えられる
 import * as T from '../three.min.js';
-const Q='?v=9',base=new URL('.',import.meta.url).href,get=(f,k)=>fetch(base+f+Q).then(r=>r.ok?r[k]():Promise.reject(Error(f)));
+const Q='?v=10',base=new URL('.',import.meta.url).href,get=(f,k)=>fetch(base+f+Q).then(r=>r.ok?r[k]():Promise.reject(Error(f)));
 const canvasWord=()=>{const c=document.createElement('canvas');c.width=1024;c.height=128;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,1024,128);x.fillStyle='#fff';x.textBaseline='middle';x.textAlign='center';x.font='600 74px "Avenir Next","Helvetica Neue",Arial,sans-serif';try{x.letterSpacing='10px'}catch{}x.fillText('KAZE ORI',512,68);const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.colorSpace=T.NoColorSpace;t.anisotropy=4;return t};
 // pat 0 無地 1 横しま 2 水玉 3 チェック／band 帯の幅（20以上で文字入り）／rise 帯を上げる量（1/1165m）
 export const WEAR={
@@ -42,8 +42,8 @@ float tintAt(){float az=degrees(atan(abs(P.x),P.z-2.)),a[16],h[16];
 a[0]=0.;a[1]=10.;a[2]=22.;a[3]=34.;a[4]=46.;a[5]=57.;a[6]=66.;a[7]=74.;a[8]=80.;a[9]=87.;a[10]=99.;a[11]=107.;a[12]=118.;a[13]=135.;a[14]=160.;a[15]=180.;
 h[0]=113.;h[1]=111.;h[2]=122.;h[3]=143.;h[4]=156.;h[5]=165.;h[6]=168.;h[7]=167.;h[8]=166.;h[9]=168.;h[10]=177.;h[11]=205.;h[12]=232.;h[13]=252.;h[14]=264.;h[15]=268.;
 float v=268.;for(int i=0;i<15;i++)if(az>=a[i]&&az<=a[i+1])v=mix(h[i],h[i+1],(az-a[i])/(a[i+1]-a[i]));float nape=smoothstep(112.,130.,az);v+=nape*(4.*sin(az*1.9+1.)+2.5*sin(az*4.7)-5.);return smoothstep(mix(7.,9.,nape),mix(-5.,-15.,nape),P.y-v);}
-vec3 skinAt(vec3 n,float cav){float facing=clamp(n.z,0.,1.),lit=dot(n,normalize(vec3(-.14,.42,.90)))*.5+.5,sh=smoothstep(.48,.93,lit),rim=pow(1.-facing,1.75);
- vec3 c=mix(vec3(.885,.635,.485),vec3(.968,.775,.635),sh);c=mix(c,vec3(.84,.57,.42),rim*.62);c=mix(c,vec3(.80,.50,.365),clamp(cav*1.5,0.,1.)*smoothstep(0.,.2,facing)*.5);return mix(c,vec3(1.,.855,.735),clamp(-cav*1.3,0.,1.)*.3);}
+vec3 skinAt(vec3 n,float cav){float jy=P.z<68.?233.+max(P.z-32.,-4.)*1.11:273.+(P.z-68.)*.42,nk=smoothstep(1.,16.,P.y-jy)*smoothstep(400.,335.,P.y)*smoothstep(85.,60.,abs(P.x))*smoothstep(104.,92.,P.z);n=normalize(vec3(n.x,mix(n.y,.12,nk*.92),n.z+nk*.25));cav*=1.-nk;float facing=clamp(n.z,0.,1.),lit=dot(n,normalize(vec3(-.14,.42,.90)))*.5+.5,sh=smoothstep(.48,.93,lit),rim=pow(1.-facing,1.75);
+ vec3 c=mix(vec3(.885,.635,.485),vec3(.968,.775,.635),sh);c=mix(c,vec3(.84,.57,.42),rim*.62);c=mix(c,vec3(.80,.50,.365),clamp(cav*1.5,0.,1.)*smoothstep(0.,.2,facing)*.5);c*=mix(vec3(1.),mix(vec3(.945,.875,.845),vec3(1.),smoothstep(270.,352.,P.y)),nk);return mix(c,vec3(1.,.855,.735),clamp(-cav*1.3,0.,1.)*.3);}
 vec3 clayAt(vec3 n,vec3 b,float cav){float d=max(0.,dot(n,normalize(vec3(-.5,.52,.69)))),f=max(0.,dot(n,normalize(vec3(.9,-.1,.3))));return b*(.40+.74*d+.18*f)*(1.-.35*clamp(cav*1.5,0.,1.));}
 `;
 const fsBody=common+`uniform sampler2D accent,word;uniform vec2 flex;uniform float rise,band,pat,trim;uniform vec3 c1,c2,c3;
@@ -54,19 +54,19 @@ vec3 wear(float y,float b,float e){float u=atan(P.x,P.z-5.)*(y>700.?165.:135.);v
  if(b<band&&b>0.){g=c2;vec4 t=texture2D(word,vec2(u/(y>700.?207.:212.),(y>700.?1.-b/band:b/band)));g=mix(g,c3,t.r*step(20.,band));}
  else if(e>-6.)g=mix(c1,c2,.999*trim);return g;}
 void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;float x=abs(P.x),y=P.y,z=P.z,fr=smoothstep(-20.,20.,z-30.);
- float bk=1.-smoothstep(-14.,26.,z),sx=clamp((x-13.)/179.,0.,1.);
+ float bk=1.-smoothstep(-14.,26.,z),sx=clamp((x-7.)/185.,0.,1.);
  // briefs: low waist, high legs, so that hip-slung trousers and hot pants both cover them. rise lifts the waistband into view
- float bt=1.-smoothstep(-80.,75.,z),top=mix(868.,850.,bt)-26.*smoothstep(20.,185.,x)-rise,leg=966.-mix(84.*pow(sx,.66),80.*pow(sx,1.4),bk),sh1=max(max(top-y,y-leg),x-262.);
+ float bt=1.-smoothstep(-80.,75.,z),top=mix(868.,850.,bt)-26.*smoothstep(20.,185.,x)-rise,leg=935.-mix(53.*pow(sx,.72),53.*pow(sx,1.5),bk),sh1=max(max(top-y,y-leg),x-262.);
  // bandeau: no straps, clear of collarbone, shoulders and back
  float tt=mix(472.+26.*pow(x/110.,2.),520.,bk),tb=600.,arm=y<508.?mix(112.,139.,smoothstep(380.,505.,y)):139.+(y-508.)*.12,tk=max(max(y-tb,tt-y),x-arm);
  float cs=aa(sh1),ct=aa(tk),cloth=max(cs,ct);
  // soft shadow in the fold under each cheek, drawn as a smooth arc (not from the mesh)
  float yf=952.-.0095*(x-64.)*(x-64.)*(x<64.?.72:.42),fold=exp(-pow((y-yf+1.)/(y<yf?11.:5.),2.))*smoothstep(4.,26.,x)*smoothstep(150.,70.,x)*smoothstep(-25.,-45.,z)*.30*(P.x>0.?flex.x:flex.y);
- if(line>0.&&abs(hv.y)<.965&&x>9.&&x<66.&&y>340.&&y<448.&&z>24.)discard;
+ if(line>0.&&abs(hv.y)<.965&&x>9.&&x<56.&&y>340.&&y<448.&&z>24.)discard;
  if(line>0.){gl_FragColor=vec4(mix(vec3(.55,.35,.25),vec3(.11,.16,.155),step(.5,cloth)),1.);return;}
  if(clay>.5){gl_FragColor=vec4(clayAt(n,mix(vec3(.74,.72,.70),vec3(.52,.56,.56),cloth),A.z)*(1.-fold*.55),1.);return;}
  float facing=clamp(n.z,0.,1.),lit=dot(n,normalize(vec3(-.14,.42,.90)))*.5+.5,sh=smoothstep(.48,.93,lit),rim=pow(1.-facing,1.75);
- vec3 c=mix(skinAt(n,A.z*(1.-.6*smoothstep(90.,60.,x)*smoothstep(330.,350.,y)*smoothstep(470.,430.,y)*smoothstep(10.,30.,z))*(1.-.75*bk*smoothstep(30.,8.,x)*smoothstep(790.,830.,y))),vec3(.80,.585,.345),tintAt()*step(.01,A.x)*step(P.y,275.)*.85*hairOn),g=wear(y,cs>ct?y-top:tb-y,cs>ct?y-leg:tt-y);g*=mix(.66,1.,sh);g=mix(g,g*.55,rim*.7);g=mix(g,g*.72,clamp(A.z*1.4,0.,1.)*.8);float chin=smoothstep(352.,292.,y+.10*x)*smoothstep(-34.,10.,z)*smoothstep(75.,45.,x);c=mix(c,g,cloth);c*=1.-fold;
+ vec3 c=mix(skinAt(n,A.z*(1.-.6*smoothstep(90.,60.,x)*smoothstep(330.,350.,y)*smoothstep(470.,430.,y)*smoothstep(10.,30.,z))*(1.-.75*bk*smoothstep(30.,8.,x)*smoothstep(790.,830.,y))),vec3(.80,.585,.345),tintAt()*step(.01,A.x)*step(P.y,275.)*.85*hairOn),g=wear(y,cs>ct?y-top:tb-y,cs>ct?y-leg:tt-y);g*=mix(.66,1.,sh);g=mix(g,g*.55,rim*.7);g=mix(g,g*.84,clamp(A.z*1.4,0.,1.)*.8);float chin=smoothstep(352.,292.,y+.10*x)*smoothstep(-34.,10.,z)*smoothstep(75.,45.,x);c*=1.-fold*vec3(.38,.72,.80);c=mix(c,g*(1.-fold*.7),cloth);
  // only the small painted accents of the drawing (knee, ankle, elbow), as a grey high-pass map: no broad light/dark bands, no seam between views
  if(y>300.&&x<430.){bool f=W.z>0.;vec2 u=vec2(((f?P.x:-P.x)+682.)/1365.,1.-y/2048.),t=texture2D(accent,u).rg;float v=mix(1.,(f?t.r:t.g)*.4+.68,smoothstep(.35,.85,abs(W.z))*smoothstep(430.,400.,x)*smoothstep(305.,365.,y)*smoothstep(1850.,1800.,y)*(1.-cloth)*(1.-step(P.y,545.)*smoothstep(200.,180.,x)*step(425.,P.y))*.8*mix(1.,.3,smoothstep(175.,205.,x)*step(y,1000.)));c*=mix(vec3(v*.3+.7,v,v*1.05-.05),vec3(1.),step(1.,v));}
  float eb=min(y-top,min(leg-y,1e3)),et=min(y-tt,tb-y),edge=max(ln(y-top-band,1.)*cs*step(.5,band),ln(tb-y-band,1.)*ct*step(.5,band));c=mix(c,g*.66,edge);c=mix(c,g*.45,max(ln(sh1,1.5),ln(tk,1.5))*.8);
