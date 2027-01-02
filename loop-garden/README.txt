@@ -1,9 +1,15 @@
-LOOP GARDEN v3.22
+LOOP GARDEN v3.23
 ==================
 
 Files
 - index.html (loop_garden_v3_16.html in the source zip) : self-contained HTML music loop instrument
 - COPYING.GPL-2.0 : existing licensed sample/soundfont license copy retained from v3.10 package
+
+Changes in v3.23 (2027-01-02)
+- New pad fold 「重ねる」: two cello articulations (both reuse snd/celli.json) and a galloping cajon (snd/cajon.json).
+- New melody fold 「ルーピング」 (211-214), written for this app. Progression ひとり旅 (Em C G D).
+- One layered sample, 48 bars: ひとり楽団. Original music; only the one-person live-looping idea and instrument mix are borrowed.
+- Checked by rendering; NOT checked by listening.
 
 Changes in v3.22 (2027-01-01)
 - New pad fold 「ラテン」: nylon-string guitar (two articulations of one recording), flamenco claps, a Brazilian funk beat;
