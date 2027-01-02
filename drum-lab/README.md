@@ -25,3 +25,9 @@
 - 3連のリズム（`h` が12文字）では、伴奏も自動ではねる
 
 出どころ：drummate.net（10 Easy Fills、Types of Drum Fills、Tom Fills、12/8 Slow Rock、曲別ページ）、note の ken_groove・music_dojo・takaton_drum、kiyoblo.net、96bit-music.com、lightworker-music.tokyo、dagaku-drum、otonarai.jp、oto-life.com、odasis.net、emastered.com。太鼓の割り当てが書かれていない形は、こちらで決めた。
+
+## 曲を通して叩く
+
+- `SONG_FORMS` に13曲分。前奏4・Aメロ8・サビ8・おわり1（砂漠の宿だけ前奏8）。フィルは題名で呼び出すので、フィルの題名を変えたらここも直す
+- バスドラムは、その曲のベースの位置に合わせたアレンジ。伴奏は場面ごとに楽器が増え、最後で自動で止まる
+- 「通し」の3小節目の足の変化は `VARY`（アレンジ）。曲に出てくる形には付けない（資料では4小節とも同じ曲が多い）
