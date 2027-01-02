@@ -3,7 +3,8 @@
 傾けてすべる坂のゲーム。1回40〜45秒。ラボの実験作。
 
 - `track.js` ステージごとの道の形（`setTrack`）。牧草地は向き・上下・寝かせ（`yaw` `pitch` `bank`）から、宙返りも作れる
-- `world.js` 景色（`buildTown` `buildMeadow`）／`main.js` 走り・カメラ・空・風の道・着がえ／`girl.js` 主人公の部品／`sound.js` 曲と効果音
+- `world.js` 景色（`buildTown` `buildMeadow`）／`main.js` 走り・カメラ・空・風の道・着がえ／`traveler.js` 主人公「風織りの旅人」／`girl.js` 前の仮の主人公（着がえで選べる）／`sound.js` 曲と効果音
+- 旅人の体と服は `body5/`（ゲーム用の軽い版は `body5/lite/`）、姿勢は `motion6/move.js` の `CLIP` `KEYPOSE`。`traveler.js` が、速さ・傾き・ジャンプ・ぶつかりに合わせて姿勢を混ぜる。体か服を作り直したら `body5/build/lite.py` で軽い版も作り直す
 - `CHARACTER.md` キャラクターデザインの依頼書（差しかえ用の決まり）
 - `three.min.js` は three.js r160（MIT、`THREE-LICENSE`）。楽器の音は `../loop-garden/snd/` を使う
 - `a/sky*.webp` は計算で描いた空（横200°、縦 -4°〜58.5°）。太陽の向きは `main.js` の `STAGES` と合わせる

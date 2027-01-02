@@ -3,24 +3,24 @@ import * as T from '../three.min.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),{min,max,sin,cos,PI:pi}=Math;
 export async function createOutfit(girl){
 const Q=girl.Q,[meta,buf]=await Promise.all([fetch(girl.base+'travel.json'+Q).then(r=>r.json()),fetch(girl.base+'travel.bin'+Q).then(r=>r.arrayBuffer())]);
-const P=meta.parts,NB=girl.nb,NC=meta.braid.length,NR=meta.ribbon[0].length,N=NB+NC+NR*2+1,take=(C,k)=>new C(buf,P[k][0],P[k][1]),f32=(a,s)=>Float32Array.from(a,x=>x/s);
-const xr=Array.from({length:NC+NR*2+1},()=>new T.Quaternion()),xd=Array.from({length:NC+NR*2+1},()=>new T.Vector4()),rq=[...girl.U.rq.value,...xr],dq=[...girl.D,...xd];
+const P=meta.parts,NB=girl.nb,NC=meta.braid.length,NR=meta.ribbon[0].length,ND=5,WB=NC+NR*2+ND*2,N=NB+WB+1,take=(C,k)=>new C(buf,P[k][0],P[k][1]),f32=(a,s)=>Float32Array.from(a,x=>x/s);
+const xr=Array.from({length:WB+1},()=>new T.Quaternion()),xd=Array.from({length:WB+1},()=>new T.Vector4()),rq=[...girl.U.rq.value,...xr],dq=[...girl.D,...xd];
 const geo=p=>{const g=new T.BufferGeometry(),A=(k,a,n)=>g.setAttribute(k,new T.BufferAttribute(a,n));A('position',f32(take(Int16Array,p+'pos'),16000),3);A('bi',take(Uint8Array,p+'bone'),4);A('bw',f32(take(Uint8Array,p+'wt'),255),4);A('a',f32(take(Int16Array,p+'uv'),32767/8),3);A('col',f32(take(Uint8Array,p+'col'),255),3);A('kd',Float32Array.from(take(Uint8Array,p+'kind')),1);g.setIndex(new T.BufferAttribute(take(Uint32Array,p+'idx'),1));g.computeVertexNormals();return g};
 const vs='attribute vec3 col;attribute float kd;varying vec3 C;varying float K;\n'+girl.vs.replaceAll(`[${NB}]`,`[${N}]`).replace('void main(){','void main(){C=col;K=kd;');
 
 const fs=girl.common+`uniform sampler2D art;varying vec3 C;varying float K;
 void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;
  float lit=dot(n,normalize(vec3(-.14,.42,.90)))*.5+.5,sh=smoothstep(.48,.93,lit),rim=pow(1.-clamp(n.z,0.,1.),1.75);
- if(K>.5&&K<1.5){if(line>0.){gl_FragColor=vec4(.47,.30,.15,1.);return;}
+ if((K>.5&&K<1.5)||K>5.5){if(line>0.){gl_FragColor=K>5.5?vec4(.74,.53,.29,1.):vec4(.47,.30,.15,1.);return;}
   if(clay>.5){gl_FragColor=vec4(clayAt(n,vec3(.70,.67,.62),0.),1.);return;}
   float u=A.x*8.,s=sin(u*3.1)*.5+sin(u*7.7+A.y*3.)*.3+sin(u*17.)*.12;vec3 a=vec3(.915,.745,.475),b=vec3(.69,.462,.225),c=mix(b,a,clamp(sh*.9+.12+s*.10,0.,1.));
-  c=mix(c,vec3(.99,.90,.69),exp(-pow((A.y-.52-.05*s)/.16,2.))*.42*sh);c=mix(c,b*.80,smoothstep(.34,0.,A.z)*.62);gl_FragColor=vec4(mix(c,b*.92,rim*.55)*C,1.);return;}
+  c=mix(c,vec3(.99,.90,.69),exp(-pow((A.y-.52-.05*s)/.16,2.))*.42*sh);c=mix(c,b*.80,smoothstep(.34,0.,A.z)*.62);gl_FragColor=vec4(inScene(mix(c,b*.92,rim*.55)*C,n),1.);return;}
  vec3 g=C;if(K>3.5&&line>0.)discard;if(A.z>.1&&A.z<.4){g=mix(g,vec3(.27,.232,.17),aa(-.55-A.x));g=mix(g,g*.72,ln(A.x+.58,.05));}if(A.z>.5){vec4 t=texture2D(art,A.xy);if(K>3.5){if(t.a<.35)discard;g=t.rgb/max(t.a,.01);}else g=mix(g,t.rgb,t.a);}
  if(line>0.){gl_FragColor=vec4(C*.30+vec3(.05,.03,.02),1.);return;}
  if(clay>.5){gl_FragColor=vec4(clayAt(n,vec3(.66,.66,.66),0.),1.);return;}
  if(!gl_FrontFacing&&line==0.&&K<3.5)g*=.66;vec3 warm=mix(mix(vec3(.60,.55,.60),vec3(.74,.67,.66),step(.8,g.b)),vec3(1.03,1.,.96),sh);vec3 c=g*warm;c=mix(c,g*vec3(.50,.44,.48),rim*.55);
  if(K>2.5&&K<3.5)c=mix(c,vec3(1.,.93,.70),smoothstep(.80,.97,lit)*.7);else if(K>1.5&&K<2.5)c+=vec3(.10,.07,.05)*smoothstep(.86,.97,lit);
- gl_FragColor=vec4(c,1.);}`;
+ gl_FragColor=vec4(inScene(c,n),1.);}`;
 const U={...girl.U,rq:{value:rq},dq:{value:dq},art:{value:null}},L=.0013,mat=(l,o={})=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,side:l?T.BackSide:T.DoubleSide,uniforms:{...U,line:{value:l}},...o});
 const hairG=new T.Group();{const g=geo('h_');for(const l of[0,L]){const m=new T.Mesh(g,mat(l));m.frustumCulled=false;hairG.add(m)}}girl.group.add(hairG);
 // ---- 服の絵（印・編み上げ・ポケット・マントの刺繍）を描く
@@ -47,11 +47,21 @@ cdp.setUsage(T.DynamicDrawUsage);cdn.setUsage(T.DynamicDrawUsage);cg.setAttribut
 for(const l of[0,L]){const m=new T.Mesh(cg,mat(l,{defines:{SH:1}}));m.frustumCulled=false;wearG.add(m)}girl.group.add(wearG);
 {const a=new T.BufferAttribute(f32(take(Uint8Array,'cov'),255),1);girl.body.setAttribute('cov',a);const I=girl.body.index.array,o=[];for(let i=0;i<I.length;i+=3)if(min(a.array[I[i]],a.array[I[i+1]],a.array[I[i+2]])<=.5)o.push(I[i],I[i+1],I[i+2]);full=girl.body.index;bare=new T.BufferAttribute(new full.array.constructor(o),1)}
 let seen=-1;const borrow=()=>{if(girl.fix.n===seen)return;seen=girl.fix.n;const A=girl.DP.array,B=girl.DN.array,c=cdp.array,d=cdn.array;for(const i of live){const k=cref[i]*3,j=i*3;c[j]=A[k];c[j+1]=A[k+1];c[j+2]=A[k+2];d[j]=B[k];d[j+1]=B[k+1];d[j+2]=B[k+2]}cdp.needsUpdate=cdn.needsUpdate=true};
+// ---- 下着：お尻の凹みをまっすぐ渡る布。色柄と帯の高さは塗りで決める
+const briefG=new T.Group();if(P.b_pos){const g=geo('b_'),src=girl.fsBody,wf=src.slice(src.indexOf('vec3 wear('),src.indexOf('\nvoid main')),fb=girl.common+`uniform sampler2D word;uniform float rise,band,pat,trim,dressed;uniform vec3 c1,c2,c3;varying vec3 C;varying float K;
+${wf}
+void main(){vec3 n=normalize(N);bool bf=!gl_FrontFacing;if(bf&&line==0.)n=-n;float x=abs(P.x),y=P.y,z=P.z,bt=1.-smoothstep(-80.,75.,z),top=mix(868.,850.,bt)-26.*smoothstep(20.,185.,x)-max(rise,dressed*mix(22.,50.,bt)),bk=1.-smoothstep(-14.,26.,z),sx=clamp((x-7.)/185.,0.,1.);if(y<top||(dressed>.5&&(y>866.||(x>112.&&y>828.))))discard;
+ float leg=935.-mix(53.*pow(sx,.72),53.*pow(sx,1.5),bk);leg=mix(leg,935.+13.*smoothstep(14.,44.,x)-66.*pow(clamp((x-30.)/162.,0.,1.),2.3),bk);
+ if(line>0.){gl_FragColor=vec4(.11,.16,.155,1.);return;}float lit=dot(n,normalize(vec3(-.14,.42,.90)))*.5+.5,sh=smoothstep(.48,.93,lit),rim=pow(1.-clamp(n.z,0.,1.),1.75);
+ if(clay>.5){gl_FragColor=vec4(clayAt(n,vec3(.52,.56,.56),0.),1.);return;}
+ vec3 g=wear(y,y-top,y-leg);vec3 k=g;g*=mix(.66,1.,sh);g=mix(g,g*.55,rim*.7);g=mix(g,k*.62,ln(y-top-band,1.)*step(.5,band));g=mix(g,k*.42,max(ln(y-top,1.6),ln(y-leg,1.5))*.8);if(bf)g*=.55;gl_FragColor=vec4(g,1.);}`;
+ for(const l of[0,L*.8]){const m=new T.Mesh(g,new T.ShaderMaterial({vertexShader:vs,fragmentShader:fb,side:l?T.BackSide:T.DoubleSide,uniforms:{...U,line:{value:l}}}));m.frustumCulled=false;briefG.add(m)}
+ girl.group.add(briefG);girl.body.setAttribute('cob',new T.BufferAttribute(f32(take(Uint8Array,'cob'),255),1));girl.U.cloth3.value=1}
 // ---- 揺れもの
-const head=girl.J.head,root=()=>girl.group.parent,q0=new T.Quaternion(),q1=new T.Quaternion(),a=V(),b=V(),c=V(),G=V(0,-9.8,0);
+const head=girl.J.head,root=()=>girl.group.parent,q0=new T.Quaternion(),q1=new T.Quaternion(),a=V(),b=V(),c=V(),G=V(0,-9.8,0),O=V(),FM=new T.Matrix4();
 const chain=(rest,o)=>{const n=rest.length,R=rest.map(p=>V(...p)),len=R.map((p,i)=>i?p.distanceTo(R[i-1]):0);return{n,R,len,p:R.map(p=>p.clone()),o:R.map(p=>p.clone()),q:R.map(()=>new T.Quaternion()),...o}};
 const braid=chain(meta.braid,{k:1.15,drag:.972,stiff:i=>i<2?.30:i<4?.05:.012,bend:.93,r:.030,out:V(0,-.62,-.78)}),rib=meta.ribbon.map((r,i)=>chain(r,{k:3.4+i*.6,drag:.962,bend:.8,stiff:k=>k<2?.03:.004,r:.006}));
-const gm=()=>girl.group.matrixWorld,wp=(k,p,o)=>o.copy(p).sub(girl.J[k]).applyQuaternion(girl.rot[k]).add(girl.pos[k]).applyMatrix4(gm());
+const gm=()=>{FM.copy(girl.group.matrixWorld);FM.elements[12]-=O.x;FM.elements[13]-=O.y;FM.elements[14]-=O.z;return FM},sides=meta.side.map(r=>chain(r,{k:.9,drag:.97,stiff:i=>[0,.30,.16,.09,.06][i],out:V(0,-1,0),bend:.96,r:.004,skip:1})),wp=(k,p,o)=>o.copy(p).sub(girl.J[k]).applyQuaternion(girl.rot[k]).add(girl.pos[k]).applyMatrix4(gm());
 const col=[];// 当たり：線分と太さ
 const a2=(x,y,t)=>x.clone().lerp(y,t);let dressed=true;const caps=()=>{const M=gm(),w=(k,x=0,y=0,z=0)=>V(girl.J[k].x+x,girl.J[k].y+y,girl.J[k].z+z).sub(girl.J[k]).applyQuaternion(girl.rot[k]).add(girl.pos[k]).applyMatrix4(M);col.length=0;
  const hc=w('head',0,.055,-.005);col.push([hc,hc,.108],[w('neck_01',0,-.02,0),w('head',0,0,0),.056],[w('upperarm_l',-.02,.012,-.01),w('upperarm_r',.02,.012,-.01),.060],[w('spine_03',-.055,.02,-.012),w('spine_01',-.045,0,-.008),.086],[w('spine_03',.055,.02,-.012),w('spine_01',.045,0,-.008),.086],[w('pelvis',-.06,-.02,-.02),w('pelvis',.06,-.02,-.02),.112],[w('upperarm_r'),w('lowerarm_r'),.048],[w('upperarm_l'),w('lowerarm_l'),.048],...(dressed?[[w('spine_03',-.052,.03,.062),w('spine_03',.052,.03,.062),.064],[w('spine_02',-.03,0,.03),w('spine_02',.03,0,.03),.075],[w('upperarm_r',-.01,.005,0),a2(w('upperarm_r'),w('lowerarm_r'),.42),.068],[w('upperarm_l',.01,.005,0),a2(w('upperarm_l'),w('lowerarm_l'),.42),.068]]:[]),[w('thigh_l',0,-.05,0),w('calf_l'),.080],[w('thigh_r',0,-.05,0),w('calf_r'),.080])};
@@ -67,7 +77,7 @@ const step=(ch,pos,quat,h,wind,sd)=>{const{n,p,o,len,k,drag,stiff,q,r}=ch,d=drag
  for(let i=1;i<n;i++){const s=stiff(i);if(s){if(ch.out&&i<4)c.copy(ch.out).multiplyScalar(len[i]).applyQuaternion(q[0]);else c.copy(p[i-1]).sub(p[max(0,i-2)]).setLength(len[i]);c.add(p[i-1]);p[i].lerp(c,min(1,s*h*120))}}
  for(let it=0;it<7;it++){for(let i=1;i<n;i++){c.copy(p[i]).sub(p[i-1]);const l=c.length()||1,e=(l-len[i])/l;if(i===1)p[i].addScaledVector(c,-e);else{p[i].addScaledVector(c,-e*.58);p[i-1].addScaledVector(c,e*.42)}
    if(i>1){c.copy(p[i]).sub(p[i-2]);const l2=c.length()||1,m=(len[i]+len[i-1])*(ch.bend||.9);if(l2<m){const e2=(l2-m)/l2*.35;p[i].addScaledVector(c,-e2*.6);if(i>2)p[i-2].addScaledVector(c,e2*.4)}}}
-  if(it%3===0)for(let i=1;i<n;i++)push(p[i],r,i<3?7:0)}
+  if(it%3===0)for(let i=1;i<n;i++)push(p[i],r,ch.skip??(i<3?7:0))}
  for(let i=1;i<n;i++){c.copy(p[i]).sub(p[i-1]);const l=c.length()||1;c.multiplyScalar(len[i]/l-1);for(let j=i;j<n;j++){p[j].add(c);o[j].add(c)}}
  for(let i=1;i<n;i++){c.copy(p[min(i+1,n-1)]).sub(p[i-1]).normalize();a.set(0,-1,0).applyQuaternion(q[i-1]);q[i].setFromUnitVectors(a,c).multiply(q[i-1])}
  c.copy(p[1]).sub(p[0]).normalize();a.set(0,-1,0).applyQuaternion(quat);q0.setFromUnitVectors(a,c);q0.slerp(q1.identity(),.5);q[0].copy(q0).multiply(quat)};
@@ -89,14 +99,14 @@ const cape=(()=>{const A=meta.cape,nu=A.p.length,nv=13,LEN=.53,R0=.19,AN=1.90,n=
  const v2='attribute vec3 a,col;attribute float kd;uniform float line;varying vec3 N,P,A,W,C;varying vec2 U;varying float K;void main(){A=a;C=col;K=kd;P=vec3(0.);W=normal;N=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);if(line>0.)m.xyz+=N*line;gl_Position=projectionMatrix*m;}';
  for(const l of[0,L]){const o_=new T.Mesh(g,new T.ShaderMaterial({vertexShader:v2,fragmentShader:fs,side:l?T.BackSide:T.DoubleSide,uniforms:{...U,line:{value:l}}}));o_.frustumCulled=false;capeG.add(o_)}
  const R_=A.p.map(x=>V(...x)),pin=(i,out)=>{out.set(0,0,0);for(let k=0;k<4;k++){const w=A.w[i][k];if(!w)continue;const nm=girl.names[A.i[i][k]];out.addScaledVector(a.copy(R_[i]).sub(girl.J[nm]).applyQuaternion(girl.rot[nm]).add(girl.pos[nm]),w)}return out.applyMatrix4(gm())};
- let fresh_=true;const fw=V(),c0=V(),NM=p.map(()=>V()),d_=V(),e1=V(),e2=V(),nn=V(),vr=V(),wd=V(),P0=Array.from({length:nu},()=>V());
- return{reset(){fresh_=true},begin(){for(let i=0;i<nu;i++)pin(i,P0[i]);fw.set(0,0,1).applyQuaternion(girl.rot.spine_03).applyQuaternion(rqw);c0.set(0,1.25,.005).sub(girl.J.spine_03).applyQuaternion(girl.rot.spine_03).add(girl.pos.spine_03).applyMatrix4(gm());if(fresh_){const q=girl.rot.spine_03;for(let i=0;i<nu;i++)for(let k=0;k<nv;k++){d_.set(-.25*(i/(nu-1)-.3),-.72,-.55+.25*i/(nu-1)).normalize().applyQuaternion(rqw);p[id(i,k)].copy(P0[i]).addScaledVector(d_,LEN*k/(nv-1));o[id(i,k)].copy(p[id(i,k)])}fresh_=false}},
+ let fresh_=true;const fw=V(),uw=V(),c0=V(),NM=p.map(()=>V()),d_=V(),e1=V(),e2=V(),nn=V(),vr=V(),wd=V(),P0=Array.from({length:nu},()=>V());
+ return{reset(){fresh_=true},begin(){for(let i=0;i<nu;i++)pin(i,P0[i]);fw.set(0,0,1).applyQuaternion(girl.rot.spine_03).applyQuaternion(rqw);uw.set(0,1,0).applyQuaternion(girl.rot.spine_03).applyQuaternion(rqw);c0.set(0,1.25,.005).sub(girl.J.spine_03).applyQuaternion(girl.rot.spine_03).add(girl.pos.spine_03).applyMatrix4(gm());if(fresh_){const q=girl.rot.spine_03;for(let i=0;i<nu;i++)for(let k=0;k<nv;k++){d_.set(-.25*(i/(nu-1)-.3),-.72,-.55+.25*i/(nu-1)).normalize().applyQuaternion(rqw);p[id(i,k)].copy(P0[i]).addScaledVector(d_,LEN*k/(nv-1));o[id(i,k)].copy(p[id(i,k)])}fresh_=false}},
   step(h){const dr=.988**(h*120);for(let i=0;i<nu;i++){p[id(i,0)].copy(P0[i]);o[id(i,0)].copy(P0[i])}
    for(let i=0;i<nu;i++)for(let k=1;k<nv;k++){const j=id(i,k),q=p[j];vr.copy(q).sub(o[j]);const sp=vr.length();if(sp>.12)vr.multiplyScalar(.12/sp);o[j].copy(q);
     e1.copy(p[id(min(i+1,nu-1),k)]).sub(p[id(max(i-1,0),k)]);e2.copy(p[id(i,min(k+1,nv-1))]).sub(p[id(i,k-1)]);nn.crossVectors(e1,e2).normalize();NM[j].copy(nn);
     const wl=api.wind.length(),g1=1+.26*sin(time*1.9+i*.25-k*.30)+.12*sin(time*4.1-i*.4+k*.25);wd.copy(api.wind).multiplyScalar(g1);wd.y+=wl*(.20+.16*sin(time*2.6+i*.40-k*.45));wd.z+=wl*.16*sin(time*2.2-i*.35-k*.40);wd.addScaledVector(vr,-1/h);
     // はためき：根元から裾へ走る波
-    const f=wd.dot(nn)*4.4+wl*(k/nv)*3.4*sin(time*(5.5+wl*.75)-k*.85+i*.42);q.addScaledVector(vr,dr).addScaledVector(nn,f*h*h).addScaledVector(wd,1.3*h*h);q.y-=9.8*h*h;if(k>1){const z=d_.copy(q).sub(c0).dot(fw);if(z>0)q.addScaledVector(fw,-min(z,.25)*160*h*h-z*.02)}}
+    const f=wd.dot(nn)*4.4+wl*(k/nv)*3.4*sin(time*(5.5+wl*.75)-k*.85+i*.42);q.addScaledVector(vr,dr).addScaledVector(nn,f*h*h).addScaledVector(wd,1.3*h*h);q.addScaledVector(G,h*h);if(k>1){const z=d_.copy(q).sub(c0).dot(fw);if(z>0)q.addScaledVector(fw,-min(z,.25)*160*h*h-z*.02);const y=d_.dot(uw)-.085;if(k>2&&y>0){q.addScaledVector(uw,-min(y,.3)*260*h*h-y*.05)}/* 頭にかぶさらない */}}
    for(let it=0;it<5;it++){for(const[x,y,l,s]of L_){const A_=p[x],B_=p[y],fx=x%nv===0,fy=y%nv===0;if(fx&&fy)continue;d_.copy(B_).sub(A_);const ln=d_.length()||1e-6;let c=(ln-l)/ln*s;if(s<.4&&ln>l)c*=.15;if(fx)B_.addScaledVector(d_,-c);else if(fy)A_.addScaledVector(d_,c);else{A_.addScaledVector(d_,c*.5);B_.addScaledVector(d_,-c*.5)}}
     if(it%2===0)for(let i=0;i<nu;i++)for(let k=1;k<nv;k++)push(p[id(i,k)],.022,k<3?1:0)}},
   hold(ch){for(let i=2;i<ch.n;i++){const q=ch.p[i];let W=0;nn.set(0,0,0);e1.set(0,0,0);for(let j=0;j<n;j++){const d=p[j].distanceToSquared(q);if(d>.0256)continue;const g=Math.exp(-d/.0022);W+=g;e1.addScaledVector(p[j],g);nn.addScaledVector(NM[j],-g)}if(W<.02)continue;e1.divideScalar(W);nn.normalize();const e=.038-d_.copy(q).sub(e1).dot(nn);if(e>0){const s=min(e,.03)*.30*min(1,W*3);q.addScaledVector(nn,s);ch.o[i].addScaledVector(nn,s);const vn=d_.copy(q).sub(ch.o[i]).dot(nn);if(vn<0)ch.o[i].addScaledVector(nn,vn*.8)}}},
@@ -107,17 +117,17 @@ const cape=(()=>{const A=meta.cape,nu=A.p.length,nv=13,LEN=.53,R0=.19,AN=1.90,n=
    for(let q_=0;q_<m*3;q_++){const c0=pos[q_];pos[q_]=c0+nor[q_]*.0013;pos[q_+m*3]=c0-nor[q_]*.0013}pa.needsUpdate=na.needsUpdate=true}}})();
 
 // ---- 腰の帯：骨盤についていき、かがむと前を支点に後ろが下がって背中から離れる
-const WP=V(...meta.waist),wx=V(1,0,0),waist=()=>{const P_=girl.rot.pelvis,at=NC+NR*2;q1.copy(P_).invert();let hip=0;for(const s of['l','r']){a.copy(girl.J['calf_'+s]).sub(girl.J['thigh_'+s]).normalize().applyQuaternion(girl.rot['thigh_'+s]).applyQuaternion(q1);hip+=max(0,Math.atan2(a.z,-a.y))/2}
+const WP=V(...meta.waist),wx=V(1,0,0),waist=()=>{const P_=girl.rot.pelvis,at=WB;q1.copy(P_).invert();let hip=0;for(const s of['l','r']){a.copy(girl.J['calf_'+s]).sub(girl.J['thigh_'+s]).normalize().applyQuaternion(girl.rot['thigh_'+s]).applyQuaternion(q1);hip+=max(0,Math.atan2(a.z,-a.y))/2}
  b.set(0,1,0).applyQuaternion(girl.rot.spine_03).applyQuaternion(q1);const sp=max(0,Math.atan2(b.z,b.y)),g=min(1,max(0,hip*.42+sp*.55-.16));girl.U.gap.value=g;q0.setFromAxisAngle(wx,-g*.13);const r=xr[at].copy(P_).multiply(q0);u.copy(WP);u.z-=g*.046;u.sub(girl.J.pelvis).applyQuaternion(P_).add(girl.pos.pelvis);t.copy(u).sub(a.copy(WP).applyQuaternion(r)).multiplyScalar(.5);qq.set(t.x,t.y,t.z,0).multiply(r);xd[at].set(qq.x,qq.y,qq.z,qq.w)};
 const wq=V(),hq=new T.Quaternion(),bp=V();let fresh=true;
-const api={hairG,U,wind:V(-3,0,0),
- update(dt){const r=root();r.updateMatrixWorld(true);r.matrixWorld.decompose(bp,rqw,wq);hq.copy(rqw).multiply(girl.rot.head);caps();if(dressed){borrow();waist();cape.begin()}
+const api={hairG,U,wind:V(-3,0,0),G,O,wearG,briefG,vs,fs,N,
+ update(dt){const r=root();r.updateMatrixWorld(true);r.matrixWorld.decompose(bp,rqw,wq);hq.copy(rqw).multiply(girl.rot.head);caps();waist();if(dressed){borrow();cape.begin()}
   const settle=dt<=0||fresh;if(fresh){cape.reset();cape.begin()}const n=fresh?90:settle?16:max(1,min(6,Math.round(dt*120))),h=settle?1/120:dt/n;
-  if(fresh){for(const ch of[braid,...rib])ch.R.forEach((p,i)=>{wp('head',p,ch.p[i]);ch.o[i].copy(ch.p[i])});fresh=false}
-  for(let i=0;i<n;i++){time+=h;const A=wp('head',braid.R[0],V());step(braid,A,hq,h,api.wind,0);
+  if(fresh){for(const ch of[braid,...rib,...sides])ch.R.forEach((p,i)=>{wp('head',p,ch.p[i]);ch.o[i].copy(ch.p[i])});fresh=false}
+  for(let i=0;i<n;i++){time+=h;const A=wp('head',braid.R[0],V());step(braid,A,hq,h,api.wind,0);sides.forEach((c_,k)=>step(c_,wp('head',c_.R[0],V()),hq,h,api.wind,7+k*2));
    const e=braid.n-1,f=.44/.5*(NC-1),j=Math.floor(f),w=f-j,an=V().lerpVectors(braid.p[j],braid.p[min(j+1,e)],w);rib.forEach((c_,k)=>{const o=V(...meta.ribbon[k][0]).sub(V(meta.braid[0][0],meta.braid[0][1]-.44,meta.braid[0][2])).applyQuaternion(braid.q[j]).add(an);step(c_,o,braid.q[j],h,api.wind,3+k*2)});if(dressed){cape.step(h);if(hairG.visible)cape.hold(braid)}}
-  inv.copy(gm()).invert();iq.copy(rqw).invert();const kc=settle?1:1-Math.exp(-dt*26);calm(braid,kc);{const e=.44/.5*(NC-1),j=Math.floor(e),w=e-j,ba=V().lerpVectors(braid.p[j],braid.p[j+1],w),bs=V().lerpVectors(braid.s[j],braid.s[j+1],w).sub(ba);for(const r_ of rib){calm(r_,kc);for(const x of r_.s)x.add(bs);r_.back=bs}}write(braid,0);rib.forEach((c_,k)=>{write(c_,NC+k*NR);for(const x of c_.s)x.sub(c_.back)});if(dressed)cape.write(inv)},
- on:true,wear(on){dressed=api.on=on;wearG.visible=on;girl.U.dressed.value=+on;girl.U.gap.value=0;girl.body.setIndex(on?bare:full);if(on){seen=-1;cape.reset()}},capeG,hair(on){hairG.visible=on},
+  inv.copy(gm()).invert();iq.copy(rqw).invert();const kc=settle?1:1-Math.exp(-dt*26);calm(braid,kc);{const e=.44/.5*(NC-1),j=Math.floor(e),w=e-j,ba=V().lerpVectors(braid.p[j],braid.p[j+1],w),bs=V().lerpVectors(braid.s[j],braid.s[j+1],w).sub(ba);for(const r_ of rib){calm(r_,kc);for(const x of r_.s)x.add(bs);r_.back=bs}}write(braid,0);sides.forEach((c_,k)=>{calm(c_,kc);write(c_,NC+NR*2+k*ND)});rib.forEach((c_,k)=>{write(c_,NC+k*NR);for(const x of c_.s)x.sub(c_.back)});if(dressed)cape.write(inv)},
+ on:true,wear(on){dressed=api.on=on;wearG.visible=on;girl.U.dressed.value=+on;girl.body.setIndex(on?bare:full);if(on){seen=-1;cape.reset()}},capeG,hair(on){hairG.visible=on},
  lift:.0255,
  reset(){fresh=true;cape.reset()}};api.wear(true);
 return api}

@@ -3,6 +3,9 @@ import {setTrack,KEY,at,yaw,surf,baseY,half,LEN,SEA,JUMPS,BLOCKS,WIND,lift,tan,r
 import {buildTown,buildMeadow,U,toon} from './world.js?v=2';
 import {Girl,FITS,HAIRS,COLORS,RIDES} from './girl.js?v=2';
 import {sound,unlock} from './sound.js?v=3';
+import {Traveler,loadTraveler} from './traveler.js?v=1';
+// 新しい主人公（風織りの旅人）。ほかの衣装は前からの仮の姿
+const FIT={kaze:['風織りの旅人','board'],...FITS},NEW=()=>cfg.fit==='kaze';FIT.travel=['旅人（仮）','sail'];let traveler=null;
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),D=Math.PI/180,ease=(d,k)=>1-Math.exp(-d*k);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('sorasaka.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('sorasaka.'+k,JSON.stringify(v))}catch{}}};
 const dir=(az,el)=>V(Math.sin(az*D)*Math.cos(el*D),Math.sin(el*D),-Math.cos(az*D)*Math.cos(el*D));
@@ -63,12 +66,12 @@ function makeFlowers(cols){const L=[];for(let s=8;s<LEN-4;s+=.42){if(JUMPS.some(
 /* ---- 光の尾 ---- */
 const NT=44,trail=(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(NT*6),3));const a=new Float32Array(NT*2*2);for(let i=0;i<NT;i++)for(const j of[0,1]){a[(i*2+j)*2]=i/(NT-1);a[(i*2+j)*2+1]=j}g.setAttribute('uv',new T.BufferAttribute(a,2));const I=[];for(let i=0;i<NT-1;i++){const k=i*2;I.push(k,k+1,k+3,k,k+3,k+2)}g.setIndex(I);const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{o:{value:0},c0:windU.c0,c1:windU.c1},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;uniform float o;uniform vec3 c0,c1;void main(){float e=1.-abs(u.y*2.-1.);gl_FragColor=vec4(mix(c0,c1,e*(1.-u.x)),e*(1.-u.x)*o*.75);\n#include <colorspace_fragment>\n}'}));m.frustumCulled=false;scene.add(m);return m})();let TR=[];
 /* ---- 状態 ---- */
-const cfg=Object.assign({sens:1,stage:'meadow',fit:'travel',hair:'braid',hc:3,ride:'sail'},store.get('cfg',{}));if(!STAGES[cfg.stage])cfg.stage='meadow';if(!FITS[cfg.fit])cfg.fit='travel';if(!HAIRS[cfg.hair])cfg.hair='long';if(!RIDES[cfg.ride])cfg.ride='skate';const save=()=>store.set('cfg',cfg);
-let girl=null;const dress=()=>{const p=girl&&girl.root.position.clone();if(girl)girl.dispose(scene);girl=new Girl(scene,{fit:cfg.fit,hair:cfg.hair,hairC:COLORS[cfg.hc]||COLORS[0],ride:cfg.ride});if(p)girl.root.position.copy(p)};
+const cfg=Object.assign({sens:1,stage:'meadow',fit:'kaze',hair:'braid',hc:3,ride:'board'},store.get('cfg',{}));if(!cfg.v){cfg.v=2;cfg.fit='kaze';cfg.ride='board'}if(!STAGES[cfg.stage])cfg.stage='meadow';if(!FIT[cfg.fit])cfg.fit='kaze';if(!HAIRS[cfg.hair])cfg.hair='long';if(NEW())cfg.ride='board';else if(!RIDES[cfg.ride])cfg.ride='skate';const save=()=>store.set('cfg',cfg);
+let girl=null;const dress=()=>{const p=girl&&girl.root.position.clone();if(girl)girl.dispose(scene);girl=NEW()&&traveler?new Traveler(scene,traveler):new Girl(scene,{fit:cfg.fit,hair:cfg.hair,hairC:COLORS[cfg.hc]||COLORS[0],ride:cfg.ride});if(p)girl.root.position.copy(p)};
 let W=null,ST=null,group=null;
 const P={};let mode='load',time=0,slow=1,input='tilt',steer=0,gas=0,raw=0,rawP=0,zero=null,zeroP=0,keys={},touch=null,passed=new Set(),shake=0;
 const reset=()=>{Object.assign(P,{s:4,x:0,vx:0,v:0,y:surf(4),vy:0,air:false,jump:null,big:false,free:false,h:0,vh:0,press:-9,lean:0,yo:0,pitch:0,crouch:.1,hitT:0,near:0,over:0,jumps:0,on:false,glow:0,wl:0,spin:0,ft:0,bloom:0});P.q=null;passed.clear();slow=1;fi=0;TR=[];camInit=0;if(flowers){flowers.geometry.attributes.born.array.fill(1e9);flowers.geometry.attributes.born.needsUpdate=true}sound.wind(false)};
-async function loadStage(k){mode='load';document.body.classList.remove('ready');const t=await skyOf(k);await new Promise(r=>setTimeout(r,60));cfg.stage=k;save();ST=STAGES[k];
+async function loadStage(k){mode='load';document.body.classList.remove('ready');const t=await skyOf(k);if(NEW()&&!traveler)traveler=await loadTraveler().catch(e=>{console.error(e);cfg.fit='travel';cfg.ride='sail';return null});await new Promise(r=>setTimeout(r,60));cfg.stage=k;save();ST=STAGES[k];
  if(group){scene.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose()})}setTrack(k);group=new T.Group();scene.add(group);W=ST.build(group);for(const w of WIND)group.add(windMesh(w));flowers=makeFlowers(ST.fl);group.add(flowers);
  skyM.uniforms.t.value=t;const tw=k==='town';sea.visible=isl.visible=tw;mist.visible=alps.visible=!tw;sea.position.y=mist.position.y=SEA;isl.position.y=SEA+213;alps.position.y=SEA+330;sun.color.set(ST.lc);sun.intensity=ST.li;hemi.color.set(ST.hemi[0]);hemi.groundColor.set(ST.hemi[1]);hemi.intensity=ST.hemi[2];scene.fog.color.set(ST.fog[0]);scene.fog.near=ST.fog[1];scene.fog.far=ST.fog[2];petal.material.color.set(ST.petal);g1.material.color.set(ST.glare[0]);g1.material.opacity=ST.glare[1];g2.material.color.set(ST.glare[2]);windU.c0.value.set(ST.wind[0]);windU.c1.value.set(ST.wind[1]);sound.stage(k);
  if(!girl)dress();reset();mode='title';ui();document.body.classList.add('ready')}
@@ -116,7 +119,7 @@ function camera(dt){
  const por=cam.aspect<1,gp=girl.root.position;
  if(mode==='title'||mode==='load'){const a=time*.07,r=por?5.6:4.5;cp.copy(at(P.s,0,0)).add(V(Math.sin(a*.9)*.9-.35,por?1.5:1.2,r));look.copy(gp).add(V(por?0:.9,por?.7:1.05,-6));fov=por?60:50;roll=0;cu.set(0,1,0);camInit=0}
  else if(mode==='dress'){const a=-.15+Math.sin(time*.35)*1.1+(dressA||0),d=por?5.2:4.6;cp.copy(gp).add(V(Math.cos(a)*d,1.25,-Math.sin(a)*d));look.copy(gp).add(V(0,por?.35:.95,0));if(!por)look.add(V(-Math.sin(a)*-1.15,0,Math.cos(a)*1.15).multiplyScalar(-1));fov=por?38:32;roll=0;cu.set(0,1,0);camInit=0}
- else if(mode==='fly'||mode==='end'){const k=cl(P.ft/2.6,0,1),e=k*k*(3-2*k),a=yaw(P.s)-.1,back=5.6+e*2.8,side=-e*3.4;q0.copy(gp).add(V(-Math.sin(a)*back+Math.cos(a)*side,1.9-e*3.1,Math.cos(a)*back+Math.sin(a)*side));cp.lerp(q0,ease(dt,3/slow));tl.copy(gp).add(V(Math.sin(a)*5,.9+e*1.1,-Math.cos(a)*5));look.lerp(tl,ease(dt,7));fov+=(58-fov)*ease(dt,1.5);roll+=(.04-roll)*ease(dt,2);cu.lerp(V(0,1,0),ease(dt,4)).normalize()}
+ else if(mode==='fly'||mode==='end'){const k=cl(P.ft/2.6,0,1),e=k*k*(3-2*k),a=yaw(P.s)-.1,nw=NEW()&&traveler,back=5.6+e*(nw?-.3:2.8),side=-e*(nw?2.2:3.4);q0.copy(gp).add(V(-Math.sin(a)*back+Math.cos(a)*side,1.9-e*(nw?2.2:3.1),Math.cos(a)*back+Math.sin(a)*side));cp.lerp(q0,ease(dt,3/slow));const fw=nw?5-e*3.6:5;tl.copy(gp).add(V(Math.sin(a)*fw,.9+e*(nw?-.1:1.1)*(por?1:.3),-Math.cos(a)*fw));look.lerp(tl,ease(dt,7));fov+=(58-fov)*ease(dt,1.5);roll+=(.04-roll)*ease(dt,2);cu.lerp(V(0,1,0),ease(dt,4)).normalize()}
  else{const back=(por?5.5:4.9)+Math.max(0,gas)*.5,hi=(por?2.5:2.05)+(P.air?.35:0),sb=P.s-back,path=KEY==='meadow'&&!P.air;
   if(path){at(sb,P.x*.84,hi+P.h*.5,q0);{const b=cl(Math.min((P.s-440)/30,(668-P.s)/30),0,1);at(P.s+9-b*4.6,P.x*(.55+b*.3)+P.vx*.22,.7+P.h*.4,tl)}}
   else{at(sb,P.x*.84,0,q0);const gy=P.y+(baseY(sb)-baseY(P.s))*(P.air?.55:.8);q0.y=Math.max(gy,surf(sb)+.1)+hi;at(P.s+9,P.x*.55+P.vx*.22,0,tl);tl.y=P.y+(baseY(P.s+9)-baseY(P.s))*.62+(por?1.15:1)}
@@ -125,7 +128,7 @@ function camera(dt){
 let dressA=0;
 /* ---- 1コマ ---- */
 const im=new T.Matrix4(),iq=new T.Quaternion(),ie=new T.Euler(),sc=V(),wv=V();
-function update(dt){
+let update=function(dt){
  const d=dt*slow,still=mode==='title'||mode==='load'||mode==='dress';if(mode==='load')return;time+=d;U.time.value=time;
  if(mode==='run'||mode==='fly'){const n=Math.max(1,Math.ceil(d/.009));for(let i=0;i<n;i++)step(d/n)}
  if(mode==='fly'||mode==='end'){P.ft+=dt;slow+=((P.ft<.5?.9:.3)-slow)*ease(dt,2.6);if(mode==='fly'&&P.ft>3.3)showEnd()}
@@ -136,7 +139,7 @@ function update(dt){
  if(air){qe.set(P.pitch,-yaw(P.s)-P.yo,0,'YXZ');qf.setFromEuler(qe);u0.set(0,1,0)}else{r0.crossVectors(t0,u0).normalize();u0.crossVectors(r0,t0).normalize();qm.makeBasis(r0,u0,q1.copy(t0).negate());qf.setFromRotationMatrix(qm).multiply(iq.setFromAxisAngle(V(0,1,0),-P.yo))}
  if(!P.q)P.q=qf.clone();else P.q.slerp(qf,ease(d,air||time-(P.t0||-9)<1.2?9:26));
  const k=Math.min(1,fast/12);if(fast)wv.copy(t0).multiplyScalar(-Math.min(6.6,fast)).addScaledVector(u0,.5+k*(2+Math.sin(time*2.3))).addScaledVector(right(P.s,r0),k*(5+Math.sin(time*1.3)-steer*1.6));else wv.set(mode==='dress'?-.6:1.1+Math.sin(time*.6)*.5,.1,mode==='dress'?1.6:2.1+Math.sin(time*.9)*.7);
- girl.update(Math.min(d,.04)||.0001,{pos:gp,yaw:yaw(P.s),q:P.q,lean:P.lean,steer:mode==='run'?steer:0,crouch:still?.04:P.crouch,air:still?0:P.air?1:P.free?.95:.8,fly:P.air||P.free,spin:P.spin,up:u0,wind:wv,idle:still?1:0,spread:still?.15:.25,face:mode==='dress'?.3:.72,hy:mode==='dress'?-1.2+Math.sin(time*.5)*.25:-.1-steer*.3});
+ girl.update(Math.min(d,.04)||.0001,{pos:gp,yaw:yaw(P.s),q:P.q,lean:P.lean,steer:mode==='run'?steer:0,crouch:still?.04:P.crouch,air:still?0:P.air?1:P.free?.95:.8,fly:P.air||P.free,spin:P.spin,up:u0,wind:wv,idle:still?1:0,spread:still?.15:.25,face:mode==='dress'?.3:.72,hy:mode==='dress'?-1.2+Math.sin(time*.5)*.25:-.1-steer*.3,P,mode,gas,rdt:dt,t:time,cam,light:mode==='dress'?null:ST.light,stage:KEY,fwd:t0,next:JUMPS.find(j=>j.from>P.s-.5)});
  camera(dt);
  for(const m of[sky,sea,mist,alps]){m.position.x=cam.position.x;m.position.z=cam.position.z}sky.position.y=cam.position.y;isl.position.x=cam.position.x*.9;isl.position.z=cam.position.z*.9;
  const ctr=mode==='fly'||mode==='end'||still?gp:at(P.s+20,0,0);sun.target.position.set(Math.round(ctr.x/2)*2,Math.round(ctr.y/2)*2,Math.round(ctr.z/2)*2);sun.position.copy(sun.target.position).addScaledVector(mode==='dress'?q1.copy(cam.position).sub(gp).setY(3.4).normalize():ST.light,105);
@@ -150,7 +153,7 @@ function update(dt){
  {const q=still?at(70+Math.sin(time*.05)*20,0,17):mode==='run'?at(P.s+40+Math.sin(time*.3)*8,0,0):at(P.s+22,0,0);if(mode==='run')q.y+=13;if(mode==='fly'||mode==='end')q.y=P.y+1.5;birds.forEach((b,i)=>{b.g.position.set(q.x+b.o.x*1.6+Math.sin(time*.5+b.f)*1.5,q.y+b.o.y+Math.sin(time*.8+b.f)*.6,q.z+b.o.z-8);b.g.rotation.y=-yaw(P.s);const fl=Math.sin(time*6.5+b.f)*.5*(Math.sin(time*.6+b.f)>-.2?1:.15)+.14;b.w[0].rotation.z=-fl;b.w[1].rotation.z=fl})}
  const pg=P.s/LEN;sound.level(pg<.13?0:pg<.36?1:pg<.57?2:3);if(mode==='run')sound.ride(P.v,P.air||P.free||cfg.ride!=='skate',steer);else if(mode==='fly')sound.ride(13,true,0);
  if(mode==='run'){const n=Math.round(P.wl/windLen()*100);if(n!==lastN){lastN=n;$('n').textContent=n}$('bar').style.transform=`scaleX(${cl(pg,0,1)})`;$('hud').classList.toggle('wind',P.on)}
-}
+};
 let lastN=-1;
 /* ---- 画面の大きさと、重い時の逃げ道 ---- */
 let pr=Math.min(2,devicePixelRatio||1);const size=()=>{const w=innerWidth,h=innerHeight;ren.setPixelRatio(pr);ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
@@ -165,8 +168,8 @@ $('center').onclick=()=>{zero=cl(raw,-25,25);zeroP=rawP;say('いまの角度が�
 function ui(){$('sub').textContent=ST.name;$('stages').innerHTML=Object.entries(STAGES).map(([k,s])=>`<button data-k="${k}" aria-pressed="${k===KEY}"><b>${s.name}</b><small>${s.note}</small></button>`).join('');for(const b of $('stages').children)b.onclick=()=>{if(b.dataset.k!==KEY)loadStage(b.dataset.k).catch(fail)}}
 const fail=()=>{$('load').textContent='読み込めませんでした。通信を確かめて、開き直してください'};
 function closet(){const row=(t,k,o,f)=>`<div class="rw"><span>${t}</span><div>${o.map(([v,n])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(cfg[k])===String(v)}"${f?` class="col" style="--c:${n}" aria-label="髪の色"`:''}>${f?'':n}</button>`).join('')}</div></div>`;
- $('rows').innerHTML=row('衣装','fit',Object.entries(FITS).map(([k,a])=>[k,a[0]]))+row('髪型','hair',Object.entries(HAIRS))+row('髪の色','hc',COLORS.map((c,i)=>[i,c]),1)+row('乗り物','ride',Object.entries(RIDES));
- for(const b of $('rows').querySelectorAll('button'))b.onclick=()=>{const k=b.dataset.k;cfg[k]=k==='hc'?+b.dataset.v:b.dataset.v;if(k==='fit')cfg.ride=FITS[cfg.fit][1];save();dress();const y=$('closet').scrollTop,xs=[...$('rows').querySelectorAll('.rw div')].map(e=>e.scrollLeft);closet();$('closet').scrollTop=y;[...$('rows').querySelectorAll('.rw div')].forEach((e,i)=>e.scrollLeft=xs[i])}}
+ $('rows').innerHTML=row('衣装','fit',Object.entries(FIT).map(([k,a])=>[k,a[0]]))+(NEW()?'':row('髪型','hair',Object.entries(HAIRS))+row('髪の色','hc',COLORS.map((c,i)=>[i,c]),1)+row('乗り物','ride',Object.entries(RIDES)));
+ for(const b of $('rows').querySelectorAll('button'))b.onclick=async()=>{const k=b.dataset.k;cfg[k]=k==='hc'?+b.dataset.v:b.dataset.v;if(k==='fit')cfg.ride=FIT[cfg.fit][1];save();if(NEW()&&!traveler)traveler=await loadTraveler().catch(()=>null);dress();const y=$('closet').scrollTop,xs=[...$('rows').querySelectorAll('.rw div')].map(e=>e.scrollLeft);closet();$('closet').scrollTop=y;[...$('rows').querySelectorAll('.rw div')].forEach((e,i)=>e.scrollLeft=xs[i])}}
 $('dress').onclick=()=>{closet();mode='dress';document.body.classList.add('dress')};$('done').onclick=()=>{mode='title';document.body.classList.remove('dress')};
 const sens=()=>{$('sens').textContent='曲がりやすさ：'+(cfg.sens<.9?'ひかえめ':cfg.sens>1.1?'敏感':'ふつう')};$('sens').onclick=()=>{cfg.sens=cfg.sens<.9?1:cfg.sens>1.1?.75:1.35;save();sens()};sens();
 document.addEventListener('visibilitychange',()=>{document.hidden?sound.pause():sound.resume()});

@@ -141,6 +141,9 @@ const through=t=>{const[i,u]=where(t),v=SEQ[i][2](u),nx=SEQ[(i+1)%NS],pv=SEQ[(i+
 const brake=t=>5*(1-sm((t-.3)/1.2)+sm((t-7.5)/.5)),crash=t=>t<.66?4.6:t<.80?4.6-3.8*(t-.66)/.14:.8+3.8*sm((t-1.5)/1.6);
 // 名前・長さ・足元の流れ・姿勢・乗り物の上か・見せ方（0 立ち 1 板 2 高く跳ぶ 3 空）
 export const MODES=[['立つ',7,()=>0,t=>lag(stand,t,1.2),0],['歩く',WALK*4,()=>STEP*2/WALK,walkAt,0],['くつろぎ',8,()=>2.4,t=>lag(easy,t,1.2),1],['滑る',4.4,()=>4.2,t=>lag(glide,t),1],['加速',5.6,t=>4+3.4*(sm(t/.9)-sm((t-4)/1.4)),t=>lag(fast,t),1],['曲がる',5.4,()=>5.2,t=>lag(carve,t),1],['反り跳び',JD,()=>5.2,jumpAt,2],['前傾跳び',JD,()=>5.2,swoopAt,2],['つかみ',JD,()=>5.2,grabAt,2],['ぶつかる',BD,crash,t=>lag(bump,t,.7),1],['ゴール後',SD,()=>2,skyAt,3],['決め',GD,brake,goalAt,4],['通し',TOTAL,t=>{const[i,u]=where(t);return i===4?crash(u):SP[i]},through,2]];
+// ゲーム用：場面ごとの姿勢。跳ぶ動きは高さを抜いてある（高さはゲーム側が決める）。T0〜T1 が空中
+const ground=f=>t=>{const o=f(t);o[AT.root+3]=0;return o},tuck=f=>t=>{const o=f(t),k=sm((t-T0)/.16)*sm((T1-t)/.16);o[AT.root+3]=-.72*min(0,o[AT.hip+1]+.06)*k;return o};
+export const CLIP={easy:t=>lag(easy,t,1.2),glide:t=>lag(glide,t),fast:t=>lag(fast,t),bump:t=>lag(bump,t,.7),arch:ground(jumpAt),lean:tuck(swoopAt),grab:tuck(grabAt),sky:skyAt,T0,T1},KEYPOSE={toe:vec(TOE),heel:vec(HEEL),coil:vec(COIL)},BRD=AT.brd,ROOT=AT.root;
 export const sample=(mode,t)=>MODES[mode][3](t),blend=mix,height=v=>v[AT.root+3],board=v=>part(v,'brd');
 // ---- 骨へ渡す
 export function pose(g,root,v){

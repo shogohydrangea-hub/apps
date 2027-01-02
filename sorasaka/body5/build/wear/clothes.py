@@ -103,11 +103,11 @@ def tube(M,Q,r,W,col,cn=8,kind=0,flat=1.,nd=None):
 def build(M,N):
  cov=np.zeros(len(BX));ax_=lambda B:np.abs(B[:,0])
  # ---- blouse: collarbones to under the bodice
- arm=lambda B,k=.80:(DWA(B)-k)*.06
+ arm=lambda B,k=.94:(DWA(B)-k)*.06
  kA=KD(BX);DWA=lambda B:CUR[1] if CUR is not None and CUR[0] is B else AWT[kA.query(B)[1]]
  fb=lambda B:np.maximum.reduce([B[:,1]-(1.408+.012*ss((-.0-B[:,2])/.04)),1.135-B[:,1],arm(B)])
  bust=lambda B:np.exp(-((B[:,1]-1.235)/.06)**2)*ss((B[:,2]-.03)/.05)
- F=shell(M,N,fb,lambda B:.0045+.0036*bust(B),WHITE,smooth=26,smask=lambda B:.12+.88*ss((B[:,2]-.03)/.03)*ss((1.37-B[:,1])/.03),arm=.72,fine=False);cov=np.maximum(cov,-F)
+ F=shell(M,N,fb,lambda B:.0045+.0036*bust(B),WHITE,smooth=26,smask=lambda B:.12+.88*ss((B[:,2]-.03)/.03)*ss((1.37-B[:,1])/.03),arm=.86,fine=False);cov=np.maximum(cov,-F)
  # ---- bodice: full back, low under the bust in front, wide straps
  def fv(B):
   x=ax_(B);y=B[:,1];z=B[:,2];bk=ss((.035-z)/.05)
@@ -133,6 +133,7 @@ def build(M,N):
   V=np.array(V).transpose(1,0,2).reshape(-1,3);T=grid(n,len(rows));ctr=S+a*((V-S)@a)[:,None]
   if (nrm(V,T)*(V-ctr)).sum()<0:T=T[:,::-1]
   sv=(V-S)@a;Wt=np.zeros((len(V),NB));k=ss((sv+.030)/.052);Wt[:,names.index('upperarm'+sd)]=k*.88;Wt[:,names.index('upperarm_tw'+sd)]=k*.12*ss(sv/.1);Wt[:,names.index('upperarm'+sd)]+=k-Wt.sum(1);Wt[:,names.index('clavicle'+sd)]=(1-k)*.65;Wt[:,names.index('spine_03')]=(1-k)*.35;M.add(V,T,Wt,np.tile(np.array(Cc),(n,1)),None,0);SURF.append((V,nrm(V,T),Wt,np.full(len(V),-1)))
+ for sd in('_l','_r'):S_=J['upperarm'+sd];a_=un(J['lowerarm'+sd]-S_);q_=(BX-S_)@a_;cov=np.maximum(cov,np.where((AWT>.3)&(BX[:,0]*S_[0]>0),np.minimum(q_+.03,.100-q_),-1))
  # ---- shorts
  m0=len(M.P)
  tp=lambda B:np.interp(B[:,2],[-.08,.0,.10],[1.012,1.004,.984])
@@ -250,4 +251,17 @@ def build(M,N):
  na=22;f_=np.linspace(.3,4.75,na)/len(key)*96;i0=np.floor(f_).astype(int);u=(f_-i0)[:,None];lp=lambda A:A[i0%96]*(1-u)+A[(i0+1)%96]*u;AP=lp(Q)+lp(Nn)*.002-np.array([0,.006,0]);AW=lp(WQ);I=np.argsort(-AW,1)[:,:4];A_=np.take_along_axis(AW,I,1);A_/=A_.sum(1)[:,None]
  c8=np.zeros(len(BX),'u1');c8[PINV]=np.round(np.clip(cov/.010*127+64,0,255)).astype('u1')
  return{'waist':[0,.985,.098],'arrays':{'cov':c8},'cape':{'p':np.round(AP,4).tolist(),'i':I.tolist(),'w':np.round(A_,4).tolist()},'cells':CELL}
+def briefs(M,N):
+ """underwear as a thin cloth: taut across the back, hung from the waist; the pattern and its height are drawn in the shader"""
+ global SURF
+ mix=lambda a,b,t:a+(b-a)*t
+ def fb(B,rise=68.):
+  x=np.abs(B[:,0])*1165;y=1979-B[:,1]*1165;z=B[:,2]*1165;bt=1-ss((z+80)/155);top=mix(868,850,bt)-26*ss((x-20)/165)-rise;bk=1-ss((z+14)/40);sx=np.clip((x-7)/185,0,1)
+  leg=935-mix(53*sx**.72,53*sx**1.5,bk);leg=mix(leg,935+13*ss((x-14)/30)-66*np.clip((x-30)/162,0,1)**2.3,bk);return np.maximum.reduce([top-y,y-leg,x-262])/1165
+ cl=lambda B:np.exp(-(B[:,0]/.052)**4)*ss((-.005-B[:,2])/.03)*ss((B[:,1]-.868)/.030)
+ m0=len(M.P);F=shell(M,N,fb,lambda B:.0026+.0026*ss((np.abs(B[:,0])-.08)/.05),(1,1,1),smooth=140,smask=lambda B:np.clip(1.5*cl(B),0,1),arm=.3,lim=(BX[:,1]<1.08)&(BX[:,1]>.76)&(AWT<.2),thick=.001)
+ for q_ in range(m0,len(M.P)):
+  P_=M.P[q_];k_=(ss((P_[:,1]-.885)/.070)*(.90*ss((.055-P_[:,2])/.075)*(1-.42*ss((np.abs(P_[:,0])-.10)/.05))))[:,None];W_=np.pad(M.W[q_],((0,0),(0,N-M.W[q_].shape[1])))*(1-k_);W_[:,N-1]+=.5*k_[:,0];W_[:,names.index('pelvis')]+=.5*k_[:,0];M.W[q_]=W_
+  M.U[q_]=np.stack([0*P_[:,0],0*P_[:,0],0*P_[:,0]],1)
+ c8=np.zeros(len(BX),'u1');c8[PINV]=np.round(np.clip(np.minimum(-F,fb(BX,-26.)*-1)/.010*127+64,0,255)).astype('u1');return c8
 CELL={'mark':(0,.75,.25,1),'lace':(.25,.75,.5,1),'pocket':(.5,.75,.75,1),'fly':(.75,.75,1,1),'flap':(0,.5,.25,.75),'lace2':(.25,.5,.5,.75),'gather':(0,.25,.25,.5),'cape':(.5,0,1,.5)}

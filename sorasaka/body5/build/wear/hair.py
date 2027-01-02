@@ -3,8 +3,8 @@ import numpy as np
 from lib import *
 from scipy.interpolate import CubicSpline,RBFInterpolator
 rng=np.random.default_rng(11)
-NC=14;NR=5 # braid bones, ribbon-tail bones (two tails)
-def build(M,N,bb,br): # N bones in all, bb: first braid bone, br: first ribbon bone
+NC=14;NR=5;ND=5 # braid bones, ribbon-tail bones (two tails)
+def build(M,N,bb,br,bs): # N bones in all, bb: first braid bone, br: first ribbon bone
  hd=names.index('head');Wh=one(hd,N);C0=J['head'];hc=np.array([0,1.5631,.0017])
  # skull+flat hair as a radius over directions
  S=np.r_[HX[:240*44],FX[(FK==0)&(FX[:,1]>1.47)]];D=un(S-hc);r=np.linalg.norm(S-hc,axis=1);lat=np.degrees(np.arcsin(D[:,1]))
@@ -70,13 +70,35 @@ def build(M,N,bb,br): # N bones in all, bb: first braid bone, br: first ribbon b
   ([(10,1.648,.008),(18,1.632,.012),(31,1.602,.013),(42,1.580,.010)],.0085,.0050),
   ([(14,1.677,.010),(42,1.650,.014),(64,1.602,.018),(76,1.548,.019),(80,1.500,.022),(77,1.455,.028)],.0120,.0062),
   ([(18,1.682,.010),(58,1.652,.014),(78,1.595,.018),(86,1.535,.020),(86,1.480,.027),(81,1.420,.036)],.0075,.0048)):sd+=1;fall(A,w,h,sd*3.1)
+ # locks in front of the ears: hang free from the temple, on their own small bones
+ JS=[]
+ def free(P3,w,h,seed,W,cn=10,tw=.08,v0=.15,flat=.45):
+  P3=np.array(P3,float);u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P3,axis=0),axis=1))];q=CubicSpline(u/u[-1],P3)(t);o=un((q-hc)*[1,.25,1]);sweep(q,o,w*np.interp(t,[0,.12,.45,.8,1],[.55,.95,1,.60,tw]),h*np.interp(t,[0,.12,.55,1],[.5,1,.9,.25]),seed,cn=cn,flat=flat,W=W(q),v0=v0,v1=1)
+ for k_,sg in enumerate((1,-1)):
+  J0=at(69*sg,1.592,.012);LS=.046;JS.append([J0+np.array([.002*sg*i,-LS*i,-.002*i]) for i in range(ND)])
+  def ws(q,b=bs+k_*ND,y0=J0[1]):
+   f=np.clip((y0-q[:,1])/LS,0,ND-1.001);i=f.astype(int);u=ss(f-i);W=np.zeros((len(q),N));r_=np.arange(len(q));W[r_,b+i]+=1-u;W[r_,b+np.minimum(i+1,ND-1)]+=u;e=ss((q[:,1]-(y0-.004))/.022)[:,None];W=W*(1-e)+Wh*e;return W
+  g_=lambda az,y,l:at(az*sg,y,l)
+  a_=g_(66,1.560,.016);b_=g_(72,1.520,.018)
+  free([g_(52,1.632,.010),g_(62,1.598,.014),a_,b_,b_+[.006*sg,-.040,-.004],b_+[-.001*sg,-.082,.004],b_+[-.011*sg,-.118,.012]],.0098,.0060,sd*3.1+1,ws)
+  free([g_(58,1.626,.011),g_(69,1.590,.016),g_(74,1.552,.020),g_(78,1.514,.022),b_+[.013*sg,-.034,-.012],b_+[.010*sg,-.070,-.010],b_+[.016*sg,-.100,-.004]],.0060,.0044,sd*3.1+3,ws,cn=8)
+  free([g_(48,1.628,.011),g_(57,1.592,.016),g_(63,1.556,.019),g_(67,1.522,.021),b_+[-.004*sg,-.030,.012],b_+[-.012*sg,-.058,.018]],.0036,.0030,sd*3.1+5,ws,cn=6,tw=.05)
  # loose hairs: loops over the crown, nape, round the ears
  def wisp(P3,w,seed,W=None):
-  n=18;q=CubicSpline(np.linspace(0,1,len(P3)),np.array(P3,float))(np.linspace(0,1,n));v=np.linspace(0,1,n);o=un(q-hc);sweep(q,o,w*(1-v)**.7+.0002,(w*.6)*(1-v)**.7+.0002,seed,cn=5,flat=1,W=W,v0=.3,v1=.9)
+  n=18;q=CubicSpline(np.linspace(0,1,len(P3)),np.array(P3,float))(np.linspace(0,1,n));v=np.linspace(0,1,n);o=un(q-hc);sweep(q,o,w*(1-v)**.7+.0002,(w*.6)*(1-v)**.7+.0002,seed,cn=5,flat=1,W=W,kind=6,v0=.3,v1=.9)
  for A,w in(
   ([(20,1.690,.006),(70,1.690,.022),(120,1.672,.030),(150,1.640,.022)],.0021),([(-30,1.688,.006),(-80,1.680,.024),(-120,1.655,.028),(-140,1.615,.018)],.0020),
   ([(150,1.690,.010),(172,1.680,.026),(185,1.640,.028),(190,1.60,.018)],.0018),([(125,1.475,.004),(128,1.450,.018),(120,1.425,.020),(128,1.400,.030)],.0022),([(-125,1.475,.004),(-130,1.448,.018),(-122,1.425,.022),(-118,1.398,.026)],.0021),
   ([(155,1.470,.004),(158,1.446,.014),(150,1.424,.018),(156,1.402,.022)],.0018),([(-155,1.470,.004),(-152,1.444,.016),(-160,1.420,.016),(-154,1.396,.024)],.0018)):sd+=1;wisp([at(p[0],p[1],p[2]+(.012 if k_ else .004)) for k_,p in enumerate(A)],w*1.15,sd*3.1)
+
+ for A,w in(
+  ([(118,1.500,.003),(124,1.468,.014),(116,1.436,.022),(122,1.404,.036),(114,1.380,.046)],.0030),([(-118,1.500,.003),(-123,1.466,.014),(-116,1.434,.020),(-124,1.400,.034)],.0030),
+  ([(138,1.486,.002),(144,1.456,.012),(137,1.428,.016),(146,1.398,.030)],.0026),([(-140,1.486,.002),(-146,1.452,.013),(-139,1.424,.018),(-145,1.392,.032)],.0027),
+  ([(166,1.478,.002),(170,1.450,.012),(163,1.424,.016),(170,1.398,.026)],.0022),([(-168,1.478,.002),(-164,1.446,.013),(-171,1.420,.015),(-166,1.390,.028)],.0022),
+  ([(96,1.560,.012),(104,1.530,.028),(100,1.496,.034),(108,1.462,.046)],.0024),([(-96,1.560,.012),(-105,1.528,.028),(-100,1.492,.036),(-107,1.458,.048)],.0024),
+  ([(40,1.688,.010),(78,1.680,.030),(100,1.650,.038),(116,1.610,.030)],.0022),([(-50,1.688,.010),(-84,1.676,.032),(-104,1.644,.040),(-118,1.600,.032)],.0022),
+  ([(-20,1.692,.008),(-130,1.692,.030),(-155,1.668,.036),(-165,1.628,.030)],.0020),([(0,1.690,.010),(60,1.700,.026),(140,1.690,.034),(160,1.655,.030)],.0020),
+  ([(16,1.650,.010),(28,1.640,.024),(42,1.612,.030),(50,1.580,.026)],.0019),([(-14,1.652,.010),(-30,1.644,.024),(-46,1.612,.030),(-54,1.576,.026)],.0019)):sd+=1;wisp([at(*p) for p in A],w,sd*3.1)
  # ---- braid. rest shape hangs straight down from the gather point; bones sit every LB along it
  L=.50;LB=L/(NC-1);A0=G0+np.array([0,.006,.000]);JB=[A0+np.array([0,-i*LB,0]) for i in range(NC)]
  def wb(s): # weights along the chain, soft
@@ -93,7 +115,7 @@ def build(M,N,bb,br): # N bones in all, bb: first braid bone, br: first ribbon b
   an=2*np.pi*i/13+.3;rr_=rng.uniform(.5,1);l=rng.uniform(.085,.15);v=np.linspace(0,1,20);fl=.030*rr_*np.sin(v*2.1)*(1+.3*np.sin(v*5+i));q=A0+np.stack([np.cos(an)*(.004+fl)+.010*np.sin(v*3+i)*v,-(Le-.012+v*l),np.sin(an)*(.004+fl)*.8],1)
   sweep(q,np.repeat([[np.cos(an),0,np.sin(an)+1e-3]],20,0),.0072*np.interp(v,[0,.3,.7,1],[.6,1,.7,.06]),.0052*np.interp(v,[0,.3,.7,1],[.7,1,.7,.08]),90+i*3.7,cn=8,flat=.8,W=wb(Le-.012+v*l),v0=.35,v1=1)
  for i in range(9): # flyaways out of the plait
-  s0=rng.uniform(.03,.36);sg=rng.choice([-1,1]);v=np.linspace(0,1,18);l=rng.uniform(.06,.13);q=A0+np.stack([sg*(.018+.032*np.sin(v*2.2)),-(s0+v*l),.02*np.sin(v*3+i)],1);sweep(q,np.repeat([[sg,0,.2]],18,0),.0013*(1-v)**.6+.0002,.0011*(1-v)**.6+.0002,200+i*3.3,cn=5,flat=1,W=wb(s0+v*l),v0=.4,v1=.9)
+  s0=rng.uniform(.03,.36);sg=rng.choice([-1,1]);v=np.linspace(0,1,18);l=rng.uniform(.06,.13);q=A0+np.stack([sg*(.018+.032*np.sin(v*2.2)),-(s0+v*l),.02*np.sin(v*3+i)],1);sweep(q,np.repeat([[sg,0,.2]],18,0),.0013*(1-v)**.6+.0002,.0011*(1-v)**.6+.0002,200+i*3.3,cn=5,flat=1,kind=6,W=wb(s0+v*l),v0=.4,v1=.9)
  # ribbon: knot, two small loops, two tails with their own bones
  gc=hexc(0x3c5b48);KN=A0+np.array([0,-Le+.004,0]);Wk=wb(np.array([Le]))[0];th=np.linspace(0,2*np.pi,20,endpoint=False);pf_=np.linspace(0,np.pi,8);b=[];
  for a_ in th:
@@ -106,4 +128,4 @@ def build(M,N,bb,br): # N bones in all, bb: first braid bone, br: first ribbon b
  JT=[]
  for q_,(ln,sx) in enumerate(((.20,.008),(.115,-.008))):
   n=26;v=np.linspace(0,1,n);J0=KN+np.array([sx,-.004,-.010]);q=J0+np.stack([0*v,-v*ln,0*v],1);f=v*(NR-1);i=np.minimum(f.astype(int),NR-2);u=f-i;W=np.zeros((n,N));W[np.arange(n),br+q_*NR+i]+=1-u;W[np.arange(n),br+q_*NR+i+1]+=u;band(q,np.repeat([[1.,0,0]],n,0),np.interp(v,[0,.1,.9,1],[.005,.0095,.0105,.004]),W,gc*1.04);JT.append([J0+np.array([0,-ln*k/(NR-1),0]) for k in range(NR)])
- return JB,JT
+ return JB,JT,JS

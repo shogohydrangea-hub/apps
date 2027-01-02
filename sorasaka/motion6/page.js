@@ -1,7 +1,7 @@
 import * as T from '../three.min.js';
-import {createRider,WEAR} from '../body5/rider.js?v=16';
-import {createOutfit} from '../body5/wear.js?v=2';
-import {MODES,sample,blend,pose,height,board as plank} from './move.js?v=8';
+import {createRider,WEAR} from '../body5/rider.js?v=17';
+import {createOutfit} from '../body5/wear.js?v=3';
+import {MODES,sample,blend,pose,height,board as plank} from './move.js?v=9';
 const $=i=>document.getElementById(i),stage=$('stage'),{sin,cos,max,min,PI:pi}=Math;
 const girl=await createRider().catch(e=>{$('msg').textContent='読み込めませんでした。再読み込みしてください';throw e});
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(26,1,.1,60),ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.outputColorSpace=T.LinearSRGBColorSpace;ren.setPixelRatio(min(2,devicePixelRatio));stage.append(ren.domElement);
