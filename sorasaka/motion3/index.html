@@ -1,0 +1,14 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>風織りの旅人 03｜空の坂</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(#b4d7d9,#f9edcf 64%,#e7cbab);color:#23413e;overflow:hidden;font:14px system-ui}canvas,#sky{position:fixed;inset:0;width:100%;height:100%;touch-action:none}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;padding:0 5%;justify-content:space-between;pointer-events:none}header{top:calc(20px + env(safe-area-inset-top))}small{font:11px Georgia;letter-spacing:.28em}h1{font:clamp(20px,4vw,29px) serif;margin:6px 0}button{border:0;color:inherit;font:inherit;background:none;border-radius:25px;padding:0 14px;height:44px;cursor:pointer;pointer-events:auto}nav{background:#fffdf1c9;border:1px solid #ffffff9c;box-shadow:0 5px 20px #243a3210;border-radius:32px;display:flex;padding:3px;white-space:nowrap;backdrop-filter:blur(15px)}button[aria-pressed=true]{background:#22564f;color:white}footer{bottom:calc(16px + env(safe-area-inset-bottom));flex-direction:column;gap:10px}footer nav{width:min(440px,100%)}footer button{padding:0;flex:1}#msg{font-size:12px;letter-spacing:.08em}input{pointer-events:auto;accent-color:#28554e;width:min(300px,80%);height:22px;margin:0} @media(max-height:520px){footer{align-items:end;bottom:6px;padding:0 2%}footer nav{width:315px}header{top:8px;padding:0 2%}input{width:180px}#msg{display:none}button{height:35px}}
+</style>
+<svg id="sky" viewBox="0 0 400 850" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="glow"><stop stop-color="#fff7dd"/><stop offset="1" stop-color="#fff7dd" stop-opacity="0"/></radialGradient><linearGradient id="mist" x2="0" y2="1"><stop stop-color="#fff6de" stop-opacity="0"/><stop offset="1" stop-color="#fff2d8"/></linearGradient></defs>
+<circle cx="292" cy="258" r="310" fill="url(#glow)"/><circle cx="292" cy="258" r="65" fill="#ffffed" opacity=".69"/>
+<path fill="#fff" opacity=".38" d="M0 256Q30 223 73 251Q92 244 121 266L0 271 M400 319Q380 300 359 310Q324 283 280 320Z"/>
+<path fill="#82aaa5" opacity=".44" d="M0 440L45 415 67 425 140 372 221 453 303 403 324 413 400 351V850H0"/>
+<path fill="#568886" opacity=".42" d="M0 415L52 463 99 476 224 566 321 472 366 450 400 407V850H0"/>
+<path fill="#447675" opacity=".51" d="M0 471Q50 518 130 566L230 640 400 514V850H0"/>
+<path fill="url(#mist)" d="M0 345H400V745H0Z"/></svg>
+<header><div><small>SORA NO SAKA</small><h1>風織りの旅人</h1></div><nav><button id="pause">停止</button><button id="back">背面</button></nav></header>
+<footer><span id="msg">読み込み中…</span><input hidden type="range" min="0" max="1000" id="seek" aria-label="動きの位置"><nav id="poses"><button>立ち姿</button><button>滑走</button><button>旋回</button><button>跳躍</button><button>連続</button></nav></footer>
+<script type="module" src="ride.js"></script></html>
