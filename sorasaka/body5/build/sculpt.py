@@ -16,6 +16,47 @@ def necktube(X,T,A,wa,wh):
  s=sm((y-284)/9)*sm((392-y)/24)*use
  for _ in range(10):X=X+(A@X-X)*(s*.5)[:,None]
  return X
+def shoulder(X,T,A,wa,wh):
+ from scipy.sparse.linalg import splu
+ from scipy.sparse import identity,diags as dg
+ N=len(X);a=np.abs(X[:,0]);y=1979-X[:,1]
+ r=np.hypot((a-176)/92,(y-412)/108);m=sm((1.0-r)/.35)*(wh<.3)*np.where(X[:,2]>25,sm((a-112)/20),1)
+ I=np.flatnonzero(m>0);O=np.flatnonzero(m<=0);L=(identity(N)-A).tocsr();L2=(L.T@L).tocsr()
+ w=3e-5+.02*(1-m[I])**2
+ Y=splu((L2[I][:,I]+dg(w)).tocsc()).solve(w[:,None]*X[I]-L2[I][:,O]@X[O]);X=X.copy();X[I]=Y
+ # drawn outline of the shoulder from the front/back (px: ax -> y)
+ from PIL import Image
+ import os
+ im=np.asarray(Image.open(os.environ['REF']+'back.png').convert('RGB')).astype(int);q=np.abs(im-im[5,5]).sum(2)>60
+ xs=np.arange(70,300,3);top=np.array([np.mean([np.flatnonzero(q[300:,682+k*x])[0]+300 for k in(-1,1)]) for x in xs]);top=np.convolve(np.pad(top,2,mode='edge'),np.ones(5)/5,'valid')
+ for _ in range(4):
+  a=np.abs(X[:,0]);y=1979-X[:,1];f=(wh<.3)&(a<310);mt=np.array([y[f&(np.abs(a-x)<5)].min() for x in xs]);mt=np.convolve(np.pad(mt,2,mode='edge'),np.ones(5)/5,'valid')
+  dy=np.interp(a,xs,mt-top);n=normals(X,T);W=sm((n[:,1]+.1)/.9)*sm((a-80)/25)*sm((285-a)/50)*sm((560-y)/60)*(wh<.3);X[:,1]+=dy*W*.8;X=X+(A@X-X)*(W*.5)[:,None]
+ print('shoulder outline err',np.round((mt-top)[5:-8:6],1));return X
+def seat(X,T,A,wa,wl):
+ # each cheek is one round form: side profile x rounded cross-section, tucking under into the thigh
+ from scipy.interpolate import PchipInterpolator as PC
+ X=X.copy();b=(wa<.3);a=np.abs(X[:,0]);y=1979-X[:,1]
+ ys=np.arange(730,1030,10);hw=np.array([a[b&(np.abs(y-q)<6)].max() for q in ys]);zs=np.array([np.median(X[b&(np.abs(y-q)<8)&(a>h-5),2]) for q,h in zip(ys,hw)]);sm5=lambda v:np.convolve(np.pad(v,3,mode='edge'),np.ones(7)/7,'valid');hw,zs=sm5(hw),sm5(zs)
+ def form(X):
+  a=np.abs(X[:,0]);y=1979-X[:,1];HW=np.interp(y,ys,hw);ZS=np.interp(y,ys,zs)
+  yc=np.clip(y,725,1030)
+  P=PC([725,740,760,780,800,820,840,860,880,900,918,929,937,944,951,975,1030],[-30,-40,-55,-70,-84,-96,-104,-108.5,-109.5,-108.5,-105,-99,-91,-80,-71,-70,-70])(yc)
+  Q=PC([725,740,760,780,800,820,840,860,880,900,920,940,960,980,1000,1030],[-30,-40,-55,-70,-84,-95,-102,-105,-105,-102,-96,-88,-80,-74,-71,-70])(yc)
+  c=np.interp(y,[740,800,900,960,1000],[62,78,86,94,100]);k=sm((a-c)/62);prof=P*(1-k)+Q*k
+  t=np.clip((a-c)/(HW-c),0,1);zo=ZS+(prof-ZS)*np.clip(1-t**2.15,0,1)**(1/2.15)
+  dep=PC([725,760,800,840,880,905,922,932,942,953,975,1030],[1,5,15,28,42,56,68,78,98,112,118,118])(yc);s=np.clip((c-a)/c,0,1);zi=prof+dep*(1-np.sqrt(np.clip(1-s**2.5*.97,0,1)))/(1-np.sqrt(.03))
+  Z=np.where(a>c,zo,zi);n=normals(X,T)
+  m=b*(X[:,2]<ZS-4)*sm((y-728)/35)*sm((1035-y)/60)*sm((.99-t)/.22)*np.where(y>918,sm((a-4-np.clip(y-922,0,60)*.35)/10),1)*np.where(a<c,1-sm((y-950)/26)*sm((c-a)/30),1)
+  return Z,m
+ x0=X[:,0].copy()
+ for _ in range(60):
+  m=form(X)[1];d=A@X-X;k=np.clip(m*1.5,0,1)*.5;X[:,0]+=d[:,0]*k*(np.abs(x0)>1);X[:,1]+=d[:,1]*k
+ Z,m=form(X);X[:,2]+=m*(Z-X[:,2])
+ for _ in range(3):X=X+(A@X-X)*(np.clip(m*1.3,0,1)*.4)[:,None]
+ a=np.abs(X[:,0]);y=1979-X[:,1];th=np.clip(b*sm((y-962)/18)*sm((1075-y)/40)+b*(X[:,2]<20)*sm((70-a)/25)*sm((y-900)/15)*sm((1010-y)/20),0,1)[:,None]
+ for _ in range(60):X=X+(A@X-X)*(th*.6);X=X-(A@X-X)*(th*.58)
+ return X
 def run(src='fit2.npz'):
  d=np.load(src);R=d['X'];T=d['T'];W=d['W'];wa,wh,hand=d['wa'],d['wh'],d['whand']
  sel=(wh<.35)&(hand<.5)&(R[:,1]>75);n0=normals(R,T);ed={};P=list(R);WW=list(W);H=list(hand)
@@ -97,7 +138,7 @@ def run(src='fit2.npz'):
  hol=sm((y-1715)/60)*sm((1893-y)/25)*(z<-12)*(z>-62);D-=5.5*hol*g(z+40,13)*sm(np.abs(nx)*1.8)*(wl>.5)
  D+=7.5*g(np.hypot(y-1874,z+14),15)*out*(wl>.5);D+=7.5*g(np.hypot(y-1860,z+4),15)*inn*(wl>.5);D-=2.5*g(np.hypot(y-1899,z+12),10)*(out+inn)*(wl>.5)
  # gluteal fold: round above, tucked line, thigh starts again
- q,t,_=line([(16,930),(48,944),(90,947),(128,938),(158,918)]);f=bk*(wa<.3);D-=10*g(q,9)*f*np.sin(np.pi*np.clip(t*.86+.12,0,1))**.7;D+=6.5*g(np.hypot((ax-86)/58,(y-893)/30),1)*f;D+=2.5*g(np.hypot((ax-92)/50,(y-985)/26),1)*f;D-=2*g(ax,9)*sm((y-800)/40)*sm((935-y)/15)*bk*(wa<.3)
+ pass
  D-=4.5*g(np.hypot((ax-103)/19,(y-1310)/40),1)*bk*(wl>.5)
  for s in(1,-1):q,_,_=line([(103+s*27,1235),(103+s*32,1340)]);D+=2.6*g(q,10)*bk*(wl>.5)
  # wrist not pinched
@@ -121,11 +162,15 @@ def run(src='fit2.npz'):
  AS=lambda q:np.interp(q,[425,520,560,600,625],[121,121,111,97,93]);ys=np.arange(425,626,8);zs=np.array([np.median(X[f_&(np.abs(a_-AS(q))<8)&(np.abs(y_-q)<12),2]) for q in ys]);zs=np.interp(ys,ys[~np.isnan(zs)],zs[~np.isnan(zs)]);zs=np.convolve(np.pad(zs,2,mode='edge'),np.ones(5)/5,'valid');ZS=np.interp(y_,ys,zs)
  yc=np.clip(y_,425,622);t=np.clip((a_-PX)/np.maximum(AS(y_)-PX,10),0,1);tin=np.clip(a_/PX,0,1);Zt=np.where(a_<PX,Z0(yc)+(Z1(yc)-Z0(yc))*sm(tin),Z1(yc)-(Z1(yc)-ZS)*(1-np.sqrt(np.clip(1-t**2*.93,0,1)))/(1-np.sqrt(.07)))
  mk=f_*sm((AS(y_)+5-a_)/14)*sm((y_-428)/26)*sm((622-y_)/24);X[:,2]+=mk*(Zt-X[:,2]);X=relax(X,mk*.9,8,.5)
+ # shoulder: one smooth cap (thin-plate surface, old bumps only weakly followed), then the drawn outline
+ X=shoulder(X,T,A,wa,wh)
+ X=seat(X,T,A,wa,wl)
  # cavity for shading
  n=normals(X,T);el=np.zeros(N);cn=np.zeros(N);l=np.linalg.norm(X[e[:,0]]-X[e[:,1]],axis=1);np.add.at(el,e[:,0],l);np.add.at(el,e[:,1],l);np.add.at(cn,e[:,0],1);np.add.at(cn,e[:,1],1);el/=cn
  C=((A@X-X)*n).sum(1)/np.maximum(el,1)**2*60
  for _ in range(6):C=.5*C+.5*(A@C)
  C=C*(1-.8*np.exp(-(np.abs(X[:,0])/26)**2-((1979-X[:,1]-545)/45)**2)*(X[:,2]>60))
+ a_=np.abs(X[:,0]);y_=1979-X[:,1];C=C+1.0*np.exp(-((y_-942-5*np.sin(a_/45))/6)**2)*sm((a_-8)/14)*sm((150-a_)/70)*(X[:,2]<-20)*(wa<.3)
  return X,T,W,np.clip(C,-1,1),dict(wa=wa,wh=wh,hand=hand)
 if __name__=='__main__':
  X,T,W,C,_=run();np.savez('sculpt.npz',X=X,T=T,W=W,C=C,**_);print(len(X),len(T))

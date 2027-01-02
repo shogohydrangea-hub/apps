@@ -1,5 +1,5 @@
 import * as T from '../three.min.js';
-const $=i=>document.getElementById(i),stage=$('stage'),R='../art/body-ref/',Q='?v=3';
+const $=i=>document.getElementById(i),stage=$('stage'),R='../art/body-ref/',Q='?v=4';
 const views=[['back',Math.PI],['back45',Math.PI-.785],['side',Math.PI/2],['front',0]];
 let meta,buf;
 try{[meta,buf]=await Promise.all([fetch('body.json'+Q).then(r=>r.ok?r.json():Promise.reject()),fetch('body.bin'+Q).then(r=>r.ok?r.arrayBuffer():Promise.reject())])}catch{$('msg').textContent='読み込めませんでした。再読み込みしてください';throw Error('load')}
