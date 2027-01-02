@@ -44,6 +44,10 @@ body.free #score{display:none}body.free #guide{display:none}
 .fr{min-height:58px}.mk{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:46px;margin-top:6px;font-size:13.5px;color:var(--dim)}.mk span{width:23px;height:23px;border-radius:50%;border:2px solid #ffffff4d;display:grid;place-items:center;font-size:13px}.mk[aria-pressed=true] span{background:#57c58a;border-color:#57c58a;color:#08240f;font-weight:700}
 @media (orientation:landscape) and (min-width:600px) and (max-width:1000px){#book{display:none}}
 @media (orientation:landscape) and (min-width:600px) and (max-width:760px){#title span{display:none}#head{flex:none;gap:4px}#bar{justify-content:space-between}#chips{gap:4px}#chips button{padding:0 9px}}
+#back{display:none;width:48px;height:44px;border-radius:14px;background:#ffffff14;flex:none;font-size:10px;line-height:1.2;color:var(--gold);flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation}body.once #back{display:flex}body.once #guide{width:100px;flex:0 1 100px;min-width:0}@media (max-width:599px){body.once #tr{gap:7px}body.once #guide{padding:4px 9px 0}body.once #bpm{min-width:50px}}
+@media (orientation:landscape) and (max-width:1000px){body.once #guide{flex-basis:84px;padding:4px 8px 0}body.once #back{width:44px;height:40px}}
+#gt{white-space:nowrap}
+@media (max-width:360px),(orientation:landscape) and (min-width:600px) and (max-width:760px){body.once .tempo button{min-width:34px}body.once #bpm{min-width:44px}body.once #back{width:42px}body.once #guide{flex:0 1 84px;padding:4px 7px 0}body.once #tr{gap:6px}}
 </style></head><body>
 <div id="app">
  <div id="bar"><div id="head"><button id="title" aria-label="この練習の説明"><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="#ffd591" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="8.6"/><path d="M10 9.200v5M10 6v.1"/></svg><span><b></b><small></small></span></button>
@@ -51,9 +55,9 @@ body.free #score{display:none}body.free #guide{display:none}
   <button id="gear" class="rb" aria-label="設定"><svg width="22" height="22" viewBox="0 0 22 22" stroke="#f6ecdb" stroke-width="2" stroke-linecap="round" fill="#120b09"><path d="M3 7h16M3 15h16"/><circle cx="8" cy="7" r="2.6"/><circle cx="14" cy="15" r="2.6"/></svg></button></div>
   <div id="chips" role="group" aria-label="練習を選ぶ"><button data-tab="beat">リズム</button><button data-tab="fill">フィルイン</button><button data-tab="song">曲</button><button data-tab="free">フリー</button></div></div>
  <div id="score"><canvas id="sc" aria-label="右から左へ流れる譜面"></canvas><div id="judge" role="status"></div><div id="count"></div></div>
- <div id="tr"><div class="tempo"><button id="dn" aria-label="1遅く">−</button><button id="bpm" aria-label="速さを決める">70<small>BPM</small></button><button id="up" aria-label="1速く">＋</button></div><button id="play" aria-label="始める"></button><label id="guide"><span id="gt">お手本</span><input id="gv" type="range" min="0" max="1.3" step=".05" aria-label="お手本のドラムの音量"></label></div>
+ <div id="tr"><div class="tempo"><button id="dn" aria-label="1遅く">−</button><button id="bpm" aria-label="速さを決める">70<small>BPM</small></button><button id="up" aria-label="1速く">＋</button></div><button id="back" aria-label="4小節戻る"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="#ffd591" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3L3 7l4 4M3.500 7H12a5 5 0 0 1 0 10H7"/></svg><span>4小節</span></button><button id="play" aria-label="始める"></button><label id="guide"><span id="gt">お手本</span><input id="gv" type="range" min="0" max="1.3" step=".05" aria-label="お手本のドラムの音量"></label></div>
  <div id="kit"><canvas id="kc" aria-label="ドラムセット。タップで音と名前"></canvas></div>
  <div id="ped"><button class="pd" id="pL" style="--c:var(--hat)"><i></i><em></em><img src="a/hat.webp?v=2" alt=""><span><b>左足</b><small>ハイハットペダル</small></span></button><button class="pd" id="pR" style="--c:var(--kick)"><i></i><em></em><img src="a/kick.webp?v=2" alt=""><span><b>右足</b><small>バスドラム</small></span></button></div>
 </div>
 <div class="sh" id="sheet" hidden><div class="bx" id="box" role="dialog" aria-modal="true"></div></div>
-<script src="data.js?v=13"></script><script src="app.js?v=13"></script></body></html>
+<script src="data.js?v=14"></script><script src="app.js?v=14"></script></body></html>
