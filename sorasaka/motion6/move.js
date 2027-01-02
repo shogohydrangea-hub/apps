@@ -46,12 +46,18 @@ const HAIR={...S0,hip:[-.068,-.018,.0],che:[-.05,.02,.12],hea:[.12,-.10,.15],aR:
 const stand=loop(7,S0,[[0,{}],[1.7,S1],[2.9,S0],[3.7,HAIR,.3],[4.5,{...HAIR,tR:[1,-.130,1.415,.018],wR:[.22,.05,1.15],hea:[.13,-.15,.16]},.3],[5.5,{...S0,hea:[.03,.05,-.04]}]]);
 // ---- 歩く：足は一本の線に近く、腰は左右に揺れて胸と逆に回る。弾みは控えめ
 export const WALK=1.06,STEP=.60;
+// 足の運び。1周＝左足の着地から次の着地まで。足首の角度は実際の歩行の値に寄せた：かかとで着く→足裏→かかとが離れる→つま先で蹴る→ひざから振り出す
+const ring=pts=>{const n=pts.length,d=pts.map((p,i)=>{const a=pts[(i+n-1)%n],b=pts[(i+1)%n],h0=(p[0]-a[0]+1)%1,h1=(b[0]-p[0]+1)%1,l=(p[1]-a[1])/h0,r=(b[1]-p[1])/h1;return p[2]!==undefined?p[2]:l*r<=0?0:(h0+h1)*3/((2*h1+h0)/l+(h1+2*h0)/r)});
+ return u=>{u=(u%1+1)%1;let i=n-1;for(let q=0;q<n;q++)if(pts[q][0]<=u)i=q;const a=pts[i],b=pts[(i+1)%n],h=(b[0]-a[0]+1)%1||1,t=((u-a[0]+1)%1)/h,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*a[1]+(t3-2*t2+t)*h*d[i]+(3*t2-2*t3)*b[1]+(t3-t2)*h*d[(i+1)%n]}};
+const PUSH=.60,FRONT=.268,GS=-2*STEP; // GS：地面の流れ（1周あたり）
+const footPitch=ring([[0,-.33],[.045,-.15],[.085,0],[.28,0],[.40,.11],[.50,.33],[.60,1.0],[.655,1.10],[.73,.74],[.81,.20],[.88,-.14],[.95,-.33]]);
+const footLift=ring([[0,0],[.30,0],[.60,0],[.68,.040],[.76,.050],[.85,.034],[.93,.022]]);
+const footGo=ring([[PUSH,FRONT+GS*PUSH,GS],[.66,FRONT+GS*PUSH-.012],[.75,-.175],[.85,.115],[.94,.284],[1-1e-6,FRONT,GS*.5]]);
 const walkAt=t=>{const u=((t/WALK)%1+1)%1,o=vec({});const set=(k,...a)=>o.set(a,AT[k]);
- const foot=p=>{p=(p%1+1)%1;const st=.58,half=STEP/2*st*2;if(p<st){const q=p/st,z=half-2*half*q;const pit=q<.16?-.34*(1-sm(q/.16)):q>.56?1.02*sm((q-.56)/.44)**1.15:0;return[z,0,pit]}
-  const q=(p-st)/(1-st),e=q*q*(3-2*q)*.72+q*.28,z=-half+2*half*e;return[z,.075*sin(pi*min(1,q*1.05))**1.2*(1-.45*q),1.02*(1-sm(q/.62))-.34*sm((q-.55)/.45)]};
+ const foot=p=>{p=(p%1+1)%1;return[p<PUSH?FRONT+GS*p:footGo(p),p<PUSH?0:footLift(p),footPitch(p)]};
  const A=foot(u),B=foot(u+.5),w=2*pi*u; // u=0 左足の着地
  const sway=sin(w-.15),turn=cos(w+.12);
- set('hip',.030*sway,-.030-.011*cos(2*w-.5),.012*sin(2*w));set('pel',.085,-.19*turn,.115*sway);set('che',-.055+.012*cos(2*w),.15*turn,-.075*sway);set('hea',.015+.012*cos(2*w-.9),.03*turn,.035*sin(w-.5));
+ set('hip',.030*sway,-.022-.006*cos(2*w-.35),.006*sin(2*w));set('pel',.085,-.19*turn,.115*sway);set('che',-.055+.012*cos(2*w),.15*turn,-.075*sway);set('hea',.015+.012*cos(2*w-.9),.03*turn,.035*sin(w-.5));
  set('fL',.022,A[1],A[0],.10,A[2]);set('fR',-.022,B[1],B[0],-.10,B[2]);set('kn',-.06,.06);
  // 腕：肩から振り子のように振り、前に来るほどひじが少し曲がる。手は前腕とまっすぐ続き、手のひらはももへ向く
  for(const d of[1,-1]){const a=d>0?'L':'R',ph=w+(d>0?pi:0)+.22,f=cos(ph),g=(1+cos(ph-.55))/2,th=-.03+.37*f,el=.16+.30*g*g,up=[d*.205,-cos(th),sin(th)],lo=[d*(.20-.25*g*g),-cos(th+el),sin(th+el)];
@@ -105,7 +111,7 @@ export function pose(g,root,v){
   const fq=E(0,f[3],0),pq=E(0,f[3],0).multiply(E(f[4],0,0)),sole=V(J[e].x,0,J[e].z),piv=f[4]>0?V(J[b].x,0,J[b].z+.012):V(J[e].x,0,J[e].z-.045);
   const ank=V(f[0],f[1],f[2]+J[e].z).add(rv(fq,sub(piv,sole))).add(rv(pq,sub(J[e],piv)));
   const H=H0.clone().add(rv(qp,sub(J[a],J.pelvis))),D=sub(ank,H),A=J[a].distanceTo(J[c]),B=J[c].distanceTo(J[e]),full=A+B;let n=D.length();D.normalize();
-  const soft=full*.985;if(n>soft)n=soft+(full*.999-soft)*(1-Math.exp(-(n-soft)/(full*.014)));
+  const soft=full*.992;if(n>soft)n=soft+(full*.9985-soft)*(1-Math.exp(-(n-soft)/(full*.0065)));
   const m=(n*n+A*A-B*B)/(2*n),yw=f[3]+kn[d>0?0:1],pole=V(sin(yw),0,cos(yw));pole.addScaledVector(D,-D.dot(pole)).normalize();
   const knee=H.clone().addScaledVector(D,m).addScaledVector(pole,sqrt(max(0,A*A-m*m))),ft=H.clone().addScaledVector(D,n);
   g.bone(a,frame(sub(knee,H),pole).multiply(frame(sub(J[c],J[a]),Z).invert()),H);g.bone(c,frame(sub(ft,knee),pole).multiply(frame(sub(J[e],J[c]),Z).invert()),knee);g.bone(e,pq,ft);
