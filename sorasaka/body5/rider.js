@@ -1,6 +1,6 @@
 // 風織りの旅人：からだ・顔・仮の髪。骨で動き、下着の色・柄・高さを変えられる
 import * as T from '../three.min.js';
-const Q='?v=15',base=new URL('.',import.meta.url).href,get=(f,k)=>fetch(base+f+Q).then(r=>r.ok?r[k]():Promise.reject(Error(f)));
+const Q='?v=16',base=new URL('.',import.meta.url).href,get=(f,k)=>fetch(base+f+Q).then(r=>r.ok?r[k]():Promise.reject(Error(f)));
 const canvasWord=()=>{const c=document.createElement('canvas');c.width=1024;c.height=128;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,1024,128);x.fillStyle='#fff';x.textBaseline='middle';x.textAlign='center';x.font='600 74px "Avenir Next","Helvetica Neue",Arial,sans-serif';try{x.letterSpacing='10px'}catch{}x.fillText('KAZE ORI',512,68);const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.colorSpace=T.NoColorSpace;t.anisotropy=4;return t};
 // pat 0 無地 1 横しま 2 水玉 3 チェック／band 帯の幅（20以上で文字入り）／rise 帯を上げる量（1/1165m）
 export const WEAR={
@@ -61,7 +61,7 @@ vec3 skinAt(vec3 n,float cav){float jy=P.z<68.?233.+max(P.z-32.,-4.)*1.11:273.+(
  vec3 c=mix(vec3(.885,.635,.485),vec3(.968,.775,.635),sh);c=mix(c,vec3(.84,.57,.42),rim*.62);c=mix(c,vec3(.80,.50,.365),clamp(cav*1.5,0.,1.)*smoothstep(0.,.2,facing)*.5);c*=mix(vec3(1.),mix(vec3(.945,.875,.845),vec3(1.),smoothstep(270.,352.,P.y)),nk);return mix(c,vec3(1.,.855,.735),clamp(-cav*1.3,0.,1.)*.3);}
 vec3 clayAt(vec3 n,vec3 b,float cav){float d=max(0.,dot(n,normalize(vec3(-.5,.52,.69)))),f=max(0.,dot(n,normalize(vec3(.9,-.1,.3))));return b*(.40+.74*d+.18*f)*(1.-.35*clamp(cav*1.5,0.,1.));}
 `;
-const fsBody=common+`uniform float dressed;varying float Cv;uniform sampler2D accent,word;uniform vec2 flex;uniform float rise,band,pat,trim,full;uniform vec3 c1,c2,c3;
+const fsBody=common+`uniform float dressed,gap;varying float Cv;uniform sampler2D accent,word;uniform vec2 flex;uniform float rise,band,pat,trim,full;uniform vec3 c1,c2,c3;
 vec3 wear(float y,float b,float e){float u=atan(P.x,P.z-5.)*(y>700.?165.:135.);vec3 g=c1;
  if(pat>.5&&pat<1.5)g=mix(c1,c3,smoothstep(-.12,.12,sin(y*.42)));
  else if(pat<2.5&&pat>1.5){vec2 q=vec2(u/22.,y/22.);q.x+=.5*mod(floor(q.y),2.);q=fract(q)-.5;g=mix(c1,c3,1.-smoothstep(.20,.24,length(q)));}
@@ -71,7 +71,7 @@ vec3 wear(float y,float b,float e){float u=atan(P.x,P.z-5.)*(y>700.?165.:135.);v
 void main(){if(dressed>.5&&Cv>.5)discard;vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;float x=abs(P.x),y=P.y,z=P.z,fr=smoothstep(-20.,20.,z-30.);
  float bk=1.-smoothstep(-14.,26.,z),sx=clamp((x-7.)/185.,0.,1.);
  // briefs: low waist, high legs, so that hip-slung trousers and hot pants both cover them. rise lifts the waistband into view
- float bt=1.-smoothstep(-80.,75.,z),top=mix(868.,850.,bt)-26.*smoothstep(20.,185.,x)-rise,leg=935.-mix(53.*pow(sx,.72),53.*pow(sx,1.5)-0.,bk);leg=mix(leg,935.+13.*smoothstep(14.,44.,x)-66.*pow(clamp((x-30.)/162.,0.,1.),2.3),bk);float sh1=max(max(top-y,y-leg),x-262.);
+ float bt=1.-smoothstep(-80.,75.,z),top=mix(868.,850.,bt)-26.*smoothstep(20.,185.,x)-max(rise,dressed*mix(32.,54.,gap)),leg=935.-mix(53.*pow(sx,.72),53.*pow(sx,1.5)-0.,bk);leg=mix(leg,935.+13.*smoothstep(14.,44.,x)-66.*pow(clamp((x-30.)/162.,0.,1.),2.3),bk);float sh1=max(max(top-y,y-leg),x-262.);
  // bandeau: no straps, clear of collarbone, shoulders and back
  float tt=mix(472.+26.*pow(x/110.,2.),520.,bk),tb=600.,arm=y<508.?mix(112.,139.,smoothstep(380.,505.,y)):139.+(y-508.)*.12,tk=max(max(y-tb,tt-y),x-arm);
  // 標準は前だけのカップ。背中・脇・あばらには何も出さない（full=1 で帯型）
@@ -89,6 +89,8 @@ void main(){if(dressed>.5&&Cv>.5)discard;vec3 n=normalize(N);if(!gl_FrontFacing&
  float eb=min(y-top,min(leg-y,1e3)),et=min(y-tt,tb-y),edge=max(ln(y-top-band,1.)*cs*step(.5,band),ln(tb-y-band,1.)*ct*step(.5,band)*full);c=mix(c,g*.66,edge);c=mix(c,g*.45,max(ln(sh1,1.5),ln(tk,1.5))*.8);
  // ひじ：先の赤みと、内側の骨の小さなふくらみ
  {vec3 e=vec3(x,y,z);float tp=exp(-dot((e-vec3(284.,615.,-41.))/vec3(15.,15.,15.),(e-vec3(284.,615.,-41.))/vec3(15.,15.,15.)));vec3 m=(e-vec3(255.,636.,-8.))/vec3(10.,10.,11.),k=(e-vec3(262.,648.,-10.))/vec3(10.,8.,11.);c*=mix(vec3(1.),vec3(1.,.90,.865),tp*.75);c=mix(c,vec3(1.,.87,.76),exp(-dot(m,m))*.35);c*=mix(vec3(1.),vec3(.95,.86,.82),exp(-dot(k,k))*.55);}
+ // ズボンの帯が背中から離れた時、すき間の奥を暗くする
+ if(gap>0.)c*=mix(vec3(1.),vec3(.50,.37,.34),gap*smoothstep(796.,850.,y-.10*max(0.,x-60.))*smoothstep(70.,20.,z)*smoothstep(930.,915.,y)*smoothstep(215.,195.,x));
  gl_FragColor=vec4(c,1.);}`;
 const fsHair=common+`void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;if(line>0.){gl_FragColor=vec4(.47,.31,.16,1.);return;}
  if(clay>.5){gl_FragColor=vec4(clayAt(n,vec3(.70,.67,.62),0.),1.);return;}
@@ -106,7 +108,7 @@ void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;float k=floor(
  else{c=vec3(.20,.125,.10);c=mix(c,clay>.5?clayAt(n,vec3(.74,.72,.70),0.):skinAt(vec3(n.xy*.5,.85),0.),smoothstep(.80,.95,abs(hv.x))*smoothstep(37.,31.,abs(P.x)));}
  gl_FragColor=vec4(c,o);}`;
 const hex=h=>new T.Vector3((h>>16&255)/255,(h>>8&255)/255,(h&255)/255),nb=names.length,R=names.map(()=>new T.Quaternion()),D=names.map(()=>new T.Vector4(0,0,0,0));
-const U={dressed:{value:0},accent:{value:accent},atlas:{value:atlas},word:{value:canvasWord()},clay:{value:0},hairOn:{value:1},hv:{value:new T.Vector3()},rq:{value:R},dq:{value:D},flex:{value:new T.Vector2(1,1)},full:{value:0},rise:{value:0},band:{value:0},pat:{value:0},trim:{value:0},c1:{value:hex(0)},c2:{value:hex(0)},c3:{value:hex(0)}};
+const U={dressed:{value:0},gap:{value:0},accent:{value:accent},atlas:{value:atlas},word:{value:canvasWord()},clay:{value:0},hairOn:{value:1},hv:{value:new T.Vector3()},rq:{value:R},dq:{value:D},flex:{value:new T.Vector2(1,1)},full:{value:0},rise:{value:0},band:{value:0},pat:{value:0},trim:{value:0},c1:{value:hex(0)},c2:{value:hex(0)},c3:{value:hex(0)}};
 const mat=(fs,l,o={})=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,side:l?T.BackSide:T.DoubleSide,uniforms:{...U,line:{value:l}},...o});
 const SH={defines:{SH:1,BODY:1}},L=.0013,F={defines:{FACE:1}},group=new T.Group(),hm=[];
 for(const[g,m]of[[body,mat(fsBody,0,SH)],[body,mat(fsBody,L,SH)],[hair,mat(fsHair,0)],[hair,mat(fsHair,L)],[face,mat(fsFace,0,F)],[face,mat(fsFace,L,F)],[lash,mat(fsFace,0,{...F,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})]]){const o=new T.Mesh(g,m);o.frustumCulled=false;group.add(o);if(g===hair)hm.push(o)}

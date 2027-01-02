@@ -126,24 +126,27 @@ def build(M,N):
  for sd,sg in(('_l',1),('_r',-1)):
   S,E=J['upperarm'+sd],J['lowerarm'+sd];a=un(E-S);f=un(np.array([.05*sg,0,1.])-a*(np.array([.05*sg,0,1.])@a));l=np.cross(a,f)*sg # l: outward/up side
   if l[0]*sg<0:l=-l
-  n=120;th=np.linspace(0,2*np.pi,n,endpoint=False);rows=[(-.026,.026,.002,.001),(-.019,.037,.003,.002),(-.007,.050,.005,.0032),(.012,.0630,.008,.0030),(.036,.0695,.009,.0024),(.060,.0715,.007,.0022),(.082,.0680,.003,.0030),(.100,.0580,.001,.0038),(.112,.0455,0,.0034),(.118,.0395,0,.0026),(.124,.0395,0,.0026),(.132,.0450,0,.0038),(.142,.0510,0,.0055),(.149,.0550,0,.0068),(.148,.0535,0,.0068),(.132,.0420,0,.0035)]
+  n=120;th=np.linspace(0,2*np.pi,n,endpoint=False);rows=[(-.026,.026,.002,.001),(-.019,.036,.002,.0015),(-.007,.0445,.003,.0022),(.010,.0495,.003,.0026),(.028,.0530,.001,.0026),(.048,.0570,-.002,.0026),(.068,.0615,-.005,.0028),(.086,.0640,-.007,.0032),(.101,.0615,-.0065,.0040),(.112,.0530,-.004,.0040),(.119,.0420,-.001,.0028),(.124,.0390,0,.0024),(.131,.0430,-.001,.0036),(.141,.0480,-.002,.0050),(.149,.0520,-.003,.0062),(.148,.0505,-.003,.0062),(.132,.0405,0,.0032)]
   V=[];Cc=[]
   for i,(s,r,up,g_) in enumerate(rows):
-   c=S+a*s+l*up*.8;rr=r+g_*np.sin(17*th+.9*np.sin(2*th+s*20))+.0016*np.sin(5*th+s*60);V.append(c+f*(np.cos(th)*rr*.94)[:,None]+l*(np.sin(th)*rr)[:,None]+(a*(.004*np.sin(17*th+1))[:,None] if i>11 else 0));Cc.append(WHITE*(.84 if i in(9,10) else .97 if i<9 else 1. if i<14 else .8))
+   c=S+a*s+l*up*.8;bd=ss((s+.01)/.05)*ss((.118-s)/.03);rr=r+g_*np.sin(17*th+.9*np.sin(2*th+s*20))*(1-.45*bd)+bd*(.0030*np.sin(6*th+2.2*np.sin(th)+s*26)+.0016*np.sin(9*th-s*55+1.3));V.append(c+f*(np.cos(th)*rr*.94)[:,None]+l*(np.sin(th)*rr)[:,None]+(a*(.004*np.sin(17*th+1))[:,None] if i>12 else 0));Cc.append(WHITE*(.84 if i in(10,11) else .97 if i<10 else 1. if i<15 else .8))
   V=np.array(V).transpose(1,0,2).reshape(-1,3);T=grid(n,len(rows));ctr=S+a*((V-S)@a)[:,None]
   if (nrm(V,T)*(V-ctr)).sum()<0:T=T[:,::-1]
   sv=(V-S)@a;Wt=np.zeros((len(V),NB));k=ss((sv+.030)/.052);Wt[:,names.index('upperarm'+sd)]=k*.88;Wt[:,names.index('upperarm_tw'+sd)]=k*.12*ss(sv/.1);Wt[:,names.index('upperarm'+sd)]+=k-Wt.sum(1);Wt[:,names.index('clavicle'+sd)]=(1-k)*.65;Wt[:,names.index('spine_03')]=(1-k)*.35;M.add(V,T,Wt,np.tile(np.array(Cc),(n,1)),None,0);SURF.append((V,nrm(V,T),Wt,np.full(len(V),-1)))
  # ---- shorts
+ m0=len(M.P)
  tp=lambda B:np.interp(B[:,2],[-.08,.0,.10],[1.012,1.004,.984])
  def fs(B):return np.maximum(B[:,1]-tp(B),.822+.018*ss((ax_(B)-.06)/.09)-B[:,1])
  cleft=lambda B:np.exp(-(B[:,0]/.040)**2)*ss((-.01-B[:,2])/.03)*ss((B[:,1]-.875)/.02)
  inner=lambda B:np.exp(-(ax_(B)/.020)**2)*ss((.90-B[:,1])/.02)
- F=shell(M,N,fs,lambda B:.0070+.0015*ss((.93-B[:,1])/.06)-.0045*inner(B),TAN,smooth=60,smask=lambda B:np.clip(.22+1.0*cleft(B)+.5*ss((B[:,2]-.03)/.04)*ss((B[:,1]-.88)/.02),0,1),rim=TAN,arm=.3,lim=(BX[:,1]<1.06)&(BX[:,1]>.76)&(AWT<.2),wsm=6);SS=len(SURF)-1;cov=np.maximum(cov,-F)
+ F=shell(M,N,fs,lambda B:.0070+.0015*ss((.93-B[:,1])/.06)-.0045*inner(B),TAN,smooth=60,smask=lambda B:np.clip(.22+1.0*cleft(B)+.5*ss((B[:,2]-.03)/.04)*ss((B[:,1]-.88)/.02),0,1),rim=TAN,arm=.3,lim=(BX[:,1]<1.06)&(BX[:,1]>.76)&(AWT<.2),wsm=6);SS=len(SURF)-1;cov=np.maximum(cov,np.minimum(-F,np.interp(BX[:,2],[-.02,.05],[.930,.955])-BX[:,1]))
+ m1=len(M.P)
  # cuffs turned up round each thigh
  for sg,sd in((1,'_l'),(-1,'_r')):
   A,K=J['thigh'+sd],J['calf'+sd];cc=lambda y,A=A,K=K:(A[0]+(y-A[1])/(K[1]-A[1])*(K[0]-A[0]),A[2]+.016+(y-A[1])/(K[1]-A[1])*(K[2]-A[2]));mk=(BX[:,0]*sg>.004)&(BX[:,1]<.90)&(BX[:,1]>.74)&(AWT<.2);Rl=radial(mk,cc)
   out=lambda t,s=sg:ss((np.sin(t)*s+.75)/.6);bs=lambda t,s=sg:.818+.016*np.sin(t)*s-.004*np.cos(t)
   ring(M,N,[(add(bs,.006),lambda t:.002+0*t),(bs,lambda t:.004+.007*out(t)),(add(bs,.001),lambda t:.006+.0105*out(t)),(add(bs,.016),lambda t:.006+.0120*out(t)),(add(bs,.033),lambda t:.006+.0120*out(t)),(add(bs,.036),lambda t:.005+.0095*out(t)),(add(bs,.034),lambda t:.002+.0060*out(t))],cc,Rl,TAN2,n=64,mask=mk,cols=[TAN*.6,TAN*.8,TAN2,TAN2,TAN2,TAN*.85,TAN*.7],smooth=2)
+ m2=len(M.P)
  # frill of the blouse above the waistband
  yt=lambda t:np.interp(-np.cos(t),[-1,0,1],[.984,1.004,1.012])
  ring(M,N,[(add(yt,-.010),.0085),(add(yt,.004),.0105),(lambda t:yt(t)+.016+wv(.0015,23)(t),lambda t:.0125+wv(.0030,23)(t)),(lambda t:yt(t)+.026+wv(.0025,23,.6)(t),lambda t:.0150+wv(.0045,23)(t)),(lambda t:yt(t)+.0250+wv(.0025,23,.6)(t),lambda t:.0135+wv(.0045,23)(t)),(add(yt,.004),.0060)],tc,Rt,WHITE,n=170,cols=[WHITE*.85,WHITE*.95,WHITE,WHITE,WHITE*.8,WHITE*.75],smooth=4,mask=torso)
@@ -158,8 +161,9 @@ def build(M,N):
  def buckle(s,t,w_=.013,h_=.0165):
   p,n_,w,_=onring(s,t);up=un(np.array([0,1,0])-n_*n_[1]);sd_=np.cross(up,n_);p=p+n_*.0015;a_=np.linspace(0,2*np.pi,25);k=.45;q=p+sd_*(np.sign(np.cos(a_))*abs(np.cos(a_))**k*w_)[:,None]+up*(np.sign(np.sin(a_))*abs(np.sin(a_))**k*h_)[:,None];tube(M,q,.0017,w,GOLD,6,3,nd=np.repeat(n_[None],25,0));tube(M,np.array([p-sd_*w_,p,p+sd_*w_*.9])+n_*.001,.0012,w,GOLD,5,3,nd=np.repeat(n_[None],3,0))
  buckle(B1,.0);buckle(B2,2.72);buckle(B2,2.35,.006,.0125)
+ m3=len(M.P)
  # ---- pouch on her left hip
- p,n_,w,_=onring(B2,1.92);wp=np.zeros(NB);wp[names.index('pelvis')]=.52;wp[names.index('thigh_l')]=.48;up=un(np.array([0,1.,0])+n_*-.10);sd_=un(np.cross(up,n_));nn=np.cross(sd_,up);c=p+nn*.026-up*.071
+ p,n_,w,_=onring(B2,1.92);wp=np.zeros(N);wp[N-1]=.52;wp[names.index('thigh_l')]=.48;up=un(np.array([0,1.,0])+n_*-.10);sd_=un(np.cross(up,n_));nn=np.cross(sd_,up);c=p+nn*.026-up*.071
  box(M,c,sd_,up,nn,(.052,.050,.020),wp,LEA,2,rd=.5);box(M,c+nn*.0205+up*.014,sd_,up,nn,(.0535,.0385,.0035),wp,LEA*1.10,2,rd=.62);box(M,c+nn*.004+up*.050,sd_,up,nn,(.0525,.0045,.0195),wp,LEA*1.06,2,rd=.5)
  sl=len(SURF);gq=np.array([c+nn*.0243+up*(.014+b*.036)+sd_*(a_*.050) for a_ in np.linspace(-1,1,12) for b in np.linspace(-1,1,12)]);SURF.append((gq,np.repeat(nn[None],144,0),np.repeat(wp[None],144,0),np.full(144,-1)));patch(M,sl,c+nn*.0243+up*.012,sd_,up,.046,.046,CELL['mark'],lift=.0008);patch(M,sl,c+nn*.0243+up*.014,sd_,up,.101,.072,CELL['flap'],lift=.0006)
  box(M,c+nn*.027-up*.026,sd_,up,nn,(.0042,.0130,.0022),wp,GOLD*.95,3,rd=.8)
@@ -221,8 +225,11 @@ def build(M,N):
  X=np.array([1.,0,0]);Y=np.array([0,1.,0])
  patch(M,VS,np.array([0,1.162,-.03]),-X,Y,.062,.088,CELL['lace'],nu=10,nv=14);patch(M,VS,np.array([.030,1.258,-.055]),-X,Y,.050,.050,CELL['mark'])
  patch(M,VS,np.array([0,1.145,.115]),X,Y,.030,.062,CELL['lace'],nu=8,nv=10)
+ m4=len(M.P)
  patch(M,SS,np.array([.078,.905,-.08]),-X,Y,.088,.094,CELL['pocket'],nu=14,nv=14);patch(M,SS,np.array([-.078,.905,-.08]),-X,Y,.088,.094,CELL['pocket'],nu=14,nv=14);patch(M,SS,np.array([.072,.925,-.085]),-X,Y,.046,.046,CELL['mark'],lift=.002)
  patch(M,SS,np.array([0,.947,.115]),X,Y,.056,.066,CELL['fly'],nu=10,nv=12)
+ WBD=lambda P:ss((P[:,1]-.905)/.065)
+ for q_ in[*range(m0,m1),*range(m2,m3),*range(m4,len(M.P))]:P_=M.P[q_];k_=WBD(P_)[:,None];W_=np.pad(M.W[q_],((0,0),(0,N-M.W[q_].shape[1])))*(1-k_);W_[:,N-1]+=k_[:,0];M.W[q_]=W_
  # ---- mantle: a soft rolled collar round the shoulders; the cloth itself is simulated in the page
  key=np.array([[.066,1.338,-.060],[.030,1.368,-.058],[-.020,1.386,-.046],[-.062,1.390,-.026],[-.098,1.378,.006],[-.104,1.362,.040],[-.072,1.358,.068],[-.030,1.350,.083],[.020,1.350,.083],[.062,1.360,.066],[.094,1.372,.036],[.096,1.372,.0],[.088,1.358,-.034]])
  from scipy.interpolate import CubicSpline
@@ -242,5 +249,5 @@ def build(M,N):
  # where the cloth hangs: from the brooch over the back and right shoulder to the front of that shoulder
  na=22;f_=np.linspace(.3,4.75,na)/len(key)*96;i0=np.floor(f_).astype(int);u=(f_-i0)[:,None];lp=lambda A:A[i0%96]*(1-u)+A[(i0+1)%96]*u;AP=lp(Q)+lp(Nn)*.002-np.array([0,.006,0]);AW=lp(WQ);I=np.argsort(-AW,1)[:,:4];A_=np.take_along_axis(AW,I,1);A_/=A_.sum(1)[:,None]
  c8=np.zeros(len(BX),'u1');c8[PINV]=np.round(np.clip(cov/.010*127+64,0,255)).astype('u1')
- return{'arrays':{'cov':c8},'cape':{'p':np.round(AP,4).tolist(),'i':I.tolist(),'w':np.round(A_,4).tolist()},'cells':CELL}
+ return{'waist':[0,.985,.098],'arrays':{'cov':c8},'cape':{'p':np.round(AP,4).tolist(),'i':I.tolist(),'w':np.round(A_,4).tolist()},'cells':CELL}
 CELL={'mark':(0,.75,.25,1),'lace':(.25,.75,.5,1),'pocket':(.5,.75,.75,1),'fly':(.75,.75,1,1),'flap':(0,.5,.25,.75),'lace2':(.25,.5,.5,.75),'gather':(0,.25,.25,.5),'cape':(.5,0,1,.5)}

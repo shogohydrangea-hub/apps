@@ -1,7 +1,7 @@
 import * as T from '../three.min.js';
-import {createRider,WEAR} from '../body5/rider.js?v=15';
-import {createOutfit} from '../body5/wear.js?v=1';
-import {MODES,sample,blend,pose,height,board as plank} from './move.js?v=7';
+import {createRider,WEAR} from '../body5/rider.js?v=16';
+import {createOutfit} from '../body5/wear.js?v=2';
+import {MODES,sample,blend,pose,height,board as plank} from './move.js?v=8';
 const $=i=>document.getElementById(i),stage=$('stage'),{sin,cos,max,min,PI:pi}=Math;
 const girl=await createRider().catch(e=>{$('msg').textContent='読み込めませんでした。再読み込みしてください';throw e});
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(26,1,.1,60),ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.outputColorSpace=T.LinearSRGBColorSpace;ren.setPixelRatio(min(2,devicePixelRatio));stage.append(ren.domElement);
@@ -26,7 +26,7 @@ function frame(dt=0){let v=sample(mode,time);if(fade<1&&last){fade=min(1,fade+dt
  const k=plank(v);board.position.set(k[0],k[1],k[2]).add(B0);board.rotation.set(k[3],k[4],k[5],'YXZ');const sp=MODES[mode][2](time)*dt;if(r)dist[0]+=sp;else dist[1]-=sp;ground.material.uniforms.o.value.set(dist[0]%1000,dist[1]%420);ground.material.uniforms.s.value=+r;ground.material.uniforms.k.value=r?min(1,MODES[mode][2](time)/3):1;
  const fl=r?-.046:-.002;ground.position.y=fl;shadow.position.y=fl+.002;shadow.scale.set((r?1.15:.5)*(1+h*.35),(r?1:1)*(1+h*.35),1);shadow.material.uniforms.k.value=1-h*.55;
  const w=innerWidth,H=innerHeight,a=w/H,foot=document.querySelector('footer').offsetHeight,use=(H-foot-46)/H,need=max(kind()===2?2.85:kind()===3?2.15:r?2.05:1.86,(r?1.72:1.0)/a*use)/use/zoom,D=need/2/Math.tan(cam.fov*pi/360),ty=(kind()===2?1.16:r?.90:.83)+h*.34;
- cy+=(ty-cy)*(dt?min(1,dt*6):1);const yy=cy-need*(foot-46)/H/2;cam.aspect=a;cam.updateProjectionMatrix();const ct=cos(tilt);cam.position.set(sin(yaw)*ct*D,yy+sin(tilt)*D,cos(yaw)*ct*D);cam.lookAt(0,yy,0);cam.translateX(-px);cam.translateY(-py);const sp0=r?MODES[mode][2](time):kind()===0&&mode===1?1.1:0;kind()===3?fit_.wind.set(-4.2,.5,5.4):fit_.wind.set(r?-(1.2+sp0*1.05):-.8,r?.3:0,r?0:-1.3-sp0);girl.look(cam);fit_.update(dt);ren.render(scene,cam);$('seek').value=time/MODES[mode][1]*1000}
+ cy+=(ty-cy)*(dt?min(1,dt*6):1);const yy=cy-need*(foot-46)/H/2;cam.aspect=a;cam.updateProjectionMatrix();const ct=cos(tilt);cam.position.set(sin(yaw)*ct*D,yy+sin(tilt)*D,cos(yaw)*ct*D);cam.lookAt(0,yy,0);cam.translateX(-px);cam.translateY(-py);const sp0=r?MODES[mode][2](time):kind()===0&&mode===1?1.1:0;kind()===3?fit_.wind.set(-4.2,.5,5.4):fit_.wind.set(r?-(1.2+sp0*1.05):-.6,r?.3:0,r?0:-.75-sp0);girl.look(cam);fit_.update(dt);ren.render(scene,cam);$('seek').value=time/MODES[mode][1]*1000}
 const fit=()=>{ren.setSize(innerWidth,innerHeight,false);frame()};addEventListener('resize',fit);
 const press=(b,v)=>b.setAttribute('aria-pressed',v),play=v=>{run=v;$('play').textContent=v?'止める':'動かす'};
 const look=i=>{vi=i;[,yaw,tilt]=views()[i];zoom=1;px=py=0;$('back').textContent=views()[i][0]};

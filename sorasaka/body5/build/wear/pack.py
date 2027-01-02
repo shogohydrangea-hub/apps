@@ -3,7 +3,7 @@ from lib import *
 import hair
 try:import clothes
 except ImportError:clothes=None
-bb=NB;br=NB+hair.NC;N=br+2*hair.NR;blob=b'';mp={};info={}
+bb=NB;br=NB+hair.NC;N=br+2*hair.NR+1;blob=b'';mp={};info={}
 pad=lambda b:b+b'\0'*(-len(b)%4)
 def put(k,x):
  global blob;mp[k]=[len(blob),int(x.size)];blob+=pad(x.tobytes())
