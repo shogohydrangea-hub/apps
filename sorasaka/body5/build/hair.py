@@ -1,6 +1,8 @@
 import numpy as np,json,os
 from scipy.ndimage import gaussian_filter,gaussian_filter1d as G
 d=np.load('sculpt.npz');R=d['X'].copy();T=d['T'];wh=d['wh'];W0=d['W'];C0=d['C'];hand=d['hand'];wa=d['wa'];R[:,1]=1979-R[:,1];T=T[:,::1];ZC=665.
+def top4(W): # four bones per point without a jump where the fifth drops out
+ I=np.argsort(-W,1)[:,:5];A=np.take_along_axis(W,I,1);A=np.maximum(A-A[:,4:],0)[:,:4];return I[:,:4],A/A.sum(1)[:,None]
 def nrm(P,T):
  f=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);n=np.zeros_like(P)
  for k in range(3):np.add.at(n,T[:,k],f)
@@ -34,7 +36,7 @@ for i in range(NP):
  ds=np.abs((f-cw+.5)%1-.5).min()*CL # 0 at groove .. .5
  for j in range(NT):
   s=j/(NT-1);th=s*TM[i];D=np.cos(th)*ax+np.sin(th)*side
-  az_=np.degrees(np.arctan2(abs(D[0]),D[2]));vol=np.interp(az_,[0,40,80,120,180],[15,15,13,14,15]);e_=1-s
+  az_=np.degrees(np.arctan2(abs(D[0]),D[2]));vol=np.interp(az_,[0,40,80,120,180],[12,12.5,12,13,13]);e_=1-s
   thick=vol*(1-np.exp(-e_*9))+.6
   puff=1.3*np.sin(np.pi*np.clip(ds*2,0,1))**.7*np.clip(s*3,0,1)*np.clip(e_*7,0,1);groove=puff-.7*np.exp(-(ds/.07)**2)*np.clip(s*3,0,1)*np.clip(e_*6,0,1)
   V.append(hc+D*(Rr[i,j]+thick+groove));uv.append((f*CL,s,ds+.5*np.clip((s-.70)/.2,0,1)*np.clip((48-az_)/20,0,1)))
@@ -75,6 +77,34 @@ if ((VV[n0:WN]-bcc)*n[n0:WN]).sum()<0:t[NP*(NT-1)*2:NP*(NT-1)*2+bu*bw*2]=t[NP*(N
 n=nrm(VV,t)
 # weld normals at bun seam
 sd=n[n0:WN].reshape(bu+1,bw+1,3);sd[0]=sd[-1]=(sd[0]+sd[-1])/2;n[n0:WN]=sd.reshape(-1,3)
+# even out the bone weights (uneven ones make hems and folds ripple when bent); fingers and toes stay as they are
+from scipy.sparse import csr_matrix as CM,diags as DG
+eb=np.unique(np.sort(np.r_[d['T'][:,:2],d['T'][:,1:],d['T'][:,[2,0]]],1),axis=0);uw,iw=np.unique(np.round(d['X'],2),axis=0,return_inverse=True);iw=iw.ravel();eb=iw[eb];eb=eb[eb[:,0]!=eb[:,1]];ll=1/np.maximum(np.linalg.norm(uw[eb[:,0]]-uw[eb[:,1]],axis=1),.5);MB=CM((np.r_[ll,ll],(np.r_[eb[:,0],eb[:,1]],np.r_[eb[:,1],eb[:,0]])),shape=(len(uw),)*2);MB=(DG(1/np.maximum(np.asarray(MB.sum(1)).ravel(),1e-9))@MB).tocsr()
+WB=np.zeros((len(uw),W0.shape[1]));WB[iw]=W0;yb=1979-uw[:,1];hx=np.zeros(len(uw));hx[iw]=hand;f1=np.clip((1900-yb)/40,0,1)*np.clip(1-hx*2,0,1);trunk=np.clip((yb-560)/80,0,1)*np.clip((1080-yb)/80,0,1)*(np.abs(uw[:,0])<215)
+for i in range(70):WB=WB+(MB@WB-WB)*(f1*(np.where(i<14,.6,0)+trunk*(i>=14)*.6))[:,None]
+# hips and waist: a round Gaussian blur over the surface itself (independent of the mesh lines)
+nu=np.zeros((len(uw),3));tq=iw[d['T']];fq=np.cross(uw[tq[:,1]]-uw[tq[:,0]],uw[tq[:,2]]-uw[tq[:,0]]);ar=np.zeros(len(uw))
+for k_ in range(3):np.add.at(nu,tq[:,k_],fq);np.add.at(ar,tq[:,k_],np.linalg.norm(fq,axis=1))
+nu/=np.maximum(np.linalg.norm(nu,axis=1),1e-9)[:,None];from scipy.spatial import cKDTree as KD_
+zi=np.flatnonzero((yb>640)&(yb<1120)&(np.abs(uw[:,0])<215)&(hx<.1));kt=KD_(uw[zi])
+for rep in range(2):
+ WN_=WB.copy()
+ for sg_ in (0,):
+  nb=kt.query_ball_point(uw[zi],62)
+  for i_,l_ in zip(zi,nb):
+   j_=zi[l_];w_=ar[j_]*np.exp(-((uw[j_]-uw[i_])**2).sum(1)/(2*24.**2))*np.clip(nu[j_]@nu[i_]+.1,0,1);s_=uw[i_,0]*uw[j_,0];w_=w_*np.where((yb[i_]>905)&(s_<0),0,1);WN_[i_]=(WB[j_]*w_[:,None]).sum(0)/w_.sum()
+ m_=np.clip((yb-660)/70,0,1)*np.clip((1100-yb)/80,0,1)*(hx<.1)*(np.abs(uw[:,0])<215);WB=WB+(WN_-WB)*m_[:,None]
+W0=WB[iw];W0/=W0.sum(1)[:,None]
+# neck: one weight field that depends on the position only, used by the body and by the one-piece head alike, so the joint between them never opens
+bn_=json.load(open('rig0.json'))['names'];hi=bn_.index('head')
+nz=np.flatnonzero((R_[:,1]<470)&(wa<.35));kn=KD_(R_[nz]);WN0=W0.copy()
+def field(P):
+ o=np.zeros((len(P),W0.shape[1]))
+ for s_ in range(0,len(P),4000):
+  dk,ik=kn.query(P[s_:s_+4000],60);w_=np.exp(-dk**2/(2*12.**2))+1e-9;w_/=w_.sum(1)[:,None];o[s_:s_+4000]=(WN0[nz[ik]]*w_[...,None]).sum(1)
+ ln=np.interp(P[:,2],[-60,-20,10,30,52,66,90],[222,232,244,256,272,290,304]);q=np.clip((ln+38-P[:,1])/38,0,1);q=q*q*(3-2*q);o*=(1-q)[:,None];o[:,hi]+=q;return o/o.sum(1)[:,None]
+FW=field(Fp);rg_=Fk>0;FW[rg_]=0;FW[rg_,hi]=1;FI,FA=top4(FW)
+i_=np.flatnonzero((R_[:,1]<420)&(wa<.1)&(np.abs(R_[:,0])<125));t_=np.clip((420-R_[i_,1])/50,0,1)*np.clip((125-np.abs(R_[i_,0]))/25,0,1);W0[i_]=W0[i_]*(1-t_)[:,None]+field(R_[i_])*t_[:,None]
 R=R_.copy()
 _t=np.clip((R[:,1]-328)/50,0,1);C0=C0*np.where((wa<.1)&(np.abs(R[:,0])<115),_t*_t*(3-2*_t),1)
 tri=T;wm=np.clip((wh-.25)/.6,0,1);wm=wm*wm*(3-2*wm);ab=np.abs(R[:,0]);z=R[:,2]
@@ -83,15 +113,31 @@ fr_=np.clip((z+38)/50,0,1);k=1-wm*0;C_0=np.array([0,178.,2.]);R=C_0+(R-C_0)*k[:,
 def hp(P):
  az=np.degrees(np.arctan2(np.abs(P[:,0]),P[:,2]-hc[2]));return np.clip((hl(az)+9-P[:,1])/14,0,1)*(P[:,1]<275)
 tint=hp(R)*(wh>.15);ftint=(Fk==0)*(1.-FC['E'])
-B=conv(R);I=np.argsort(-W0,1)[:,:4];A=np.take_along_axis(W0,I,1);A/=A.sum(1)[:,None]
+# finer, rounded triangles where hems run and joints fold (waist to hip, bust, knees): edges split at the middle, pushed out to the curve
+ny=nrm(R,T);rg=((((R[:,1]>452)&(R[:,1]<622))|((R[:,1]>768)&(R[:,1]<992)))&(hand<.1)&((wa<.25)|(R[:,1]<560))).astype(bool)
+es=np.sort(np.r_[T[:,:2],T[:,1:],T[:,[2,0]]],1);eu,ei=np.unique(es,axis=0,return_inverse=True);ei=ei.ravel().reshape(3,-1).T;sp=rg[eu].all(1);nid=np.full(len(eu),-1);nid[sp]=len(R)+np.arange(sp.sum());e0,e1=eu[sp].T
+mp_=(R[e0]+R[e1])/2;pj=lambda p,a:p-((p-R[a])*ny[a]).sum(1)[:,None]*ny[a];mp_=mp_*.25+(pj(mp_,e0)+pj(mp_,e1))/2*.75
+av=lambda q:np.concatenate([q,(q[e0]+q[e1])/2]);R=np.r_[R,mp_];W0,tint,wa,wh,C0=[av(q) for q in(W0,tint,wa,wh,C0)]
+NT_=[]
+for (a_,b_,c_),e_ in zip(T,nid[ei]):
+ ab_,bc_,ca_=e_;n_=(e_>=0).sum()
+ if n_==0:NT_.append((a_,b_,c_));continue
+ if n_==3:NT_+=[(a_,ab_,ca_),(ab_,b_,bc_),(ca_,bc_,c_),(ab_,bc_,ca_)];continue
+ v_=[a_,b_,c_];m_=[ab_,bc_,ca_]
+ if n_==1:
+  k_=int(np.argmax(e_>=0));v_=v_[k_:]+v_[:k_];NT_+=[(v_[0],m_[k_],v_[2]),(m_[k_],v_[1],v_[2])]
+ else:
+  k_=int(np.argmin(e_));v_=v_[k_:]+v_[:k_];m_=m_[k_:]+m_[:k_];NT_+=[(m_[1],v_[2],m_[2]),(v_[0],v_[1],m_[1]),(v_[0],m_[1],m_[2])]
+T=np.array(NT_)
+B=conv(R);I,A=top4(W0)
 hv=np.zeros(len(VV))
 O=os.environ.get('OUT',os.path.dirname(os.path.abspath(__file__))+'/..');os.makedirs(O,exist_ok=True)
 pad=lambda b:b+b'\0'*(-len(b)%4)
-fV=conv(Fp);op=Fk[Ft[:,0]]<3;parts=[('fpos',np.round(fV*16000).astype('<i2')),('fuv',np.round(FC['U']*65535).astype('<u2')),('fkind',Fk.astype('u1')),('ftint',np.round(ftint*255).astype('u1')),('fcav',np.round(FC['C']*127).astype('i1')),('fidx',Ft[op].astype('<u2')),('fidx2',Ft[~op].astype('<u2')),('tint',np.round(tint*255).astype('u1')),('pos',np.round(B*16000).astype('<i2')),('wa',np.round(np.clip(wa,0,1)*255).astype('u1')),('wh',np.round(np.clip(wh,0,1)*255).astype('u1')),('cav',np.round(C0*127).astype('i1')),('bone',I.astype('u1')),('wt',np.round(A*255).astype('u1')),('idx',T.astype('<u2')),('hpos',np.round(VV*16000).astype('<i2')),('huv',uv.astype('<f4')),('hidx',t.astype('<u2'))]
+fV=conv(Fp);op=Fk[Ft[:,0]]<3;parts=[('fpos',np.round(fV*16000).astype('<i2')),('fuv',np.round(FC['U']*65535).astype('<u2')),('fkind',Fk.astype('u1')),('ftint',np.round(ftint*255).astype('u1')),('fcav',np.round(FC['C']*127).astype('i1')),('fbone',FI.astype('u1')),('fwt',np.round(FA*255).astype('u1')),('fidx',Ft[op].astype('<u2')),('fidx2',Ft[~op].astype('<u2')),('tint',np.round(tint*255).astype('u1')),('pos',np.round(B*16000).astype('<i2')),('wa',np.round(np.clip(wa,0,1)*255).astype('u1')),('wh',np.round(np.clip(wh,0,1)*255).astype('u1')),('cav',np.round(C0*127).astype('i1')),('bone',I.astype('u1')),('wt',np.round(A*255).astype('u1')),('idx',T.astype('<u2')),('hpos',np.round(VV*16000).astype('<i2')),('huv',uv.astype('<f4')),('hidx',t.astype('<u2'))]
 blob=b'';mp={}
 for n_,x in parts:mp[n_]=[len(blob),int(x.size)];blob+=pad(x.tobytes())
 open(O+'/body.bin','wb').write(blob)
 # joints follow the deformed surface
 import joints
 JJ=joints.fit();JJ.update({str(k):[round(float(c)/1165,4) for c in v_] for k,v_ in zip(d['Jk'],d['Jv'])})
-json.dump({'parts':mp,'joints':JJ},open(O+'/body.json','w'),separators=(',',':'));print(len(blob),'body',len(B),len(T),'hair',len(VV),len(t),'face',len(Ft));import shutil;shutil.copy('face.png',O+'/face.png')
+json.dump({'parts':mp,'bones':bn_,'joints':JJ},open(O+'/body.json','w'),separators=(',',':'));print(len(blob),'body',len(B),len(T),'hair',len(VV),len(t),'face',len(Ft));import shutil;shutil.copy('face.png',O+'/face.png')

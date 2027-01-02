@@ -72,12 +72,25 @@ if bn[w,2].mean()<0:bT=bT[:,::-1]
 bp,bn=samp(BX2,bT,70000)
 k=np_[:,1]<306;np_,nn=np_[k],nn[k]
 u=np.array([(x,y,z) for y,z in((287.3,84),(285.5,76),(283.6,68)) for x in np.linspace(-14,14,9)]);un=np.tile([0,.99,-.1],(len(u),1));u=np.repeat(u,12,0)+rng.normal(0,.6,(len(u)*12,3))*[1,0,1];un=np.repeat(un,12,0)
-A=np.r_[fp,ep,np_,bp];N=np.r_[fn,en,nn,bn];A[:,0]=A[:,0];A=np.r_[A,A*[-1,1,1]];N=np.r_[N,N*[-1,1,1]]
+# ---- the crown: a real closed dome. Everything above DY is replaced by the ring measured at DY shrunk along an ellipse, so it is round from every side
+DY,YT,YC,ZA=107.,47.5,126.,6.
+o=np.r_[fp,np_];az_=np.arctan2(np.abs(o[:,0]),o[:,2]-ZA);rd_=np.hypot(o[:,0],o[:,2]-ZA);w=np.abs(o[:,1]-DY-2)<3;ga=np.linspace(0,np.pi,37);gr=np.array([np.median(rd_[w&(np.abs(az_-q)<.12)]) if (w&(np.abs(az_-q)<.12)).sum()>6 else np.nan for q in ga]);ok=~np.isnan(gr);gr=np.interp(ga,ga[ok],gr[ok]);gr=np.convolve(np.pad(gr,3,mode='reflect'),np.ones(7)/7,'valid');print('ring',gr.round(0)[::4])
+ell=lambda y:np.sqrt(np.clip(1-((YC-y)/(YC-YT))**2,0,1));g0=ell(DY)
+def dome(s,az):
+ y=YT+(DY-YT)*s**2;r=np.interp(np.abs(az),ga,gr)*ell(y)/g0;return np.stack([r*np.sin(az),y,ZA-7*(1-s)**1.5*(s<1)+r*np.cos(az)],1)
+m=60000;s_=np.sqrt(rng.random(m))*.999+1e-4;t_=rng.uniform(0,np.pi,m);dp_=dome(s_,t_);h=1e-3;dn_=np.cross(dome(s_+h,t_)-dp_,dome(s_,t_+h)-dp_);dn_/=np.maximum(np.linalg.norm(dn_,axis=1),1e-9)[:,None];o_=(dn_*(dp_-[0,130,ZA])).sum(1)<0;dn_[o_]*=-1
+k=fp[:,1]>DY+1;fp,fn=fp[k],fn[k];k=np_[:,1]>DY+1;np_,nn=np_[k],nn[k];k=dp_[:,1]<DY-1;dp_,dn_=dp_[k],dn_[k]
+A=np.r_[fp,ep,np_,bp,dp_];N=np.r_[fn,en,nn,bn,dn_];A[:,0]=A[:,0];A=np.r_[A,A*[-1,1,1]];N=np.r_[N,N*[-1,1,1]]
 ms=ml.MeshSet();ms.add_mesh(ml.Mesh(vertex_matrix=A,v_normals_matrix=N));ms.generate_surface_reconstruction_screened_poisson(depth=9,pointweight=6,samplespernode=2.,preclean=False,threads=4)
 g=ms.current_mesh();V,F=g.vertex_matrix(),g.face_matrix();print('poisson',V.shape,F.shape)
 keep=(V[F][:,:,1]<326).all(1)&(np.abs(V[F][:,:,0])<110).all(1);F=F[keep]
 from scipy.sparse.csgraph import connected_components as cc;from scipy.sparse import csr_matrix
 L=cc(csr_matrix((np.ones(len(F)*3),(F.ravel(),np.roll(F,1,1).ravel())),shape=(len(V),)*2),directed=False)[1];F=F[L[F[:,0]]==np.bincount(L[F[:,0]]).argmax()];us=np.unique(F);rm=np.full(len(V),-1);rm[us]=np.arange(len(us));V,F=V[us],rm[F]
 V=V-.0;V2,F2=fs.simplify(V.astype('f4'),F.astype('i4'),target_count=62000,agg=7);V,F=V2.astype(float),F2.astype(int);print('simplified',V.shape,F.shape)
+# even out the scalp (seams between face / crown / back sections); nothing in front of the hairline or on the ear moves
+ed=np.unique(np.sort(np.r_[F[:,:2],F[:,1:],F[:,[2,0]]],1),axis=0);AV=csr_matrix((np.ones(2*len(ed)),(np.r_[ed[:,0],ed[:,1]],np.r_[ed[:,1],ed[:,0]])),shape=(len(V),)*2);AV=(diags(1/np.maximum(np.asarray(AV.sum(1)).ravel(),1))@AV).tocsr()
+az_=np.degrees(np.arctan2(np.abs(V[:,0]),V[:,2]-2));HL=np.interp(az_,[0,10,22,34,46,57,66,74,80,87,99,107,118,135,160,180],[113,111,122,143,156,165,168,167,166,168,172,190,225,275,285,285]);ms_=sm((HL-4-V[:,1])/10)*(np.abs(V[:,0])<80);ms_=(ms_*(V[:,1]<270))[:,None]
+from scipy.sparse.linalg import splu as spl;from scipy.sparse import identity as eye_
+ms_=ms_[:,0];LV=eye_(len(V))-AV;am=diags((ms_>0)*1.);da=diags(np.where(ms_>0,.015+.6*(1-ms_)**3,1e3)**2);V=spl((da+LV.T@am@LV).tocsc()).solve(da@V)
 i_=np.flatnonzero(fs_);dk,ik=KD(Q[i_]).query(V,6);wk=1/(dk+.05)**2;wk/=wk.sum(1)[:,None];VO=V+((P-Q)[i_][ik]*wk[...,None]).sum(1)*(np.exp(-(dk[:,0]/6)**2))[:,None]
 np.savez('one.npz',VO=VO,P=P,V=V,F=F,Q=Q,K=K,T=T,U=U,E=E,C=C,BX=BX2,back=back,A=A)

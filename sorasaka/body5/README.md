@@ -1,8 +1,8 @@
 # 空の坂　旅人 05（からだ）
 
-[見る](https://shogohydrangea-hub.github.io/apps/sorasaka/body5/) ／ [試作04](../motion4/) ／ [設定画](../art/body-ref/)
+[見る](https://shogohydrangea-hub.github.io/apps/sorasaka/body5/) ／ [うごき](../motion6/) ／ [試作04](../motion4/) ／ [設定画](../art/body-ref/)
 
-主人公のベース（体と顔）。v8 の顔と体で決定（2027-01-02）。動きなし。担当：ライラ。
+主人公のベース（体と顔）。v8 の顔と体で決定（2027-01-02）、v9 で頭のてっぺんを丸くし、骨と下着の切り替えを追加。担当：ライラ。
 
 ## 素材（すべて CC0。公開の場所に置いてよいもの）
 
@@ -21,7 +21,13 @@
 - 作り直し：作業フォルダに HairSample_Female.vrm を置き、`MPFB=<mpfb2の場所>` を付けて fit2 → sculpt → face → one → pack → hair の順。最後に `python3 accent.py accent.png`（numpy scipy pillow scikit-image matplotlib pymeshlab fast-simplification）
 - `body.bin` の中身の位置は `body.json` の `parts`。`joints` は関節の位置（m、足裏 y=0、前 +Z）
 
+## 使い方（`rider.js`）
+
+- `createRider()` が体・顔・仮の髪をまとめて返す。`bone(名前, 回転, 位置)` で動かし、描く前に `look(カメラ)` を呼ぶ
+- `wear(名前, {rise})` 下着の色・柄・帯。一覧は `WEAR` に足す。`rise` は帯を上げる量（1＝1/1165m）で、見せる時は 62 くらい
+- 下着は絵で描いている（形は変わらない）。腰パン、ホットパンツ、チューブトップの内側に収まる高さ。位置は `fsBody` の `top`（腰）`leg`（脚）`tt` `tb`（胸の上下）
+
 ## 今の扱い
 
 - 髪は頭の形と生え際の目安だけ。髪型は後で別に作る
-- 輪郭を見るために細かくしてある（体 約4.8万、顔 約6.4万三角形と髪）。本編に入れる時は減らす
+- 輪郭を見るために細かくしてある（体 約8.4万、顔 約6.4万、髪 約2.7万三角形）。本編に入れる時は減らす
