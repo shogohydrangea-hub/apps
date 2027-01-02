@@ -117,10 +117,10 @@ function frame(){
  solve(s,b,l,h,time);
  let view=Math.max(-1.53,Math.min(1.53,angle)),facing=-.55*(1-s)+.64*s+.31*l;
  view=Math.max(facing-1.50,Math.min(facing+1.50,view));
- let aspect=innerWidth/innerHeight,size=Math.max(innerHeight<520?21:23.8, (6.9+s*(7.15+((mode===2||mode===4)?2.3:0)))/aspect)/zoom;
+ let aspect=innerWidth/innerHeight,size=Math.max(innerHeight<520?21:23.8, (6.9+s*(7.48+((mode===2||mode===4)?2.3:0)))/aspect)/zoom;
  camera.left=-size*aspect/2;camera.right=-camera.left;camera.top=size/2;camera.bottom=-size/2;camera.near=.1;camera.far=140;
  let focus=7.88-s*1.32-b*1.34+h*.76;
- camera.position.set(44*sin(view),focus+6,-44*cos(view));camera.lookAt(0,focus,0);camera.updateProjectionMatrix();renderer.render(scene,camera);
+ camera.position.set(1.35*l+44*sin(view),focus+6,-44*cos(view));camera.lookAt(1.35*l,focus,0);camera.updateProjectionMatrix();renderer.render(scene,camera);
  $('seek').value=time/periods[mode]*1000;
 }
 function resize(){renderer.setSize(innerWidth,innerHeight);frame()}window.onresize=resize;
