@@ -1,5 +1,5 @@
 import * as T from '../three.min.js';
-const $=i=>document.getElementById(i),stage=$('stage'),R='../art/body-ref/',Q='?v=5';
+const $=i=>document.getElementById(i),stage=$('stage'),R='../art/body-ref/',Q='?v=6';
 const views=[['back',Math.PI],['back45',Math.PI-.785],['side',Math.PI/2],['front',0]];
 let meta,buf;
 try{[meta,buf]=await Promise.all([fetch('body.json'+Q).then(r=>r.ok?r.json():Promise.reject()),fetch('body.bin'+Q).then(r=>r.ok?r.arrayBuffer():Promise.reject())])}catch{$('msg').textContent='読み込めませんでした。再読み込みしてください';throw Error('load')}
@@ -65,20 +65,20 @@ const CL={value:0},mat=(fs,l,o={})=>new T.ShaderMaterial({vertexShader:vs,fragme
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,20),ren=new T.WebGLRenderer({antialias:true,alpha:true,premultipliedAlpha:true});ren.outputColorSpace=T.LinearSRGBColorSpace;ren.setPixelRatio(Math.min(2,devicePixelRatio));stage.prepend(ren.domElement);
 const L=.0013,F={defines:{FACE:1}};
 for(const[g,m]of[[body,mat(fsBody,0)],[body,mat(fsBody,L)],[hair,mat(fsHair,0)],[hair,mat(fsHair,L)],[face,mat(fsFace,0,F)],[face,mat(fsFace,L,F)],[lash,mat(fsFace,0,{...F,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})]])scene.add(new T.Mesh(g,m));
-let vi=0,ang=views[0][1],zoom=1,px=0,py=0;
+let vi=0,ang=views[0][1],tilt=0,zoom=1,px=0,py=0;
 const draw=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const H=2048/1165/2/zoom,a=w/h;
  cam.left=-H*a;cam.right=H*a;cam.top=H;cam.bottom=-H;cam.updateProjectionMatrix();
- const cy=(1979-1024)/1165-py;cam.position.set(Math.sin(ang)*5,cy,Math.cos(ang)*5);cam.lookAt(0,cy,0);
+ const cy=(1979-1024)/1165-py;const ct=Math.cos(tilt)*5,mid=(1979-1024)/1165;cam.position.set(Math.sin(ang)*ct,mid+Math.sin(tilt)*5,Math.cos(ang)*ct);cam.lookAt(0,mid,0);cam.translateY(cy-mid);
  // reference side view is centred on px 682.5 while z=0 sits at px 665
- const off=(views[vi][0]==='side'?17.5/1165:views[vi][0]==='back45'?15/1165:0)*(ang===views[vi][1]?1:0);cam.translateX(off-px);ren.render(scene,cam)};
+ const off=(views[vi][0]==='side'?17.5/1165:views[vi][0]==='back45'?15/1165:0)*(ang===views[vi][1]&&!tilt?1:0);cam.translateX(off-px);ren.render(scene,cam)};
 const fit=()=>{ren.setSize(stage.clientWidth,stage.clientHeight,false);draw()};new ResizeObserver(fit).observe(stage);
-const pick=i=>{vi=i;ang=views[i][1];zoom=1;px=py=0;[...$('views').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));const s=R+views[i][0]+'.png';$('ref').firstElementChild.src=s;$('over').src=s;$('over').style.opacity=$('mix').value/100;$('msg').textContent='ドラッグで回転・2本指で拡大';draw()};
-[...$('views').children].forEach((b,i)=>b.onclick=()=>pick(i));$('mix').oninput=e=>{if(ang!==views[vi][1]||zoom!==1)pick(vi);$('over').style.opacity=e.target.value/100};
+const pick=i=>{vi=i;ang=views[i][1];tilt=0;zoom=1;px=py=0;[...$('views').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));const s=R+views[i][0]+'.png';$('ref').firstElementChild.src=s;$('over').src=s;$('over').style.opacity=$('mix').value/100;$('msg').textContent='上下左右に回転・2本指で拡大';draw()};
+[...$('views').children].forEach((b,i)=>b.onclick=()=>pick(i));$('mix').oninput=e=>{if(ang!==views[vi][1]||tilt||zoom!==1)pick(vi);$('over').style.opacity=e.target.value/100};
 $('clay').onclick=()=>{CL.value=1-CL.value;$('clay').setAttribute('aria-pressed',!!CL.value);draw()};
 $('solo').onclick=()=>{const s=document.body.classList.toggle('solo');$('solo').setAttribute('aria-pressed',s);$('solo').textContent=s?'絵と並べる':'立体だけ大きく'};
 const pt=new Map();let gap=0,mx=0,my=0;stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);gap=0};
 stage.onpointerup=stage.onpointercancel=e=>{pt.delete(e.pointerId);gap=0};
-stage.onpointermove=e=>{const p=pt.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0];pt.set(e.pointerId,[e.clientX,e.clientY]);$('over').style.opacity=0;$('mix').value=0;
- if(pt.size===1)ang-=dx*.009;else{const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,u=2048/1165/zoom/stage.clientHeight;if(gap){zoom=Math.min(8,Math.max(1,zoom*d/gap));px+=(x-mx)*u;py-=(y-my)*u;if(zoom===1)px=py=0}gap=d;mx=x;my=y}draw()};
+stage.onpointermove=e=>{const p=pt.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];pt.set(e.pointerId,[e.clientX,e.clientY]);$('over').style.opacity=0;$('mix').value=0;
+ if(pt.size===1){ang-=dx*.009;tilt=Math.max(-1.5,Math.min(1.5,tilt+dy*.009))}else{const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,u=2048/1165/zoom/stage.clientHeight;if(gap){zoom=Math.min(8,Math.max(1,zoom*d/gap));px+=(x-mx)*u;py-=(y-my)*u;if(zoom===1)px=py=0}gap=d;mx=x;my=y}draw()};
 stage.onwheel=e=>{e.preventDefault();zoom=Math.min(8,Math.max(1,zoom*Math.exp(-e.deltaY*.0015)));draw()};
-pick(0);window.BODY={set:a=>{ang=a;draw()},zoom:(z,x,y)=>{zoom=z;px=x;py=y;draw()}};
+pick(0);window.BODY={set:(a,t=0)=>{ang=a;tilt=t;draw()},zoom:(z,x,y)=>{zoom=z;px=x;py=y;draw()}};

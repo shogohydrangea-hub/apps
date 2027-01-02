@@ -56,6 +56,25 @@ def bust(X,T,A,wa):
  a=np.abs(X[:,0]);y=1979-X[:,1];edge=(wa<.6)*(X[:,2]>0)*sm((y-430)/25)*sm((640-y)/25)*sm((a-85)/20)*(a<140)
  for _ in range(14):X=X+(A@X-X)*(np.clip(np.maximum(m*.5,edge),0,1)*.45)[:,None]
  return X
+def refine(X,T,at,on):
+ # split every edge whose two ends are in the patch (finer net only where the fold runs)
+ ed={};P=list(X);AT=[list(v) for v in at]
+ def mid(a,b):
+  if not(on[a] and on[b]):return None
+  k=(min(a,b),max(a,b))
+  if k not in ed:
+   ed[k]=len(P);P.append((X[a]+X[b])/2)
+   for v in AT:v.append((v[a]+v[b])/2)
+  return ed[k]
+ O=[]
+ for a,b,c in T:
+  x,y,z=mid(a,b),mid(b,c),mid(c,a);k=sum(q is not None for q in(x,y,z))
+  if k==3:O+=[(a,x,z),(x,b,y),(z,y,c),(x,y,z)]
+  elif k==0:O.append((a,b,c))
+  elif x is not None:O+=[(a,x,c),(x,b,c)]
+  elif y is not None:O+=[(a,b,y),(a,y,c)]
+  else:O+=[(a,b,z),(z,b,c)]
+ T=np.array(O);e=np.unique(np.sort(np.r_[T[:,:2],T[:,1:],T[:,[2,0]]],1),axis=0);N=len(P);A=csr_matrix((np.ones(2*len(e)),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(N,N));return np.array(P),T,[np.array(v) for v in AT],(diags(1/np.asarray(A.sum(1)).ravel())@A).tocsr(),e
 def seat(X,T,A,wa,wl):
  # each cheek is one round form: side profile x rounded cross-section, tucking under into the thigh
  from scipy.interpolate import PchipInterpolator as PC
@@ -63,30 +82,38 @@ def seat(X,T,A,wa,wl):
  ys=np.arange(730,1030,10);hw=np.array([a[b&(np.abs(y-q)<6)].max() for q in ys]);zs=np.array([np.median(X[b&(np.abs(y-q)<8)&(a>h-5),2]) for q,h in zip(ys,hw)]);sm5=lambda v:np.convolve(np.pad(v,3,mode='edge'),np.ones(7)/7,'valid');hw,zs=sm5(hw),sm5(zs)
  def form(X):
   a=np.abs(X[:,0]);y=1979-X[:,1];HW=np.interp(y,ys,hw);ZS=np.interp(y,ys,zs)
-  yc=np.clip(y,725,1030)
-  P=PC([725,740,760,780,800,820,840,860,880,900,918,929,937,943,949,958,985,1030],[-30,-40,-55,-70,-84,-96,-104,-108.5,-110,-109.5,-107,-101,-92,-78,-67,-62.5,-67,-70])(yc)
-  Q=PC([725,740,760,780,800,820,840,860,880,900,920,940,960,980,1000,1030],[-30,-40,-55,-70,-84,-95,-102,-105,-105,-102,-96,-88,-80,-74,-71,-70])(yc)
-  c=np.interp(y,[740,800,900,960,1000],[62,78,86,94,100]);k=sm((a-c-12)/66);prof=P*(1-k)+Q*k
+  # fold line yf(a): a round arc under each cheek; the side profile is bent onto it
+  e=CR-crease(a);yc=np.clip(y+e*np.exp(-((y-CR+e)/70.)**2),725,1045)
+  # agreed shape: round all the way down, deepest at the fold, thigh swells again below it
+  P=PC([725,740,760,780,800,820,840,863,880,892,906,920,932,942,949,CR,958,966,985,1010,1045],[-30,-40,-55,-70,-84,-96,-104,-108.5,-109.3,-108,-105,-99,-91,-81,-71.5,-62.5,-64,-67.5,-72.5,-74.5,-72])(yc)
+  Q=PC([725,740,760,780,800,820,840,860,880,900,920,940,960,980,1000,1045],[-30,-40,-55,-70,-84,-95,-102,-105,-105,-101.5,-94.5,-86,-78,-73,-71,-70])(np.clip(y,725,1045))
+  c=np.interp(y,[740,800,900,960,1000],[62,78,86,94,100]);k=sm((a-c-14)/56);prof=P*(1-k)+Q*k
   t=np.clip((a-c)/(HW-c),0,1);zo=ZS+(prof-ZS)*np.clip(1-t**2.15,0,1)**(1/2.15)
-  dep=PC([725,760,800,840,880,905,922,932,942,953,975,1030],[1,5,15,28,42,56,68,78,98,112,118,118])(yc);s=np.clip((c-a)/c,0,1);zi=prof+dep*(1-np.sqrt(np.clip(1-s**2.5*.97,0,1)))/(1-np.sqrt(.03))
-  Z=np.where(a>c,zo,zi);n=normals(X,T)
-  m=b*(X[:,2]<ZS-4)*sm((y-728)/35)*sm((1035-y)/60)*sm((.99-t)/.22)*np.where(y>918,sm((a-4-np.clip(y-922,0,60)*.35)/10),1)*np.where(a<c,1-sm((y-950)/26)*sm((c-a)/30),1)
+  dep=PC([725,760,800,840,880,905,925,945,CR,970,1045],[1,5,15,26,38,47,52,54,56,60,62])(yc);s=np.clip((c-a)/c,0,1);pw=np.interp(yc,[880,940,975],[2.6,2.6,2.]);zi=prof+dep*(1-np.sqrt(np.clip(1-s**pw*.97,0,1)))/(1-np.sqrt(.03))
+  Z=np.where(a>c,zo,zi)
+  m=b*(X[:,2]<ZS-4)*sm((y-728)/35)*sm((1045-y)/70)*sm((.99-t)/.22)*np.where(y>918,sm((a-4-np.clip(y-922,0,60)*.35)/10),1)*np.where(a<c,1-sm((y-962)/40)*sm((c-a)/40),1)
   return Z,m
+ CR=953.;crease=PC([0,6,20,44,70,90,107,135,170,260],[922,929,940,948,951,949,945,935,925,915])
+ # upper thigh first: one smooth tube (the form below is laid on top of it, nothing blurs the fold afterwards)
+ from scipy.sparse.linalg import splu
+ from scipy.sparse import identity,diags as dg
+ m=b*sm((y-945)/22)*sm((1165-y)/40)*sm((75-X[:,2])/60);I=np.flatnonzero(m>0);O=np.flatnonzero(m<=0);N=len(X);L=(identity(N)-A).tocsr();L2=(L.T@L).tocsr();w=6e-4+.03*(1-m[I])**2
+ X[I]=splu((L2[I][:,I]+dg(w)).tocsc()).solve(w[:,None]*X[I]-L2[I][:,O]@X[O])
  x0=X[:,0].copy();X=untangle(X,A,form(X)[1]>.35)
  for _ in range(60):
   m=form(X)[1];d=A@X-X;k=np.clip(m*1.5,0,1)*.5;X[:,0]+=d[:,0]*k*(np.abs(x0)>1);X[:,1]+=d[:,1]*k
+ # a row of vertices sits exactly on the fold so it stays a clean line
+ a=np.abs(X[:,0]);dy=crease(a)-(1979-X[:,1]);fo=b*(X[:,2]<0)*sm((a-10)/12)*sm((150-a)/30);X[:,1]-=dy*np.exp(-(dy/2.2)**2)*fo
  Z,m=form(X);X[:,2]+=m*(Z-X[:,2])
- for _ in range(3):X=X+(A@X-X)*(np.clip(m*1.3,0,1)*.4)[:,None]
- a=np.abs(X[:,0]);y=1979-X[:,1];th=np.clip(b*sm((y-962)/18)*sm((1075-y)/40)*sm((5-X[:,2])/35)*sm((165-a)/40)+b*(X[:,2]<20)*sm((70-a)/25)*sm((y-900)/15)*sm((1010-y)/20),0,1)[:,None]
- for _ in range(60):X=X+(A@X-X)*(th*.6);X=X-(A@X-X)*(th*.58)
- # upper thigh: one smooth tube from the fold down (removes dents left at the seam of the two parts)
- from scipy.sparse.linalg import splu
- from scipy.sparse import identity,diags as dg
- a=np.abs(X[:,0]);y=1979-X[:,1];m=b*sm((y-968)/22)*sm((1165-y)/40)*sm((75-X[:,2])/60);I=np.flatnonzero(m>0);O=np.flatnonzero(m<=0);N=len(X);L=(identity(N)-A).tocsr();L2=(L.T@L).tocsr();w=6e-4+.03*(1-m[I])**2
+ a=np.abs(X[:,0]);dy=np.abs(crease(a)-(1979-X[:,1]));soft=np.clip(m*1.3,0,1)*(1-np.exp(-(dy/5)**2)*sm((a-10)/12)*sm((150-a)/30))
+ for _ in range(7):X=X+(A@X-X)*(soft*.45)[:,None]
+ X=X+(A@X-X)*(np.clip(m*1.3,0,1)*.45)[:,None];X=X+(A@X-X)*(np.clip(m*1.3,0,1)*.45)[:,None]
+ # blend the swell below the fold into the thigh, starting clear of the fold itself
+ a=np.abs(X[:,0]);y=1979-X[:,1];m=b*sm((y-crease(a)-13)/22)*sm((1150-y)/50)*sm((75-X[:,2])/60)*sm((y-945)/15);I=np.flatnonzero(m>0);O=np.flatnonzero(m<=0);w=2e-3+.03*(1-m[I])**2
  X[I]=splu((L2[I][:,I]+dg(w)).tocsc()).solve(w[:,None]*X[I]-L2[I][:,O]@X[O])
  # outer hip/thigh line: one smooth curve through the hem (drawing, a touch slimmer)
  yt=[800,840,870,900,920,940,960,980,1000,1020,1040,1060,1080,1110,1140];tg=PC(yt,[160,175,185,191.5,193.8,195,195.3,195,194,192.5,190.5,188,185,180.5,175.5]);yb=np.arange(800,1141,6)
- for _ in range(3):
+ for _ in range(4):
   a=np.abs(X[:,0]);y=1979-X[:,1];cur=np.array([a[b&(np.abs(y-q)<11)].max() for q in yb]);dx=(tg(yb)-cur);dx=np.convolve(np.pad(dx,5,mode='edge'),np.hanning(13)[1:-1]/np.hanning(13).sum(),'valid')*sm((yb-850)/70)*sm((1136-yb)/60)
   X[:,0]+=np.sign(X[:,0])*b*np.interp(y,yb,dx,left=0,right=0)*sm((a-90)/95)
  a=np.abs(X[:,0]);y=1979-X[:,1];cur=np.array([a[b&(np.abs(y-q)<5)].max() for q in yb]);print('hip line err',np.round((cur-tg(yb))[::6],1))
@@ -193,6 +220,7 @@ def run(src='fit2.npz'):
  X=bust(X,T,A,wa)
  # shoulder: one smooth cap (thin-plate surface, old bumps only weakly followed), then the drawn outline
  X=shoulder(X,T,A,wa,wh)
+ y_=1979-X[:,1];X,T,(W,wa,wh,wl,hand),A,e=refine(X,T,(W,wa,wh,wl,hand),(wa<.3)&(X[:,2]<10)&(y_>895)&(y_<1000)&(np.abs(X[:,0])<185));N=len(X)
  X=seat(X,T,A,wa,wl)
  # cavity for shading
  n=normals(X,T);el=np.zeros(N);cn=np.zeros(N);l=np.linalg.norm(X[e[:,0]]-X[e[:,1]],axis=1);np.add.at(el,e[:,0],l);np.add.at(el,e[:,1],l);np.add.at(cn,e[:,0],1);np.add.at(cn,e[:,1],1);el/=cn
@@ -201,7 +229,7 @@ def run(src='fit2.npz'):
  C=C*(1-.8*np.exp(-(np.abs(X[:,0])/26)**2-((1979-X[:,1]-545)/45)**2)*(X[:,2]>60))
  a_=np.abs(X[:,0]);y_=1979-X[:,1];sb=sm((y_-890)/20)*sm((1020-y_)/20)*(X[:,2]<0)*(wa<.3)
  for _ in range(30):C=C+(A@C-C)*sb*.6
- C=C*(1-.6*sb);C=C+1.15*np.exp(-((y_-944-4*np.sin(a_/45))/7)**2)*sm((a_-8)/14)*sm((150-a_)/70)*(X[:,2]<-20)*(wa<.3)
+ C=C*(1-.85*sb);C=C+1.1*np.exp(-((y_-np.interp(a_,[0,6,20,44,70,90,107,135,170,260],[922,929,940,948,951,949,945,935,925,915]))/5)**2)*sm((a_-6)/12)*sm((140-a_)/60)*(X[:,2]<-20)*(wa<.3)
  return X,T,W,np.clip(C,-1,1),dict(wa=wa,wh=wh,hand=hand)
 if __name__=='__main__':
  X,T,W,C,_=run();np.savez('sculpt.npz',X=X,T=T,W=W,C=C,**_);print(len(X),len(T))
