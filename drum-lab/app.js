@@ -1,7 +1,9 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id),SND='../loop-garden/snd/';
-const PARTS={crash:{c:'#ff8a3a',say:'シャーン'},hat:{c:'#ffd23c',say:'ツ'},pedal:{c:'#d9a92a',say:'チッ'},ride:{c:'#35c6e8',say:'チーン'},t1:{c:'#2fc27f',say:'トン'},t2:{c:'#ff6fb0',say:'トン'},snare:{c:'#4a9dff',say:'タン'},floor:{c:'#9d6bff',say:'ドゥン'},kick:{c:'#ff4b57',say:'ドン'}};
+// c 面の色、e 線や光の色（暗い面は、明るい線で見せる）、t 面に乗せる字の色。黄色はハイハット、青はスネアだけ。似た系統を増やさない
+const PARTS={crash:{c:'#f4f1ea',say:'シャーン'},hat:{c:'#ffd21f',say:'ツ'},pedal:{c:'#6b4023',e:'#c98d5b',t:'#fff',say:'チッ'},ride:{c:'#4a1fa0',e:'#b794ff',t:'#fff',say:'チーン'},t1:{c:'#2fc27f',say:'トン'},t2:{c:'#ff6fb0',say:'トン'},snare:{c:'#3f97ff',say:'タン'},floor:{c:'#17161b',e:'#b9b4ac',t:'#fff',say:'ドゥン'},kick:{c:'#ff4b57',say:'ドン'}};
+for(const p of Object.values(PARTS)){p.e??=p.c;p.t??='#170c08'}
 const ROWS=Object.keys(PARTS),ICON=p=>p==='pedal'?'hat':p;
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('drumlab.'+k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem('drumlab.'+k,JSON.stringify(v))}catch{}}};
 const cfg=Object.assign({letter:'lr',song:'',short:true,view:'all',off:0,drum:.9,kick:1.15,music:.55,tap:1,click:false,ramp:false,names:true},store.get('cfg',{}));
@@ -15,7 +17,7 @@ const handOf=h=>cfg.letter==='none'||!'LR'.includes(h)?'':cfg.letter==='kana'?{L
  if(v<3){move(N('n',MAP3),/^n\d+$/);store.set('done',done);store.set('bpms',bpms);store.set('fillv',3)}}
 const FREE={id:'free',free:true,ch:'曲に合わせて、自由に叩く',t:'フリー',bars:[EMPTY],bpm:74,song:store.get('freeSong','sabaku'),lay:9,terms:[]};
 let L=LESSONS.find(l=>l.id===store.get('last',''))||LESSONS[0],prev=L,bpm=70,SONGS=null;
-const img={};for(const k of['kit','hat','crash','ride','t1','t2','snare','floor','kick']){img[k]=new Image();img[k].src='a/'+k+'.webp?v=2';img[k].onload=()=>{tiles.clear();kitDirty=true}}
+const img={};for(const k of['kit','hat','crash','ride','t1','t2','snare','floor','kick']){img[k]=new Image();img[k].src='a/'+k+'.webp?v=3';img[k].onload=()=>{tiles.clear();kitDirty=true}}
 
 /* ---------- 譜面：練習のデータを、拍の並びに直す ---------- */
 const cutOf=f=>f.from??f[0][0],place=e=>e.p==='crash'&&e.h!=='L'?'crash2':e.p; // 左手のクラッシュは左のシンバル
@@ -142,7 +144,7 @@ const FONT='-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans
 const geo=()=>{const say=A.h>140?19:0,rh=(A.h-say)/S.rows.length,lab=A.w>560?104:Math.min(50,rh+14),x0=lab+30,min=Math.min(...S.ev.map(e=>e.gap)),view=A.w>560?(min<.2?5:min<.3?6:8):(min<.2?2.9:min<.3?3.5:4.2),u=(A.w-x0-14)/view,cap=Math.min(rh*.86,A.w>560?60:46,S.ev.some(e=>e.acc)?rh-26:99);return{say,rh,lab,x0,u,size:Math.min(cap,u*.47),at:e=>Math.round(Math.max(16,Math.min(cap,u*e.gap*.95)))}};
 function tile(p,size,h,acc,small,open,strong,flam){
  const key=[p,size|0,h,acc,small,open,strong,flam,cfg.letter].join();let t=tiles.get(key);if(t)return t;const d=A.d,pad=10,c=document.createElement('canvas'),W=(size+pad*2)*d;c.width=c.height=W;const g=c.getContext('2d');g.scale(d,d);g.translate(pad+size/2,pad+size/2);
- const s=size*(small?.74:1),col=PARTS[p].c;g.beginPath();g.roundRect(-s/2,-s/2,s,s,s*.27);g.fillStyle=col;g.globalAlpha=small?.72:.95;g.fill();g.globalAlpha=1;if(strong){g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
+ const s=size*(small?.74:1),col=PARTS[p].c;g.beginPath();g.roundRect(-s/2,-s/2,s,s,s*.27);g.fillStyle=col;g.globalAlpha=small?.72:.95;g.fill();g.globalAlpha=1;if(PARTS[p].e!==col){g.lineWidth=1.8;g.strokeStyle=PARTS[p].e;g.stroke()}if(strong){g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
  const im=img[ICON(p)];if(im.complete&&im.naturalWidth)g.drawImage(im,-s*.43,-s*.43,s*.86,s*.86);
  if(flam){const z=Math.max(9,s*.34),x=-s/2-z*.55,y=-s/2-1;g.beginPath();g.roundRect(x,y,z,z,z*.3);g.fillStyle=col;g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke()}
  if(open){g.beginPath();g.arc(-s*.22,-s*.22,s*.2,0,7);g.fillStyle='#2a1600';g.fill();g.lineWidth=Math.max(2,s*.07);g.strokeStyle='#fff';g.beginPath();g.arc(-s*.22,-s*.22,s*.115,0,7);g.stroke()}
@@ -157,7 +159,7 @@ function sayMap(){sayAt.clear();const rank=['crash','snare','kick','floor','t1',
  if(L.fill&&L.y){const w=L.y.split('・')[0].replace(/（.*?）|ウッ|…| /g,'').match(/[ァ-ヶ][ャュョ]?[ンッー]*/g)||[],at=[...new Set(L.fill.map(e=>e[0]))].sort((a,b)=>a-b),o=(S.bars.length-1)*4;if(w.length===at.length)at.forEach((q,i)=>{for(const k of sayAt.keys())if(Math.abs(k-o-q/4)<1e-6)sayAt.set(k,w[i])})}}
 function drawScore(b){
  const{x:g,w,h,d}=A,q=geo();g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);const X=t=>q.x0+(t-b)*q.u,last=b+(w-q.x0)/q.u+.5,first=b-.7;
- S.rows.forEach((p,i)=>{g.fillStyle=PARTS[p].c;g.globalAlpha=.1;g.fillRect(0,i*q.rh+1,w,q.rh-2);g.globalAlpha=1});
+ S.rows.forEach((p,i)=>{g.fillStyle=PARTS[p].e;g.globalAlpha=p==='crash'||p==='floor'?.07:.1;g.fillRect(0,i*q.rh+1,w,q.rh-2);g.globalAlpha=1});
  const loops=[];for(let n=Math.max(0,Math.floor(first/S.len));n*S.len<last;n++)loops.push(n);
  for(const n of loops)for(const[s,e]of S.spans){const xa=X(n*S.len+s)-q.size*.55,xb=X(n*S.len+e)-q.size*.55;if(xb<q.lab||xa>w)continue;const l=Math.max(q.lab,xa);g.fillStyle='#ffc15a';g.globalAlpha=.15;g.beginPath();g.roundRect(l,0,xb-l,h-q.say,10);g.fill();g.globalAlpha=1;g.font=`700 11px ${FONT}`;g.textAlign='left';g.textBaseline='top';g.fillStyle='#ffd489';if(xb-l>62){g.fillText('フィルイン',l+7,4);g.fillRect(l+7,17,55,1)}}
  for(let t=Math.ceil(first);t<last;t++){const x=X(t);if(x<q.lab)continue;g.fillStyle='#fff';g.globalAlpha=((t%S.M)+S.M)%S.M===0?.36:.12;g.fillRect(x-.5,0,1,h-q.say);g.globalAlpha=1}
@@ -172,7 +174,7 @@ function drawScore(b){
   const past=t-b,j=judged.get(n*1000+e.i);let sc=1,al=1;if(past<0){al=Math.max(0,1+past*2.2)*(j!==undefined?1:.8);sc=1-past*.5*(j!==undefined?1:0)}else if(past<.12&&on)sc=1.12;if(al<=0)continue;
   const W=T.c.width/A.d*sc;g.globalAlpha=al;g.drawImage(T.c,x-T.o*sc,y-T.o*sc,W,W)}
  g.restore();g.globalAlpha=1;
- S.rows.forEach((p,i)=>{const y=i*q.rh+q.rh/2,s=Math.min(q.rh*.86,q.lab>60?30:q.lab-12,38);g.fillStyle='#120b09';g.fillRect(0,i*q.rh+1,q.lab,q.rh-2);g.fillStyle=PARTS[p].c;g.globalAlpha=.16;g.fillRect(0,i*q.rh+1,q.lab,q.rh-2);g.globalAlpha=1;g.fillRect(0,i*q.rh+1,4,q.rh-2);const im=img[ICON(p)];if(im.complete&&im.naturalWidth)g.drawImage(im,8,y-s/2,s,s);if(p==='pedal'&&q.lab<=60){g.font=`800 12px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=3.5;g.lineJoin='round';g.strokeStyle='#120b09';g.strokeText('左足',8+s/2,y+s*.32);g.fillStyle='#fff';g.fillText('左足',8+s/2,y+s*.32)}
+ S.rows.forEach((p,i)=>{const y=i*q.rh+q.rh/2,s=Math.min(q.rh*.86,q.lab>60?30:q.lab-12,38);g.fillStyle='#120b09';g.fillRect(0,i*q.rh+1,q.lab,q.rh-2);g.fillStyle=PARTS[p].e;g.globalAlpha=.16;g.fillRect(0,i*q.rh+1,q.lab,q.rh-2);g.globalAlpha=1;g.fillRect(0,i*q.rh+1,4,q.rh-2);const im=img[ICON(p)];if(im.complete&&im.naturalWidth)g.drawImage(im,8,y-s/2,s,s);if(p==='pedal'&&q.lab<=60){g.font=`800 12px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=3.5;g.lineJoin='round';g.strokeStyle='#120b09';g.strokeText('左足',8+s/2,y+s*.32);g.fillStyle='#fff';g.fillText('左足',8+s/2,y+s*.32)}
   if(q.lab>60){g.font=`600 11px ${FONT}`;g.textAlign='left';g.textBaseline='middle';g.fillStyle='#f6ecdb';const nm=p==='pedal'?'左足ペダル':TERMS[PART_TERM[p]].n.replace('シンバル','').replace('ドラム',p==='snare'?'':'ドラム');g.fillText(nm,12+s,y)}});
 }
 
@@ -187,8 +189,8 @@ function drawKit(b,T){
   k.fillStyle='#120b09';if(kt.x>0){k.fillRect(0,0,kt.x+1,h);k.fillRect(kt.x+kt.w-1,0,w,h)}if(kt.y>0){k.fillRect(0,0,w,kt.y+1);k.fillRect(0,kt.y+kt.h-1,w,h)}kitDirty=true}
  const act=Object.values(flash).some(f=>T-f.t<420)||Object.values(labels).some(f=>T-f.t<LT+60)||on;if(!act&&!kitDirty)return;kitDirty=act;
  g.setTransform(1,0,0,1,0,0);if(kitBg)g.drawImage(kitBg,0,0);else{g.fillStyle='#120b09';g.fillRect(0,0,K.x.canvas.width,K.x.canvas.height)}g.setTransform(d,0,0,d,0,0);
- for(const p in KIT_POLY){const f=flash[p],src=p==='crash2'?'crash':p,a=f?1-(T-f.t)/(f.own?300:240):0;if(a>0){g.save();poly(g,p);g.globalCompositeOperation='screen';g.globalAlpha=a*.85;g.fillStyle=PARTS[src].c;g.shadowColor=PARTS[src].c;g.shadowBlur=26;g.fill();g.restore();if(f.own){poly(g,p,1+.1*(1-a));g.globalAlpha=a;g.lineWidth=3;g.strokeStyle='#fff';g.stroke();g.globalAlpha=1}}}
- if(on)for(const p in rings){const r=rings[p],k=p==='crash2'?'crash':p;if(p==='pedal')continue;const z=1+r*.95;poly(g,p,z);g.globalAlpha=Math.min(1,(1-r)*1.6);g.lineWidth=3.5;g.strokeStyle='#0008';g.stroke();g.lineWidth=2.6;g.strokeStyle=PARTS[k].c;g.stroke();g.globalAlpha=1}
+ for(const p in KIT_POLY){const f=flash[p],src=p==='crash2'?'crash':p,a=f?1-(T-f.t)/(f.own?300:240):0;if(a>0){g.save();poly(g,p);g.globalCompositeOperation='screen';g.globalAlpha=a*.85;g.fillStyle=PARTS[src].e;g.shadowColor=PARTS[src].e;g.shadowBlur=26;g.fill();g.restore();if(f.own){poly(g,p,1+.1*(1-a));g.globalAlpha=a;g.lineWidth=3;g.strokeStyle='#fff';g.stroke();g.globalAlpha=1}}}
+ if(on)for(const p in rings){const r=rings[p],k=p==='crash2'?'crash':p;if(p==='pedal')continue;const z=1+r*.95;poly(g,p,z);g.globalAlpha=Math.min(1,(1-r)*1.6);g.lineWidth=3.5;g.strokeStyle='#0008';g.stroke();g.lineWidth=2.6;g.strokeStyle=PARTS[k].e;g.stroke();g.globalAlpha=1}
  // 叩いた太鼓の名前
  for(const k in labels){const q=labels[k],a=(T-q.t)/LT;if(a>=1){delete labels[k];continue}const P=KIT_POLY[k],cx=kt.x+P.reduce((s,a)=>s+a[0],0)/P.length*kt.w,cy=kt.y+P.reduce((s,a)=>s+a[1],0)/P.length*kt.h;g.font=`700 13px ${FONT}`;const tw=g.measureText(q.n).width+18,x=Math.max(tw/2+4,Math.min(w-tw/2-4,cx)),y=Math.max(16,cy);g.globalAlpha=Math.min(1,(1-a)*3);g.beginPath();g.roundRect(x-tw/2,y-13,tw,26,13);g.fillStyle='#120b09e6';g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(q.n,x,y+.5);g.globalAlpha=1}
 }
@@ -232,7 +234,7 @@ function closeSheet(){pvRun++;demoStop();vol();$('sheet').hidden=true;here=null}
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeSheet()});
 const head=(t,s='',x='閉じる')=>`<div class="hd"><h2>${t}${s?`<small>${s}</small>`:''}</h2><button class="x" data-x>${x}</button></div>`;
 function term(k,from){const t=TERMS[k];mark(k);const me=()=>term(k,from);
- sheet(`<div class="hd">${t.part?`<img class="ic" src="a/${t.part}.webp?v=2" alt="">`:''}<h2>${t.n}<small>${t.e||CATS[t.c]}</small></h2><button class="x" ${from?'id="bk"':'data-x'}>${from?'戻る':'閉じる'}</button></div><p style="font-size:16px;font-weight:600">${t.s}</p><p>${t.l}</p><h3>こんなふうに使う</h3><p>${t.ex}</p>${t.demo?'<button class="big" id="dm">音を聴く</button>':''}<button class="big sub" id="all">用語集を開く</button>`);
+ sheet(`<div class="hd">${t.part?`<img class="ic" src="a/${t.part}.webp?v=3" alt="">`:''}<h2>${t.n}<small>${t.e||CATS[t.c]}</small></h2><button class="x" ${from?'id="bk"':'data-x'}>${from?'戻る':'閉じる'}</button></div><p style="font-size:16px;font-weight:600">${t.s}</p><p>${t.l}</p><h3>こんなふうに使う</h3><p>${t.ex}</p>${t.demo?'<button class="big" id="dm">音を聴く</button>':''}<button class="big sub" id="all">用語集を開く</button>`);
  here=me;if(from)$('bk').onclick=from;if(t.demo)$('dm').onclick=()=>demo(t.demo,$('dm'));$('all').onclick=()=>book();
 }
 function book(){sheet(head('用語集','点線の付いた言葉は、どこでも押せば説明が出るよ')+CATS.map((c,i)=>`<h3>${c}</h3>`+Object.entries(TERMS).filter(([,t])=>t.c===i).map(([k,t])=>`<div class="ls"><button data-t="${k}"><b>${t.n}</b>${seen[k]?'':'<span class="nw">まだ見ていない</span>'}<small>${t.s}</small></button></div>`).join('')).join(''));here=book;for(const b of $('box').querySelectorAll('[data-t]'))b.onclick=()=>{const y=$('box').scrollTop;term(b.dataset.t,()=>{book();$('box').scrollTop=y})}}
@@ -254,7 +256,7 @@ function pattern(l){if(!l.fill&&!l.form&&l.bars.length===2)return l.bars.map((b,
 const songForm=l=>`<h3>曲の流れ（${l.bars.length}小節）</h3><p style="font-size:13.5px">${l.form.map(([n,a],i)=>`${n} ${(l.form[i+1]?l.form[i+1][1]:l.bars.length)-a}`).join('　→　')}</p><p style="font-size:12.5px;color:var(--dim)">4小節ごとと、場面の変わり目に[フィルイン]。最後はクラッシュで終わって、自動で止まる。もとの速さは ${l.org} BPM。リズムは、この伴奏に合わせて作ったアレンジ。</p>`.replace('[フィルイン]','フィルイン')+l.form.slice(0,3).map(([n,a])=>{const[x,y]=[l.bars[a],l.bars[a+1]];return`<h3>${n}${x===y?'':'・1小節目'}</h3>${pattern({bars:[x]})}${x===y?'':`<h3>${n}・2小節目</h3>${pattern({bars:[y]})}`}`}).join('');
 const songOf=l=>l.so?`「${l.so}」${l.by}`:'';
 // 1小節の帯。位置は16分の数。同時に叩く所は上下に分ける
-function strip(list,all=list){const ps=[...new Set(all.map(e=>e[0]))].sort((a,b)=>a-b);return`<div class="stp">${list.map(([s,p,h,m])=>{const gap=Math.min(2,...ps.map(q=>Math.abs(q-s)).filter(x=>x>.01)),same=list.filter(e=>e[0]===s),k=same.findIndex(e=>e[1]===p),n=same.length;return`<i class="${m==='a'?'a':m==='g'?'g':m==='f'?'f':''}" style="left:${s/16*100}%;width:calc(${Math.min(1.25,gap)/16*100}% - 1.5px);background:${PARTS[p].c};top:${k*100/n}%;height:calc(${100/n}% - ${n>1?1:0}px);${n>1?'font-size:8px;line-height:11px':''}">${m==='o'?'○':handOf(h)}</i>`}).join('')}</div>`}
+function strip(list,all=list){const ps=[...new Set(all.map(e=>e[0]))].sort((a,b)=>a-b);return`<div class="stp">${list.map(([s,p,h,m])=>{const gap=Math.min(2,...ps.map(q=>Math.abs(q-s)).filter(x=>x>.01)),same=list.filter(e=>e[0]===s),k=same.findIndex(e=>e[1]===p),n=same.length;return`<i class="${m==='a'?'a':m==='g'?'g':m==='f'?'f':''}" style="left:${s/16*100}%;width:calc(${Math.min(1.25,gap)/16*100}% - 1.5px);background:${PARTS[p].c};color:${PARTS[p].t};${PARTS[p].e!==PARTS[p].c?`border:1.5px solid ${PARTS[p].e};`:''}top:${k*100/n}%;height:calc(${100/n}% - ${n>1?1:0}px);${n>1?'font-size:8px;line-height:11px':''}">${m==='o'?'○':handOf(h)}</i>`}).join('')}</div>`}
 function freeInfo(){sheet(head('フリー',song()?.name)+`<p>曲だけが流れるから、好きなように叩いてね。お手本も採点もなし。</p><p>拍を見失いそうなら、設定でメトロノームを入れると楽だよ。止まっている時は、太鼓を長く押すと説明が出る。</p><div class="two"><button class="big sub" id="ot">曲を変える</button><button class="big" id="go">始める</button></div>`);here=freeInfo;$('ot').onclick=()=>menu('free');$('go').onclick=()=>{closeSheet();start()}}
 function intro(from){if(L.free)return freeInfo();from=typeof from==='function'?from:null;const l=L,me=()=>intro(from);l.terms.forEach(k=>mark(k));
  sheet((from?head(l.t,l.ch).replace('data-x>閉じる','id="bk">戻る'):head(l.t,l.ch))+(l.k||l.so?`<p class="kp"><span class="kd k${l.k==='応用'?1:l.k==='定番'?0:2}">${l.k?l.k==='曲'?'曲に出てくる形':l.k:'この形の曲'}</span>${l.so?songOf(l)+(l.sv?`<small>元の曲は ${l.sv} BPM くらい</small>`:''):''}</p>`:'')+`<p>${rich(l.d)}</p>${l.fill?modeUI():''}${l.form?songForm(l):`<h3>${l.fill?'フィルの小節の形':'1小節の形'}</h3>${pattern(l)}${l.vary?'<p style="font-size:12.5px;color:var(--dim)">「通し」では、3小節目だけ足が少し変わる。よくある変化で作ったアレンジ。</p>':''}`}<h3>出てくる言葉</h3><p>${l.terms.map(k=>`<button class="tm" data-t="${k}" style="margin-right:14px">${TERMS[k].n}</button>`).join('')}</p><div class="two"><button class="big sub" id="ls">お手本を聴く</button><button class="big" id="go">練習する</button></div><button class="mk" id="mk" aria-pressed="${!!done[l.id]}"></button>`);here=me;const mk=()=>{const m=$('mk'),d=!!done[l.id];m.setAttribute('aria-pressed',d);m.innerHTML=d?'<span>✓</span>できた（押すと取り消し）':'<span></span>できたの印を付ける'};mk();$('mk').onclick=()=>{if(done[l.id])delete done[l.id];else done[l.id]=1;store.set('done',done);mk();title()};if(from)$('bk').onclick=from;modeOn(me);
@@ -280,7 +282,7 @@ function menu(tab){
  if(tab==='beat'){const cs=[...new Set(all.map(l=>l.ch))];if(!cs.includes(bg))bg=cs[0];body=chips(cs.map(c=>[c,c,all.filter(l=>l.ch===c)]),bg)+all.filter(l=>l.ch===bg).map(l=>row(l,(l.so?songOf(l)+'　':'')+`${bpms[l.id]||l.bpm} BPM`)).join('')}
  if(tab==='song')body=groups(all,l=>l.bpm<77?'ゆっくり':l.bpm<85?'ふつう':'少し速い',l=>row(l,`${SONGS?.[l.song]?.m||''}　${bpms[l.id]||l.bpm} BPM`));
  if(tab==='fill')body=chips(FGROUPS.map((t,i)=>[i,t,all.filter(l=>l.g===i)]),fg)+all.filter(l=>l.g===fg).map(l=>row(l,l.so?songOf(l):l.k,strip(l.fill))).join('')
-  +`<p class="lg">${['snare','t1','t2','floor','kick','hat','crash'].map(p=>`<button data-t="${PART_TERM[p]}"><i style="background:${PARTS[p].c}"></i>${TERMS[PART_TERM[p]].n}</button>`).join('')}</p>`;
+  +`<p class="lg">${['snare','t1','t2','floor','kick','hat','crash'].map(p=>`<button data-t="${PART_TERM[p]}"><i style="background:${PARTS[p].c};box-shadow:0 0 0 1.5px ${PARTS[p].e}"></i>${TERMS[PART_TERM[p]].n}</button>`).join('')}</p>`;
  if(tab==='free')body=groups(Object.entries(SONGS||{}),([,s])=>s.g,([k,s])=>`<div class="ls fr${L.free&&L.song===k?' on':''}"><button data-f="${k}"><b>${s.name}</b><small>${s.m}　${s.bpm} BPM</small></button></div>`);
  sheet(`<div class="hd tb"><div class="tabs" role="tablist">${TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${n}</button>`).join('')}</div><button class="x" data-x aria-label="閉じる">✕</button></div><p class="ds">${TABS.find(t=>t[0]===tab)[2]}${all.length?`<span>できた ${all.filter(l=>done[l.id]).length}/${all.length}</span>`:''}</p>`
   +(next?`<button class="nx" data-l="${next.id}"><small>つぎはこれ</small><b>${next.t}</b></button>`:'')+body);here=again;
