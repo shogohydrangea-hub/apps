@@ -1,0 +1,77 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>風織りの旅人 ｜ そらのさか</title>
+<style>
+*{box-sizing:border-box}html{height:100%}body{height:100%;margin:0;color:#44332d;background:radial-gradient(ellipse at 44% 45%,#fff9e9,#f4e5c9 64%,#e2c6a9);font:14px system-ui;overflow:hidden}canvas{position:fixed;inset:0;touch-action:none}header{position:fixed;top:calc(16px + env(safe-area-inset-top));left:6%;pointer-events:none}h1{font:500 clamp(19px,3vw,29px) Georgia,'Yu Mincho',serif;letter-spacing:.1em;margin:5px 0}small{font:11px Georgia;letter-spacing:.24em;color:#816447}nav,aside{position:fixed;display:flex;align-items:center;border-radius:28px;background:#fffaf0e8;box-shadow:0 3px 18px #4f2b1817;padding:4px;gap:2px;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}button{background:none;color:inherit;border:0;border-radius:24px;min-height:42px;padding:0 clamp(12px,4vw,26px);font:inherit;cursor:pointer}button[aria-pressed=true]{background:#214f46;color:#fff9eb}aside{left:auto;right:5%;top:calc(16px + env(safe-area-inset-top));bottom:auto;transform:none;padding:0;align-items:center}aside button{padding:0 13px;font-size:12px}p{position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));text-align:center;width:100%;font-size:11px;color:#735d4d;letter-spacing:.08em;pointer-events:none}body.run #hint{background:#213b32aa;border-radius:12px;width:auto;padding:3px 12px;left:50%;transform:translateX(-50%);white-space:nowrap}body.run header,body.run p{color:white;text-shadow:0 1px 6px #29231c}body.run small{color:inherit}#error{position:fixed;top:40%;width:100%;text-align:center} @media(max-height:500px){nav{bottom:6px}p{display:none}header{top:8px}body.run #hint{display:block;bottom:6px;left:2%;transform:none;text-align:left;width:auto}aside{top:8px}h1{font-size:17px}}
+@media(max-width:370px){header{left:3%}h1{font-size:16px}small{font-size:9px}aside{right:2%}aside button{padding:0 9px}}
+</style>
+<canvas></canvas><header><small>SORA NO SAKA</small><h1>風織りの旅人</h1></header>
+<aside><button id="pause">一時停止</button><button id="reset">背面</button></aside>
+<p id="hint">左右にドラッグして角度を変更</p>
+<nav><button aria-pressed="true">立ち姿</button><button>滑走姿勢</button><button>牧草地</button></nav><div id="error">風を待っています</div>
+<script type="module">
+import * as T from '../three.min.js';
+const $=s=>document.querySelector(s),V=(...a)=>new T.Vector3(...a),cv=$('canvas'),err=$('#error');
+function fail(e){err.textContent='表示できませんでした。'+(e.message||e);console.error(e)}
+window.onunhandledrejection=e=>fail(e.reason);window.onerror=m=>fail(m);
+const renderer=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.04,270);
+function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(1400000/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}resize();addEventListener('resize',resize);
+const res=await fetch('./weaver.glb');if(!res.ok)throw Error('GLB '+res.status);
+const buf=await res.arrayBuffer(),len=new DataView(buf).getUint32(12,true),data=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,len))),prim=data.meshes[0].primitives[0];
+function attr(i){const a=data.accessors[i],v=data.bufferViews[a.bufferView],n=a.type==='VEC3'?3:1,Type=a.componentType===5126?Float32Array:Uint16Array;if(a.sparse){const s=a.sparse,ids=new Uint16Array(buf,28+len+data.bufferViews[s.indices.bufferView].byteOffset,s.count),values=new Float32Array(buf,28+len+data.bufferViews[s.values.bufferView].byteOffset,s.count*3),out=new Float32Array(a.count*3);ids.forEach((id,k)=>out.set(values.subarray(3*k,3*k+3),id*3));return new T.BufferAttribute(out,3)}return new T.BufferAttribute(new Type(buf,28+len+(v.byteOffset||0)+(a.byteOffset||0),a.count*n),n)}
+const geo=new T.BufferGeometry();for(const [k,s] of Object.entries({position:'POSITION',normal:'NORMAL',color:'COLOR_0'}))geo.setAttribute(k,attr(prim.attributes[s]));geo.setIndex(attr(prim.indices));geo.morphTargetsRelative=true;geo.morphAttributes.position=prim.targets.map(t=>attr(t.POSITION));
+const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.81,side:T.DoubleSide});
+mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+float edge=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
+outgoingLight+=edge*vec3(.50,.24,.07)*smoothstep(-.5,.9,normal.y+normal.x*.65);
+#include <opaque_fragment>`)};
+const body=new T.Mesh(geo,mat),root=new T.Group();root.add(body);scene.add(root);
+scene.add(new T.HemisphereLight(0xfff5e7,0xeac0c5,1.52));
+function sun(hex,x,y,z,i){const s=new T.DirectionalLight(hex,i);s.position.set(x,y,z);scene.add(s)}sun(0xffedd5,-3,6,4,1.61);sun(0xffdd91,3,4,-3,2.28);
+const outlineM=new T.MeshBasicMaterial({side:T.BackSide,color:0x56323a});
+outlineM.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','transformed+=normal*.00125;\n#include <project_vertex>')};
+const outline=new T.Mesh(geo,outlineM);outline.morphTargetInfluences=body.morphTargetInfluences;body.add(outline);
+const board=new T.Group();root.add(board);
+function part(g,c,x,y,z,w,h,d){const m=new T.Mesh(g,new T.MeshStandardMaterial({color:c}));m.scale.set(w,h,d);m.position.set(x,y,z);board.add(m);return m}
+function leaf(points,depth,color,height){
+ const shape=new T.Shape();shape.moveTo(...points[0]);for(const p of points.slice(1))shape.lineTo(...p);shape.closePath();
+ const m=part(new T.ExtrudeGeometry(shape,{depth,bevelThickness:.006,bevelSize:.007,bevelSegments:2}),color,0,height,0,1,1,1);m.rotation.x=-Math.PI/2;return m
+}
+const keel=[[0,1.04],[.24,.64],[.32,.24],[.32,-.38],[.20,-.83],[0,-.69],[-.20,-.83],[-.32,-.38],[-.32,.24],[-.24,.64]];
+leaf(keel,.06,0x6f4126,-.085);leaf(keel,.012,0xf9bd57,-.026);leaf(keel.map(([x,y])=>[x*.92,y*.94]),.009,0x174738,-.011);
+for(let k of [-1,1]){
+ for(let i=0;i<3;i++){
+ const l=.7-i*.13,z=.56-i*.36;
+ leaf([[k*.25,z],[k*l,z-.55],[k*(l+.08),z-.78],[k*.31,z-.49]],.016,i===0?0xfbd580:0xf3ebce,-.068-i*.014)
+ }
+ leaf([[0,-.56],[k*.14,-.32],[k*.15,-.39]],.003,0xf6cd73,.001)
+}
+const shadow=new T.Mesh(new T.PlaneGeometry(1.65,.78),new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;void main(){gl_FragColor=vec4(.24,.11,.06,.3*exp(-19.*dot(v-.5,v-.5)));}'}));shadow.rotation.x=-Math.PI/2;scene.add(shadow);
+let mode=0,angle=-.38,prev=0,drag=false,paused=false,t=0,tm=performance.now(),track,world,s=20,wind=0,seq=0;
+const buttons=[...document.querySelectorAll('nav button')];
+async function switchMode(m){
+ const id=++seq;err.textContent='';if(m===2&&!world){err.textContent='牧草地を準備しています';const [a,b]=await Promise.all([import('../track.js?v=2'),import('../world.js?v=2')]);if(seq!==id)return;track=a;a.setTrack('meadow');world=new T.Group();b.buildMeadow(world);scene.add(world);err.textContent=''}
+ mode=m;angle=m===0?-.38:m===1?.30:0;document.body.classList.toggle('run',m===2);if(world)world.visible=m===2;scene.background=m===2?new T.Color('#c3dff7'):null;scene.fog=m===2?new T.Fog('#e5def8',30,255):null;
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===m));$('#hint').textContent=m===2?'空の牧草地　／　自動滑走':'左右にドラッグして角度を変更';s=20
+}
+buttons.forEach((b,i)=>b.onclick=()=>switchMode(i));$('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'再生':'一時停止'};$('#reset').textContent='背面';$('#reset').onclick=()=>{angle=0;s=20};
+cv.onpointerdown=e=>{drag=true;prev=e.clientX;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(drag){angle=Math.max(-1.18,Math.min(1.18,angle+(prev-e.clientX)*.008));prev=e.clientX}};cv.onlostpointercapture=cv.onpointerup=()=>drag=false;
+err.textContent='';
+let start=performance.now(),count=0;
+function frame(now){
+ if(mode===2&&!paused){count++;if(now-start>=1200){$('#hint').textContent='自動滑走　・　'+Math.round(count*1000/(now-start))+' fps';start=now;count=0}}else{start=now;count=0}
+ const dt=paused?0:Math.min(.06,(now-tm)/1000);tm=now;t+=dt;
+ const run=mode===2,ride=mode!==0;
+ if(run&&world)world.visible=true;
+ const mix=body.morphTargetInfluences;mix[0]=ride?1:0;mix[1]=Math.sin(t*2.8)*(ride?.88:.38);mix[2]=Math.cos(t*2.8)*(ride?.88:.38);
+ board.visible=ride;shadow.visible=!run;
+ root.position.set(0,ride?.18:0,0);root.rotation.set(0,0,0);body.rotation.z=0;body.position.x=0;root.rotation.z=ride?.09*Math.sin(t*1.7):0;outline.visible=!run;
+ if(run){
+ s+=dt*11;if(s>130)s=20;
+ const a=track,lat=Math.sin(s*.097)*.88,up=a.up(s),dir=a.tan(s);root.position.copy(a.at(s,lat,.34));root.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(a.right(s),up,dir.clone().negate()));root.rotateZ(.09*Math.sin(s*.096));
+ cam.fov=54;cam.position.copy(root.position).addScaledVector(dir,-6.9).addScaledVector(up,2.8).addScaledVector(a.right(s),angle*1.8);cam.up.copy(up);cam.lookAt(root.position.clone().addScaledVector(up,1.68))
+ }else{
+ const h=ride?2.33:2.44,dist=Math.max(h,((ride?2.13:1.48)+.25*Math.abs(angle))/cam.aspect)/.6498;
+ cam.fov=36;cam.up.set(0,1,0);cam.position.set(Math.sin(angle)*dist,1.15,Math.cos(angle)*dist);cam.lookAt(ride?0:.045,.86,0)
+ }
+ cam.updateProjectionMatrix();renderer.render(scene,cam);requestAnimationFrame(frame)
+}requestAnimationFrame(frame)
+</script></html>
