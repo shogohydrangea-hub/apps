@@ -1,7 +1,21 @@
 import numpy as np,json,sys,os
 from fit2 import normals,sm
 from scipy.sparse import csr_matrix,diags
-BX,BY=67.,521.
+BX,BY=66.,523.
+def necktube(X,T,A,wa,wh):
+ # neck as a plain tube: low-order cross-section, no cords
+ X=X.copy();y=1979-X[:,1];zc=np.interp(y,[285,330,380],[16,4,-8]);th=np.arctan2(np.abs(X[:,0]),X[:,2]-zc);r=np.hypot(X[:,0],X[:,2]-zc);hi=np.interp(y,[285,330,350,380],[62,62,78,150])
+ use=(y>284)&(y<392)&(wa<.1)&(r<hi)&(wh<.995);B=lambda t:np.stack([np.cos(k*t) for k in range(5)],1);W=sm((y-284)/9)*sm((376-y)/34)*use
+ tr=r.copy();I=np.flatnonzero(W>0)
+ for yy in range(284,393,4):
+  q=use&(np.abs(y-yy)<14)
+  if q.sum()<30:continue
+  w=np.exp(-((y[q]-yy)/7)**2);M=np.c_[B(th[q]),B(th[q])[:,:3]*((y[q]-yy)/10)[:,None]];C=np.linalg.solve((M*w[:,None]).T@M+1e-3*np.eye(8),(M*w[:,None]).T@r[q])
+  j=I[np.abs(y[I]-yy)<=2.01];tr[j]=np.c_[B(th[j]),B(th[j])[:,:3]*((y[j]-yy)/10)[:,None]]@C
+ k=1+W*(tr/np.maximum(r,1)-1);X[:,0]*=k;X[:,2]=zc+(X[:,2]-zc)*k
+ s=sm((y-284)/9)*sm((392-y)/24)*use
+ for _ in range(10):X=X+(A@X-X)*(s*.5)[:,None]
+ return X
 def run(src='fit2.npz'):
  d=np.load(src);R=d['X'];T=d['T'];W=d['W'];wa,wh,hand=d['wa'],d['wh'],d['whand']
  sel=(wh<.35)&(hand<.5)&(R[:,1]>75);n0=normals(R,T);ed={};P=list(R);WW=list(W);H=list(hand)
@@ -37,12 +51,19 @@ def run(src='fit2.npz'):
  from scipy.sparse.linalg import splu
  from scipy.sparse import identity
  n_=normals(X,T);rg=(wa<.35)&(X[:,2]>25)&(yy>432)&(yy<604)&(ab<127)&((n_[:,2]>.05)|((ab<112)&(X[:,2]>70)))
- I_=np.flatnonzero(rg);O_=np.flatnonzero(~rg);Lg=(identity(N)-A).tocsr();L2=(Lg.T@Lg).tocsr();X[I_]=splu(L2[I_][:,I_].tocsc()).solve(-(L2[I_][:,O_]@X[O_]));print('rib z',[(int(q),round(float(np.median(X[(ab<12)&(np.abs(yy-q)<8)&(X[:,2]>40),2])),1)) for q in(440,480,520,560,600)])
+ I_=np.flatnonzero(rg);O_=np.flatnonzero(~rg);Lg=(identity(N)-A).tocsr();Xo=X.copy();L2=(Lg.T@Lg).tocsr();X[I_]=splu(L2[I_][:,I_].tocsc()).solve(-(L2[I_][:,O_]@X[O_]))
+ P0=lambda a,y:np.stack([(a/110)**i*((y-525)/85)**j for i in(0,2,4) for j in range(5)],1)
+ aa_,yy_=np.abs(X[:,0]),1979-X[:,1];q=(aa_<118)&(yy_>436)&(yy_<612)&(X[:,2]>50)&(wa<.4);C0_=np.linalg.lstsq(P0(aa_[q],yy_[q]),X[q,2],rcond=None)[0]
+ X=Xo;t_=sm((124-ab)/18)*sm((yy-432)/22)*sm((606-yy)/20)*(X[:,2]>40)*(wa<.4);X[:,2]+=t_*(P0(ab,np.clip(yy,430,612))@C0_-X[:,2])
+ print('rib z',[(int(q),round(float(np.median(X[(ab<12)&(np.abs(yy-q)<8)&(X[:,2]>40),2])),1)) for q in(440,480,520,560,600)])
  ab=np.abs(X[:,0]);yy=1979-X[:,1]
- X[:,2]-=19*rg*np.sin(np.pi*np.clip((yy-436)/164,0,1))**2*np.cos(np.pi/2*np.clip(ab/122,0,1))**1.2
- u=(ab-BX)/np.where(ab>BX,66.,68.);w=(yy-BY)/np.where(yy>BY,54.,98.);r=np.hypot(u,w);fm=np.clip(1-r**2.0,0,1)**1.15*np.where(yy<BY,1-.10*np.clip(-w,0,1),1.)
- ax_=f_=rg*fm;k=np.argmin(np.hypot(ab-BX,yy-BY));hz=163.5-X[k,2];X[:,2]+=hz*ax_;X[:,0]+=np.sign(X[:,0])*5*ax_;X[:,1]-=5*ax_*sm((yy-BY+55)/70)
- X=relax(X,rg*.8,10,.5);mz=X[rg,2].max();X[:,2]+=(163.5-mz)*rg*np.clip(1-r,0,1)**.5*sm((1-r)*2);X=relax(X,rg*.8,5,.5)
+ gs=(wa<.5)*sm((133-ab)/18)*sm((X[:,2]-15)/40)
+ X[:,2]-=19*gs*np.sin(np.pi*np.clip((yy-436)/164,0,1))**2*np.cos(np.pi/2*np.clip(ab/122,0,1))**1.2
+ inn_=75+75*sm((yy-462)/40)*sm((590-yy)/30);u=(ab-BX)/np.where(ab>BX,68.,inn_);w=(yy-BY)/np.where(yy>BY,54.,98.);r=np.hypot(u,w);fm=np.clip(1-r**2.2,0,1)**1.25*np.where(yy<BY,1-.10*np.clip(-w,0,1),1.)
+ ax_=f_=gs*fm;k=np.argmin(np.hypot(ab-BX,yy-BY));hz=163.5-X[k,2];X[:,2]+=hz*ax_;X[:,0]+=np.sign(X[:,0])*5*ax_;X[:,1]-=5*ax_*sm((yy-BY+55)/70)
+ X=relax(X,np.clip(gs*1.2,0,1)*((yy>430)&(yy<610)),6,.5);mz=X[rg,2].max();X[:,2]+=(163.5-mz)*gs*np.clip(1-r*r,0,1);X=relax(X,np.clip(gs*1.3,0,1)*((yy>425)&(yy<612)),5,.5)
+ am=(wa>.75)*(hand<.15);X=relax(X,am*1.,26,.5)
+ X=necktube(X,T,A,wa,wh)
  n=normals(X,T);ax,y,z=np.abs(X[:,0]),1979-X[:,1],X[:,2];nx=n[:,0]*np.sign(X[:,0]+1e-9)
  g=lambda d,s:np.exp(-(d/s)**2);D=np.zeros(N)
  fr,bk=sm(n[:,2]*1.6+.1),sm(-n[:,2]*1.6+.1);out,inn=sm(nx*1.6),sm(-nx*1.6)
@@ -57,9 +78,9 @@ def run(src='fit2.npz'):
  # belly: linea + hip bone hint
  nv=g(np.hypot(ax,y-716)/1.,17)*(z>60);X=relax(X,nv,10,.5);D-=3*g(np.hypot(ax/5,(y-716)/9),1)*fr;D-=2.2*g(ax,9)*sm((y-560)/40)*sm((715-y)/30)*fr*body;q,_,_=line([(150,770),(165,800)]);D+=2.2*g(q,14)*fr*body
  # collar bones, notch
- q,t,_=line([(20,373),(55,366),(92,357),(122,356)]);f=fr*(wa<.8)*(z>10);D+=4.2*g(q,6)*f;q2,_,_=line([(30,357),(70,350),(100,343)]);D-=3.2*g(q2,9)*f*(wh<.4);D-=3*g(np.hypot(ax/9,(y-366)/9),1)*fr
+ q,t,_=line([(20,373),(55,366),(92,357),(122,356)]);f=fr*(wa<.8)*(z>10);D+=2.6*g(q,8)*f;q2,_,_=line([(30,357),(70,350),(100,343)]);D-=1.4*g(q2,10)*f*(wh<.4);D-=1.6*g(np.hypot(ax/10,(y-366)/10),1)*fr
  # neck: sternomastoid
- q,t,_=line([(40,268),(28,315),(12,362)]);D+=.7*g(q,9)*fr*(y>285)*(wh<.7)
+ q,t,_=line([(40,268),(28,315),(12,362)]);D+=0*q
  # spine, shoulder blades, sacral dimples
  D-=5*g(ax,10)*sm((y-370)/50)*sm((760-y)/40)*bk*body;q,_,_=line([(62,400),(70,455),(88,500)]);D+=3*g(q,15)*bk*body;D-=2.5*g(np.hypot(ax-27,y-752),9)*bk*body
  # knee front (from the drawing)
@@ -73,8 +94,14 @@ def run(src='fit2.npz'):
  q,_,_=line([(103,1400),(108,1560)]);D-=3*g(q,8)*f;D-=1.6*g(np.hypot(u/30,(y-1343)/4.5),1)*f
  # achilles + malleoli
  cx=np.interp(y,[1600,1740,1870],[113,117,121]);u=ax-cx;low=sm((y-1640)/90)*sm((1905-y)/30);D+=4.5*g(u,8.5)*low*sm(-n[:,2]*2+.3)*(z<0)
- hol=sm((y-1715)/60)*sm((1893-y)/25)*(z<-12)*(z>-62);D-=7.5*hol*g(z+40,13)*sm(np.abs(nx)*1.8)*(wl>.5)
+ hol=sm((y-1715)/60)*sm((1893-y)/25)*(z<-12)*(z>-62);D-=5.5*hol*g(z+40,13)*sm(np.abs(nx)*1.8)*(wl>.5)
  D+=7.5*g(np.hypot(y-1874,z+14),15)*out*(wl>.5);D+=7.5*g(np.hypot(y-1860,z+4),15)*inn*(wl>.5);D-=2.5*g(np.hypot(y-1899,z+12),10)*(out+inn)*(wl>.5)
+ # gluteal fold: round above, tucked line, thigh starts again
+ q,t,_=line([(16,930),(48,944),(90,947),(128,938),(158,918)]);f=bk*(wa<.3);D-=10*g(q,9)*f*np.sin(np.pi*np.clip(t*.86+.12,0,1))**.7;D+=6.5*g(np.hypot((ax-86)/58,(y-893)/30),1)*f;D+=2.5*g(np.hypot((ax-92)/50,(y-985)/26),1)*f;D-=2*g(ax,9)*sm((y-800)/40)*sm((935-y)/15)*bk*(wa<.3)
+ D-=4.5*g(np.hypot((ax-103)/19,(y-1310)/40),1)*bk*(wl>.5)
+ for s in(1,-1):q,_,_=line([(103+s*27,1235),(103+s*32,1340)]);D+=2.6*g(q,10)*bk*(wl>.5)
+ # wrist not pinched
+ D+=4.2*g(np.hypot(ax-449,y-829),30)*(wa>.5)
  # elbow
  f=bk*(wa>.5);D+=5.2*g(np.hypot(ax-284,y-627),11)*f;D-=4.2*g(np.hypot((ax-268),(y-643)),11)*f;D-=3*g(np.hypot(ax-302,y-620),10)*f
  q,_,_=line([(270,652),(300,628)]);D-=2.6*g(q,7)*fr*(wa>.5)
@@ -82,7 +109,18 @@ def run(src='fit2.npz'):
  D+=3.4*g(np.hypot(ax-436,y-826),9)*bk*(wa>.5)
  D*=1-.75*np.exp(-(ax/24)**2-((y-925)/32)**2)*(fr>.2)
  X=X+n*D[:,None];X=relax(X,(np.abs(D)>.3)*.7*(hand<.5),4,.45);X[:,1]=np.maximum(X[:,1],0)
+ # arch of the foot (inner side lifts off the floor)
+ Y_=X[:,1];lift=29*np.exp(-((X[:,2]-22)/44)**2)*sm((127-np.abs(X[:,0]))/26)*np.clip(1-Y_/62,0,1)*(wl>.5);X[:,1]+=lift;X[:,0]+=np.sign(X[:,0])*lift*.45
+ rim=(X[:,1]<16)*(wl>.5)*(X[:,2]<95);X=relax(X,rim*.6,4,.5);X[:,1]-=X[:,1].min()
  cr=np.exp(-(np.abs(X[:,0])/30)**2-((1979-X[:,1]-912)/34)**2)*(X[:,2]>20);X=relax(X,cr,40,.5)
+ y_=1979-X[:,1];a_=np.abs(X[:,0]);X=relax(X,np.exp(-(a_/24)**2)*sm((y_-325)/14)*sm((402-y_)/16)*(X[:,2]>20),45,.5);X=relax(X,sm((y_-1690)/40)*sm((1915-y_)/20)*(wl>.5)*(X[:,2]<20)*.8,7,.5)
+ # cloth over the bust: one taut sheet built directly from two profiles (peak line / centre line), two soft peaks joined by the fabric
+ from scipy.interpolate import PchipInterpolator as PC
+ a_=np.abs(X[:,0]);y_=1979-X[:,1];f_=(wa<.5)&(X[:,2]>25)&(y_>425)&(y_<625)&(a_<140)
+ PX=67.;Yk=[420,440,460,480,500,523,545,560,580,600,625];Z1=PC(Yk,[103,122,139,151.5,160,163.8,161,154.5,144,138.5,136.5]);Z0=PC(Yk,[100,115,130,141.5,150,154,153,150,143,138,136])
+ AS=lambda q:np.interp(q,[425,520,560,600,625],[121,121,111,97,93]);ys=np.arange(425,626,8);zs=np.array([np.median(X[f_&(np.abs(a_-AS(q))<8)&(np.abs(y_-q)<12),2]) for q in ys]);zs=np.interp(ys,ys[~np.isnan(zs)],zs[~np.isnan(zs)]);zs=np.convolve(np.pad(zs,2,mode='edge'),np.ones(5)/5,'valid');ZS=np.interp(y_,ys,zs)
+ yc=np.clip(y_,425,622);t=np.clip((a_-PX)/np.maximum(AS(y_)-PX,10),0,1);tin=np.clip(a_/PX,0,1);Zt=np.where(a_<PX,Z0(yc)+(Z1(yc)-Z0(yc))*sm(tin),Z1(yc)-(Z1(yc)-ZS)*(1-np.sqrt(np.clip(1-t**2*.93,0,1)))/(1-np.sqrt(.07)))
+ mk=f_*sm((AS(y_)+5-a_)/14)*sm((y_-428)/26)*sm((622-y_)/24);X[:,2]+=mk*(Zt-X[:,2]);X=relax(X,mk*.9,8,.5)
  # cavity for shading
  n=normals(X,T);el=np.zeros(N);cn=np.zeros(N);l=np.linalg.norm(X[e[:,0]]-X[e[:,1]],axis=1);np.add.at(el,e[:,0],l);np.add.at(el,e[:,1],l);np.add.at(cn,e[:,0],1);np.add.at(cn,e[:,1],1);el/=cn
  C=((A@X-X)*n).sum(1)/np.maximum(el,1)**2*60

@@ -5,14 +5,16 @@ def nrm(P,T):
  f=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);n=np.zeros_like(P)
  for k in range(3):np.add.at(n,T[:,k],f)
  return n/np.maximum(np.linalg.norm(n,axis=1),1e-9)[:,None]
-HT=T[(wh[T]>.4).all(1)];hc=np.array([0,158,2.])
+FC=np.load('face.npz');Fp=FC['P'].copy();Fp[:,1]=1979-Fp[:,1];Ft=FC['T'];Fk=FC['K']
+skin=(Fk[Ft[:,0]]==0);R0=np.r_[R,Fp];noear=(np.abs(Fp[:,0])[Ft].max(1)<90)|(Fp[Ft][:,:,2].min(1)>24);HT=np.r_[T[(wh[T]>.4).all(1)],Ft[skin&noear]+len(R)];R_=R;R=R0;hc=np.array([0,158,2.])
 a=R[HT[:,0]]-hc;e1=R[HT[:,1]]-R[HT[:,0]];e2=R[HT[:,2]]-R[HT[:,0]]
-ear=(np.abs(R[HT].mean(1)[:,0])>76)&(R[HT].mean(1)[:,1]>168);a,e1,e2=a[~ear],e1[~ear],e2[~ear]
+ear=(np.abs(R[HT].mean(1)[:,0])>86)&(R[HT].mean(1)[:,1]>150);a,e1,e2=a[~ear],e1[~ear],e2[~ear]
 def skull(D):
  p=np.cross(D,e2);det=(e1*p).sum(1);inv=1/np.where(np.abs(det)<1e-9,1e-9,det);tv=-a;u=(tv*p).sum(1)*inv;q=np.cross(tv,e1);w=(q@D)*inv;t=(e2*q).sum(1)*inv
  ok=(u>=-1e-3)&(w>=-1e-3)&(u+w<=1+1e-3)&(t>0);return t[ok].max() if ok.any() else np.nan
 ax=np.array([0,42,-108.]);ax/=np.linalg.norm(ax);ux=np.array([1.,0,0]);uy=np.cross(ax,ux);uy*=-np.sign(uy[1])
-hl=lambda az:np.interp(az,[0,10,22,34,46,57,68,80,98,112,125,140,160,180],[108,109,113,123,141,160,175,181,188,206,229,247,259,265])
+HA,HY=[0,10,22,34,46,57,66,74,80,87,99,107,118,135,160,180],[109,109,112,119,133,152,170,184,184,178,181,206,232,252,264,268]
+hl=lambda az:np.interp(az,HA,HY)
 NP,NT=240,44;rows=[]
 for i in range(NP):
  ph=2*np.pi*i/NP;side=np.cos(ph)*ux+np.sin(ph)*uy
@@ -32,9 +34,9 @@ for i in range(NP):
  ds=np.abs((f-cw+.5)%1-.5).min()*CL # 0 at groove .. .5
  for j in range(NT):
   s=j/(NT-1);th=s*TM[i];D=np.cos(th)*ax+np.sin(th)*side
-  az_=np.degrees(np.arctan2(abs(D[0]),D[2]));vol=np.interp(az_,[0,40,80,120,180],[17,17,15,15,15]);e_=1-s
+  az_=np.degrees(np.arctan2(abs(D[0]),D[2]));vol=np.interp(az_,[0,40,80,120,180],[15,15,13,14,15]);e_=1-s
   thick=vol*(1-np.exp(-e_*9))+.6
-  puff=3.2*np.sin(np.pi*np.clip(ds*2,0,1))**.7*np.clip(s*3,0,1)*np.clip(e_*7,0,1);groove=puff-2.2*np.exp(-(ds/.07)**2)*np.clip(s*3,0,1)*np.clip(e_*6,0,1)
+  puff=1.3*np.sin(np.pi*np.clip(ds*2,0,1))**.7*np.clip(s*3,0,1)*np.clip(e_*7,0,1);groove=puff-.7*np.exp(-(ds/.07)**2)*np.clip(s*3,0,1)*np.clip(e_*6,0,1)
   V.append(hc+D*(Rr[i,j]+thick+groove));uv.append((f*CL,s,ds+.5*np.clip((s-.70)/.2,0,1)*np.clip((48-az_)/20,0,1)))
 V=np.array(V);uv=np.array(uv);t=[]
 for i in range(NP):
@@ -73,24 +75,18 @@ if ((VV[n0:WN]-bcc)*n[n0:WN]).sum()<0:t[NP*(NT-1)*2:NP*(NT-1)*2+bu*bw*2]=t[NP*(N
 n=nrm(VV,t)
 # weld normals at bun seam
 sd=n[n0:WN].reshape(bu+1,bw+1,3);sd[0]=sd[-1]=(sd[0]+sd[-1])/2;n[n0:WN]=sd.reshape(-1,3)
-# eyeballs: shallow shells right behind the lids, painted by the face projection
-B0=R;eyes=[]
-for s in(1,-1):
- re_=np.hypot((R[:,0]-s*40.5)/27,(R[:,1]-191)/15);m=(wh>.5)&(R[:,2]>80)&(re_>.85)&(re_<1.1);zl=np.median(R[m,2]);r=34.;c=np.array([s*40.5,191,zl-r+1.5])
- g=[];nn=18
- for i in range(nn+1):
-  for j in range(nn+1):
-   x,y=(i/nn*2-1)*27,(j/nn*2-1)*17;g.append(c+[x,y,np.sqrt(max(r*r-x*x-y*y,9))])
- b=len(R);R=np.r_[R,g];f=[]
- for i in range(nn):
-  for j in range(nn):A=b+i*(nn+1)+j;f+=[(A,A+1,A+nn+1),(A+1,A+nn+2,A+nn+1)]
- f=np.array(f);q=np.cross(R[f[0,1]]-R[f[0,0]],R[f[0,2]]-R[f[0,0]]);B_=conv(R);q=np.cross(B_[f[0,1]]-B_[f[0,0]],B_[f[0,2]]-B_[f[0,0]]);f=f if q[2]>0 else f[:,::-1];T=np.r_[T,f];k=len(g)
- hw=np.zeros(W0.shape[1]);hw[json.load(open('rig0.json'))['names'].index('head')]=1;W0=np.r_[W0,np.tile(hw,(k,1))];wa=np.r_[wa,np.zeros(k)];wh=np.r_[wh,np.ones(k)];C0=np.r_[C0,np.zeros(k)]
+R=R_.copy()
+tri=T;wm=np.clip((wh-.25)/.6,0,1);wm=wm*wm*(3-2*wm);ab=np.abs(R[:,0]);z=R[:,2]
+earm=(ab>70)&(R[:,1]>125)&(R[:,1]<222)&(z>-30)&(z<45);R[earm,0]=np.sign(R[earm,0])*(60+(ab[earm]-70)*.03)
+fr_=np.clip((z+38)/50,0,1);k=1-wm*(.05+.17*fr_*fr_*(3-2*fr_));C_0=np.array([0,178.,2.]);R=C_0+(R-C_0)*k[:,None]
+def hp(P):
+ az=np.degrees(np.arctan2(np.abs(P[:,0]),P[:,2]-hc[2]));return np.clip((hl(az)+9-P[:,1])/14,0,1)*(P[:,1]<275)
+tint=hp(R)*(wh>.15);ftint=hp(Fp)*(Fk==0)*(1-((np.abs(Fp[:,0])>74)&(Fp[:,1]>168)))
 B=conv(R);I=np.argsort(-W0,1)[:,:4];A=np.take_along_axis(W0,I,1);A/=A.sum(1)[:,None]
 hv=np.zeros(len(VV))
 O=os.environ.get('OUT',os.path.dirname(os.path.abspath(__file__))+'/..');os.makedirs(O,exist_ok=True)
 pad=lambda b:b+b'\0'*(-len(b)%4)
-parts=[('pos',np.round(B*16000).astype('<i2')),('wa',np.round(np.clip(wa,0,1)*255).astype('u1')),('wh',np.round(np.clip(wh,0,1)*255).astype('u1')),('cav',np.round(C0*127).astype('i1')),('bone',I.astype('u1')),('wt',np.round(A*255).astype('u1')),('idx',T.astype('<u2')),('hpos',np.round(VV*16000).astype('<i2')),('huv',uv.astype('<f4')),('hidx',t.astype('<u2'))]
+fV=conv(Fp);op=Fk[Ft[:,0]]<3;parts=[('fpos',np.round(fV*16000).astype('<i2')),('fuv',np.round(FC['U']*65535).astype('<u2')),('fkind',Fk.astype('u1')),('ftint',np.round(ftint*255).astype('u1')),('fidx',Ft[op].astype('<u2')),('fidx2',Ft[~op].astype('<u2')),('tint',np.round(tint*255).astype('u1')),('pos',np.round(B*16000).astype('<i2')),('wa',np.round(np.clip(wa,0,1)*255).astype('u1')),('wh',np.round(np.clip(wh,0,1)*255).astype('u1')),('cav',np.round(C0*127).astype('i1')),('bone',I.astype('u1')),('wt',np.round(A*255).astype('u1')),('idx',T.astype('<u2')),('hpos',np.round(VV*16000).astype('<i2')),('huv',uv.astype('<f4')),('hidx',t.astype('<u2'))]
 blob=b'';mp={}
 for n_,x in parts:mp[n_]=[len(blob),int(x.size)];blob+=pad(x.tobytes())
 open(O+'/body.bin','wb').write(blob)
@@ -99,4 +95,4 @@ from scipy.spatial import cKDTree
 f2=np.load('fit2.npz');rg=json.load(open('rig0.json'));kd=cKDTree(f2['v0']);JJ={}
 for n_,p in rg['J'].items():
  _,i=kd.query(p,80);X_=np.c_[f2['v0'][i],np.ones(80)];C_,*_=np.linalg.lstsq(X_,f2['X'][i],rcond=None);q=np.r_[p,1]@C_;JJ[n_]=[round(float(c)/1165,4) for c in q]
-json.dump({'parts':mp,'joints':JJ},open(O+'/body.json','w'),separators=(',',':'));print(len(blob),'body',len(B),len(T),'hair',len(VV),len(t))
+json.dump({'parts':mp,'joints':JJ},open(O+'/body.json','w'),separators=(',',':'));print(len(blob),'body',len(B),len(T),'hair',len(VV),len(t),'face',len(Ft));import shutil;shutil.copy('face.png',O+'/face.png')
