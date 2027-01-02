@@ -1,9 +1,15 @@
-LOOP GARDEN v3.23
+LOOP GARDEN v3.24
 ==================
 
 Files
 - index.html (loop_garden_v3_16.html in the source zip) : self-contained HTML music loop instrument
 - COPYING.GPL-2.0 : existing licensed sample/soundfont license copy retained from v3.10 package
+
+Changes in v3.24 (2027-01-02)
+- ひとり楽団 rebuilt (88 bars): echoing cello opening, horn calls, a drop, then the full band.
+- New samples: 潮のまわる夜 (slow-building melodic house) and 触れるまでは (a habanera with harp and violin).
+- New phrases 215-218 and a fold 「菫」 (221-226), progressions 傾く and 宴. All original.
+- Checked by rendering; NOT checked by listening.
 
 Changes in v3.23 (2027-01-02)
 - New pad fold 「重ねる」: two cello articulations (both reuse snd/celli.json) and a galloping cajon (snd/cajon.json).
