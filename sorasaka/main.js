@@ -2,7 +2,7 @@ import * as T from './three.min.js';
 import {setTrack,KEY,at,yaw,surf,baseY,half,LEN,SEA,JUMPS,BLOCKS,WIND,lift,tan,right,up,windX,windLen,topSpeed} from './track.js?v=2';
 import {buildTown,buildMeadow,U,toon} from './world.js?v=2';
 import {Girl,FITS,HAIRS,COLORS,RIDES} from './girl.js?v=2';
-import {sound,unlock} from './sound.js?v=2';
+import {sound,unlock} from './sound.js?v=3';
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),D=Math.PI/180,ease=(d,k)=>1-Math.exp(-d*k);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('sorasaka.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('sorasaka.'+k,JSON.stringify(v))}catch{}}};
 const dir=(az,el)=>V(Math.sin(az*D)*Math.cos(el*D),Math.sin(el*D),-Math.cos(az*D)*Math.cos(el*D));

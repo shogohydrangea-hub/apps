@@ -3,7 +3,7 @@ const SND='../loop-garden/snd/';let C,out,music,lead,leadOn=false,stage='town',f
 const INS={grandpiano:{ring:2.4},celli:{hold:1,atk:.22,rel:.6},violins:{hold:1,atk:.28,rel:.7},upright:{ring:.5},glock:{ring:1.5},realflute:{hold:1,atk:.05,rel:.25},nylon:{ring:1.2}};
 const load=async k=>{const j=await(await fetch(SND+k+'.json')).json(),o={};await Promise.all(Object.entries(j).map(async([n,b])=>{const u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));o[n]=await C.decodeAudioData(u.buffer)}));bank[k]=o};
 export function unlock(){if(C)return C.resume();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
- C=new(window.AudioContext||window.webkitAudioContext)();out=C.createDynamicsCompressor();out.threshold.value=-14;out.ratio.value=3;out.connect(C.destination);music=C.createGain();music.gain.value=.75;music.connect(out);lead=C.createGain();lead.gain.value=.12;lead.connect(music);fx=C.createGain();fx.gain.value=.8;fx.connect(out);
+ C=new(window.AudioContext||window.webkitAudioContext)();out=C.createDynamicsCompressor();out.threshold.value=-14;out.ratio.value=3;out.connect(C.destination);music=C.createGain();music.gain.value=1.05;music.connect(out);lead=C.createGain();lead.gain.value=.12;lead.connect(music);fx=C.createGain();fx.gain.value=.8;fx.connect(out);
  const n=C.sampleRate*2.4|0,ir=C.createBuffer(2,n,C.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3.2}rev=C.createConvolver();rev.buffer=ir;const rg=C.createGain();rg.gain.value=.26;rev.connect(rg).connect(out);lead.connect(rev);
  const nb=C.createBuffer(1,C.sampleRate*3,C.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const mk=(type,f,q)=>{const s=C.createBufferSource();s.buffer=nb;s.loop=true;const fl=C.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=C.createGain();g.gain.value=0;s.connect(fl).connect(g).connect(fx);s.start(0,Math.random()*2);return[g,fl]};
@@ -38,7 +38,7 @@ export const sound={
  ride(v,air,lean){if(!C)return;const t=C.currentTime,k=Math.min(1,v/28);wind.gain.setTargetAtTime(.02+.2*k*k+(air?.07:0),t,.15);wf.frequency.setTargetAtTime(320+1150*k+(air?300:0),t,.15);roll.gain.setTargetAtTime(air?0:.5*Math.min(1,v/9)*(.75+Math.abs(lean)*.5),t,air?.03:.05);rf.frequency.setTargetAtTime(120+v*11,t,.1)},
  quiet(){if(!C)return;const t=C.currentTime;wind.gain.setTargetAtTime(.015,t,.5);roll.gain.setTargetAtTime(0,t,.1)},
  // 風に乗っている間だけ、メロディが前に出る
- wind(on){if(!C||on===leadOn)return;leadOn=on;lead.gain.setTargetAtTime(on?1:.1,C.currentTime,on?.09:.35)},
+ wind(on){if(!C||on===leadOn)return;leadOn=on;lead.gain.setTargetAtTime(on?(stage==='meadow'?3.4:2.4):.06,C.currentTime,on?.08:.3)},
  stage(k){stage=k},
  bloom(i){if(!C)return;const S=stage==='meadow'?[77,81,84,86,89]:[78,81,83,86,90],t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.frequency.value=440*2**((S[i%5]-69)/12);g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(g);g.connect(fx);g.connect(rev);o.start(t);o.stop(t+.55)},
  land(v){if(!C)return;const t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(46,t+.14);g.gain.setValueAtTime(.5*v,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(fx);o.start(t);o.stop(t+.25)},
