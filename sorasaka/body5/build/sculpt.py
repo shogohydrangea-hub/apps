@@ -33,6 +33,22 @@ def shoulder(X,T,A,wa,wh):
   a=np.abs(X[:,0]);y=1979-X[:,1];f=(wh<.3)&(a<310);mt=np.array([y[f&(np.abs(a-x)<5)].min() for x in xs]);mt=np.convolve(np.pad(mt,2,mode='edge'),np.ones(5)/5,'valid')
   dy=np.interp(a,xs,mt-top);n=normals(X,T);W=sm((n[:,1]+.1)/.9)*sm((a-80)/25)*sm((285-a)/50)*sm((560-y)/60)*(wh<.3);X[:,1]+=dy*W*.8;X=X+(A@X-X)*(W*.5)[:,None]
  print('shoulder outline err',np.round((mt-top)[5:-8:6],1));return X
+def neckround(X,A,wa,wh):
+ # neck as one rounded column: smooth oval sections, no cords; runs up unchanged behind the jaw
+ X=X.copy();y=1979-X[:,1];zc=np.interp(y,[250,300,340,390],[6,4,-3,-14]);th=np.arctan2(np.abs(X[:,0]),X[:,2]-zc);r=np.hypot(X[:,0],X[:,2]-zc);use=(y>296)&(y<392)&(wa<.1)&(r<np.interp(y,[296,340,365,392],[70,78,100,130]));ks=np.arange(4);Y=np.arange(300,386,6.);C=[]
+ for q in Y:
+  m=use&(np.abs(y-q)<9);w=np.exp(-((y[m]-q)/5)**2);B=np.cos(np.outer(th[m],ks));C.append(np.linalg.solve((B*w[:,None]).T@B+np.diag([0,.01,.01,3.]),(B*w[:,None]).T@r[m]))
+ C=np.array(C);C=np.stack([np.convolve(np.pad(c,2,mode='edge'),[.1,.2,.4,.2,.1],'valid') for c in C.T],1)
+ yc=np.clip(y,303,385);tr=sum(np.interp(yc,Y,C[:,k])*np.cos(k*th) for k in ks);back=sm((th-1.5)/.8);lo=(1-back)*sm((372-y)/32)+back*sm((352-y)/40)
+ W=lo*sm((y-240)/14)*(wa<.1)*(r<150)*np.where(y<296,1,use);k=1+W*(tr/np.maximum(r,1)-1);X[:,0]*=k;X[:,2]=zc+(X[:,2]-zc)*k
+ for _ in range(8):X=X+(A@X-X)*(W*.4)[:,None]
+ # width read from the front drawing
+ Yw=np.arange(280,366,6.);tw=np.interp(Yw,[280,300,310,320,330,340,350,366],[43.5,43.5,44.5,48.5,58.5,75.5,107,160])
+ for _ in range(2):
+  a=np.abs(X[:,0]);y=1979-X[:,1];cw=np.array([np.max(a[(np.abs(y-q)<4)&(wa<.1)&(np.hypot(X[:,0],X[:,2]-np.interp(q,[250,300,340,390],[6,4,-3,-14]))<(62 if q<322 else 66 if q<330 else 95 if q<340 else 125))]) for q in Yw]);rt=np.clip(tw/cw,1.,1.5);rt=np.convolve(np.pad(rt,1,mode='edge'),[.25,.5,.25],'valid');kw=np.interp(y,Yw,rt);ww=sm((y-240)/20)*sm((352-y)/26)*(wa<.1)*(r<150);X[:,0]*=1+(kw-1)*ww
+ for _ in range(6):X=X+(A@X-X)*(sm((y-270)/20)*sm((372-y)/20)*(wa<.1)*(r<150)*.4)[:,None]
+ print('neck width',list(zip(Yw[::2].astype(int).tolist(),(2*cw[::2]).round().tolist())))
+ return X
 def untangle(X,A,on):
  # even, fold-free net seen from front/back: harmonic x,y inside the patch, border kept (centre column stays on x=0)
  from scipy.sparse.linalg import splu
@@ -85,11 +101,11 @@ def seat(X,T,A,wa,wl):
   # fold line yf(a): a round arc under each cheek; the side profile is bent onto it
   e=CR-crease(a);yc=np.clip(y+e*np.exp(-((y-CR+e)/70.)**2),725,1045)
   # agreed shape: round all the way down, deepest at the fold, thigh swells again below it
-  P=PC([725,740,760,780,800,820,840,863,880,892,906,920,932,942,949,CR,958,966,985,1010,1045],[-30,-40,-55,-70,-84,-96,-104,-108.5,-109.3,-108,-105,-99,-91,-81,-71.5,-62.5,-64,-67.5,-72.5,-74.5,-72])(yc)
+  P=PC([725,740,760,780,800,820,840,863,880,892,906,920,932,942,949,CR,958,966,985,1010,1045],[-30,-40,-55,-70,-84,-96,-104,-108.5,-109.3,-108,-105,-99,-91.5,-82.5,-74.5,-67,-67,-69,-72.5,-74,-72])(yc)
   Q=PC([725,740,760,780,800,820,840,860,880,900,920,940,960,980,1000,1045],[-30,-40,-55,-70,-84,-95,-102,-105,-105,-101.5,-94.5,-86,-78,-73,-71,-70])(np.clip(y,725,1045))
   c=np.interp(y,[740,800,900,960,1000],[62,78,86,94,100]);k=sm((a-c-14)/56);prof=P*(1-k)+Q*k
   t=np.clip((a-c)/(HW-c),0,1);zo=ZS+(prof-ZS)*np.clip(1-t**2.15,0,1)**(1/2.15)
-  dep=PC([725,760,800,840,880,905,925,945,CR,970,1045],[1,5,15,26,38,47,52,54,56,60,62])(yc);s=np.clip((c-a)/c,0,1);pw=np.interp(yc,[880,940,975],[2.6,2.6,2.]);zi=prof+dep*(1-np.sqrt(np.clip(1-s**pw*.97,0,1)))/(1-np.sqrt(.03))
+  dep=PC([725,760,800,840,880,905,925,945,CR,970,1045],[1,4,11,19,28,35,41,47,51,57,60])(yc);s=np.clip((c-a)/c,0,1);pw=np.interp(yc,[880,940,975],[2.6,2.6,2.]);zi=prof+dep*(1-np.sqrt(np.clip(1-s**pw*.97,0,1)))/(1-np.sqrt(.03))
   Z=np.where(a>c,zo,zi)
   m=b*(X[:,2]<ZS-4)*sm((y-728)/35)*sm((1045-y)/70)*sm((.99-t)/.22)*np.where(y>918,sm((a-4-np.clip(y-922,0,60)*.35)/10),1)*np.where(a<c,1-sm((y-962)/40)*sm((c-a)/40),1)
   return Z,m
@@ -105,11 +121,14 @@ def seat(X,T,A,wa,wl):
  # a row of vertices sits exactly on the fold so it stays a clean line
  a=np.abs(X[:,0]);dy=crease(a)-(1979-X[:,1]);fo=b*(X[:,2]<0)*sm((a-10)/12)*sm((150-a)/30);X[:,1]-=dy*np.exp(-(dy/2.2)**2)*fo
  Z,m=form(X);X[:,2]+=m*(Z-X[:,2])
- a=np.abs(X[:,0]);dy=np.abs(crease(a)-(1979-X[:,1]));soft=np.clip(m*1.3,0,1)*(1-np.exp(-(dy/5)**2)*sm((a-10)/12)*sm((150-a)/30))
- for _ in range(7):X=X+(A@X-X)*(soft*.45)[:,None]
+ a=np.abs(X[:,0]);dy=np.abs(crease(a)-(1979-X[:,1]));soft=np.clip(m*1.3,0,1)*(1-.8*np.exp(-(dy/5)**2)*sm((a-10)/12)*sm((150-a)/30))
+ for _ in range(10):X=X+(A@X-X)*(soft*.45)[:,None]
  X=X+(A@X-X)*(np.clip(m*1.3,0,1)*.45)[:,None];X=X+(A@X-X)*(np.clip(m*1.3,0,1)*.45)[:,None]
  # blend the swell below the fold into the thigh, starting clear of the fold itself
  a=np.abs(X[:,0]);y=1979-X[:,1];m=b*sm((y-crease(a)-13)/22)*sm((1150-y)/50)*sm((75-X[:,2])/60)*sm((y-945)/15);I=np.flatnonzero(m>0);O=np.flatnonzero(m<=0);w=2e-3+.03*(1-m[I])**2
+ X[I]=splu((L2[I][:,I]+dg(w)).tocsc()).solve(w[:,None]*X[I]-L2[I][:,O]@X[O])
+ # where the two cheeks and the crotch meet: one smooth patch, no pinch
+ a=np.abs(X[:,0]);y=1979-X[:,1];m=b*sm((26-a)/12)*sm((y-880)/18)*sm((960-y)/14)*sm((25-X[:,2])/20);I=np.flatnonzero(m>0);O=np.flatnonzero(m<=0);w=4e-4+.03*(1-m[I])**2
  X[I]=splu((L2[I][:,I]+dg(w)).tocsc()).solve(w[:,None]*X[I]-L2[I][:,O]@X[O])
  # outer hip/thigh line: one smooth curve through the hem (drawing, a touch slimmer)
  yt=[800,840,870,900,920,940,960,980,1000,1020,1040,1060,1080,1110,1140];tg=PC(yt,[160,175,185,191.5,193.8,195,195.3,195,194,192.5,190.5,188,185,180.5,175.5]);yb=np.arange(800,1141,6)
@@ -216,12 +235,18 @@ def run(src='fit2.npz'):
  rim=(X[:,1]<16)*(wl>.5)*(X[:,2]<95);X=relax(X,rim*.6,4,.5);X[:,1]-=X[:,1].min()
  cr=np.exp(-(np.abs(X[:,0])/30)**2-((1979-X[:,1]-912)/34)**2)*(X[:,2]>20);X=relax(X,cr,40,.5)
  y_=1979-X[:,1];a_=np.abs(X[:,0]);X=relax(X,np.exp(-(a_/24)**2)*sm((y_-325)/14)*sm((402-y_)/16)*(X[:,2]>20),45,.5);X=relax(X,sm((y_-1690)/40)*sm((1915-y_)/20)*(wl>.5)*(X[:,2]<20)*.8,7,.5)
+ # neck: thin-plate surface between jaw and collar bones, no cords
+ a_=np.abs(X[:,0]);y_=1979-X[:,1];m=sm((y_-286)/16)*sm((366-y_)/26)*sm((88-a_)/22)*(wa<.3);I=np.flatnonzero(m>0);O=np.flatnonzero(m<=0);L=(identity(N)-A).tocsr();L2=(L.T@L).tocsr();w=6e-4+.03*(1-m[I])**2
+ X[I]=splu((L2[I][:,I]+diags(w)).tocsc()).solve(w[:,None]*X[I]-L2[I][:,O]@X[O])
  # cloth over the bust: one taut rounded sheet on an evened net
  X=bust(X,T,A,wa)
  # shoulder: one smooth cap (thin-plate surface, old bumps only weakly followed), then the drawn outline
  X=shoulder(X,T,A,wa,wh)
  y_=1979-X[:,1];X,T,(W,wa,wh,wl,hand),A,e=refine(X,T,(W,wa,wh,wl,hand),(wa<.3)&(X[:,2]<10)&(y_>895)&(y_<1000)&(np.abs(X[:,0])<185));N=len(X)
  X=seat(X,T,A,wa,wl)
+ import limbs,joints
+ X,T,W,wa,wh,wl,hand,A,e,JN=limbs.go(X,T,W,wa,wh,wl,hand,names,joints.fit());N=len(X)
+ X=neckround(X,A,wa,wh)
  # cavity for shading
  n=normals(X,T);el=np.zeros(N);cn=np.zeros(N);l=np.linalg.norm(X[e[:,0]]-X[e[:,1]],axis=1);np.add.at(el,e[:,0],l);np.add.at(el,e[:,1],l);np.add.at(cn,e[:,0],1);np.add.at(cn,e[:,1],1);el/=cn
  C=((A@X-X)*n).sum(1)/np.maximum(el,1)**2*60
@@ -229,7 +254,7 @@ def run(src='fit2.npz'):
  C=C*(1-.8*np.exp(-(np.abs(X[:,0])/26)**2-((1979-X[:,1]-545)/45)**2)*(X[:,2]>60))
  a_=np.abs(X[:,0]);y_=1979-X[:,1];sb=sm((y_-890)/20)*sm((1020-y_)/20)*(X[:,2]<0)*(wa<.3)
  for _ in range(30):C=C+(A@C-C)*sb*.6
- C=C*(1-.85*sb);C=C+1.1*np.exp(-((y_-np.interp(a_,[0,6,20,44,70,90,107,135,170,260],[922,929,940,948,951,949,945,935,925,915]))/5)**2)*sm((a_-6)/12)*sm((140-a_)/60)*(X[:,2]<-20)*(wa<.3)
- return X,T,W,np.clip(C,-1,1),dict(wa=wa,wh=wh,hand=hand)
+ C=C*(1-sb);pass
+ return X,T,W,np.clip(C,-1,1),dict(wa=wa,wh=wh,hand=hand,Jk=np.array(list(JN)),Jv=np.array(list(JN.values())))
 if __name__=='__main__':
  X,T,W,C,_=run();np.savez('sculpt.npz',X=X,T=T,W=W,C=C,**_);print(len(X),len(T))

@@ -1,5 +1,5 @@
 import * as T from '../three.min.js';
-const $=i=>document.getElementById(i),stage=$('stage'),R='../art/body-ref/',Q='?v=6';
+const $=i=>document.getElementById(i),stage=$('stage'),R='../art/body-ref/',Q='?v=7';
 const views=[['back',Math.PI],['back45',Math.PI-.785],['side',Math.PI/2],['front',0]];
 let meta,buf;
 try{[meta,buf]=await Promise.all([fetch('body.json'+Q).then(r=>r.ok?r.json():Promise.reject()),fetch('body.bin'+Q).then(r=>r.ok?r.arrayBuffer():Promise.reject())])}catch{$('msg').textContent='読み込めませんでした。再読み込みしてください';throw Error('load')}
@@ -9,7 +9,7 @@ const mix3=(a,b,c)=>{const o=new Float32Array(a.length*3);for(let i=0;i<a.length
 const n=P.wa[1],hn=P.huv[1]/3,fn=P.fkind[1];
 const body=geo(take(Int16Array,'pos'),take(Uint16Array,'idx'),[['a',mix3(f32(take(Uint8Array,'wh'),255),f32(take(Uint8Array,'tint'),255),f32(take(Int8Array,'cav'),127)),3]]);
 const hair=geo(take(Int16Array,'hpos'),take(Uint16Array,'hidx'),[['a',take(Float32Array,'huv'),3]]);
-const fa=[['a',mix3(take(Uint8Array,'fkind'),f32(take(Uint8Array,'ftint'),255),new Float32Array(fn)),3],['uv',f32(take(Uint16Array,'fuv'),65535),2]];
+const fa=[['a',mix3(take(Uint8Array,'fkind'),f32(take(Uint8Array,'ftint'),255),f32(take(Int8Array,'fcav'),127)),3],['uv',f32(take(Uint16Array,'fuv'),65535),2]];
 const face=geo(take(Int16Array,'fpos'),take(Uint16Array,'fidx'),fa),lash=geo(take(Int16Array,'fpos'),take(Uint16Array,'fidx2'),fa);
 {// one smooth normal per position on the face (UV seams)
  const p=face.attributes.position,q=face.attributes.normal,m=new Map();for(let i=0;i<fn;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(4))+'';(m.get(k)||m.set(k,[]).get(k)).push(i)}
@@ -21,14 +21,14 @@ void main(){P=vec3(position.x*1165.,1979.-position.y*1165.,position.z*1165.);A=a
 #ifdef FACE
 U=uv;
 #endif
-N=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);if(line>0.)m.xyz+=N*line*(P.y>1925.&&P.z>70.?.45:1.);gl_Position=projectionMatrix*m;}`;
+N=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);if(line>0.)m.xyz+=N*line*(P.y>1925.&&P.z>70.?.45:(abs(P.x)>470.&&P.y>1000.)?.6:1.);gl_Position=projectionMatrix*m;}`;
 const common=`precision highp float;uniform float line,clay;varying vec3 N,P,A,W;varying vec2 U;
 float aa(float d){return clamp(.5-d/max(fwidth(d),.0001),0.,1.);}
 float ln(float d,float w){return 1.-smoothstep(w*.4,w*1.1+fwidth(d),abs(d));}
 float tintAt(){float az=degrees(atan(abs(P.x),P.z-2.)),a[16],h[16];
 a[0]=0.;a[1]=10.;a[2]=22.;a[3]=34.;a[4]=46.;a[5]=57.;a[6]=66.;a[7]=74.;a[8]=80.;a[9]=87.;a[10]=99.;a[11]=107.;a[12]=118.;a[13]=135.;a[14]=160.;a[15]=180.;
-h[0]=109.;h[1]=109.;h[2]=112.;h[3]=119.;h[4]=133.;h[5]=152.;h[6]=170.;h[7]=184.;h[8]=184.;h[9]=178.;h[10]=181.;h[11]=206.;h[12]=232.;h[13]=252.;h[14]=264.;h[15]=268.;
-float v=268.;for(int i=0;i<15;i++)if(az>=a[i]&&az<=a[i+1])v=mix(h[i],h[i+1],(az-a[i])/(a[i+1]-a[i]));return smoothstep(7.,-5.,P.y-v);}
+h[0]=113.;h[1]=111.;h[2]=122.;h[3]=143.;h[4]=160.;h[5]=172.;h[6]=180.;h[7]=186.;h[8]=186.;h[9]=180.;h[10]=181.;h[11]=206.;h[12]=232.;h[13]=252.;h[14]=264.;h[15]=268.;
+float v=268.;for(int i=0;i<15;i++)if(az>=a[i]&&az<=a[i+1])v=mix(h[i],h[i+1],(az-a[i])/(a[i+1]-a[i]));float nape=smoothstep(112.,130.,az);v+=nape*(4.*sin(az*1.9+1.)+2.5*sin(az*4.7)-5.);return smoothstep(mix(7.,9.,nape),mix(-5.,-15.,nape),P.y-v);}
 vec3 skinAt(vec3 n,float cav){float facing=clamp(n.z,0.,1.),lit=dot(n,normalize(vec3(-.14,.42,.90)))*.5+.5,sh=smoothstep(.48,.93,lit),rim=pow(1.-facing,1.75);
  vec3 c=mix(vec3(.885,.635,.485),vec3(.968,.775,.635),sh);c=mix(c,vec3(.84,.57,.42),rim*.62);c=mix(c,vec3(.80,.50,.365),clamp(cav*1.5,0.,1.)*smoothstep(0.,.2,facing)*.5);return mix(c,vec3(1.,.855,.735),clamp(-cav*1.3,0.,1.)*.3);}
 vec3 clayAt(vec3 n,vec3 b,float cav){float d=max(0.,dot(n,normalize(vec3(-.5,.52,.69)))),f=max(0.,dot(n,normalize(vec3(.9,-.1,.3))));return b*(.40+.74*d+.18*f)*(1.-.35*clamp(cav*1.5,0.,1.));}
@@ -38,12 +38,14 @@ void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;float x=abs(P.
  float top=mix(746.,764.,fr)-12.*smoothstep(60.,140.,x)*fr,hem=962.-20.*smoothstep(20.,195.,x),sh1=max(max(top-y,y-hem),x-262.);
  float neck=mix(470.,464.,fr)-120.*pow(min(x,110.)/87.,3.6),arm=y<508.?mix(112.,139.,smoothstep(380.,505.,y)):139.+(y-508.)*.12,tk=max(max(y-643.,neck-y),x-arm);
  float cs=aa(sh1),ct=aa(tk),cloth=max(cs,ct);
+ // soft shadow in the fold under each cheek, drawn as a smooth arc (not from the mesh)
+ float yf=952.-.0095*(x-64.)*(x-64.)*(x<64.?.72:.42),fold=exp(-pow((y-yf+1.)/(y<yf?11.:5.),2.))*smoothstep(4.,26.,x)*smoothstep(150.,70.,x)*smoothstep(-25.,-45.,z)*.30;
  if(line>0.){gl_FragColor=vec4(mix(vec3(.55,.35,.25),vec3(.11,.16,.155),step(.5,cloth)),1.);return;}
- if(clay>.5){gl_FragColor=vec4(clayAt(n,mix(vec3(.74,.72,.70),vec3(.52,.56,.56),cloth),A.z),1.);return;}
+ if(clay>.5){gl_FragColor=vec4(clayAt(n,mix(vec3(.74,.72,.70),vec3(.52,.56,.56),cloth),A.z)*(1.-fold*.55),1.);return;}
  float facing=clamp(n.z,0.,1.),lit=dot(n,normalize(vec3(-.14,.42,.90)))*.5+.5,sh=smoothstep(.48,.93,lit),rim=pow(1.-facing,1.75);
- vec3 c=mix(skinAt(n,A.z),vec3(.80,.585,.345),tintAt()*step(.01,A.x)*step(P.y,275.)*.85),g=mix(vec3(.175,.300,.290),vec3(.275,.395,.378),sh);g=mix(g,vec3(.12,.215,.21),rim*.75);g=mix(g,g*.62,clamp(A.z*1.5,0.,1.)*.8);c=mix(c,g,cloth);
+ vec3 c=mix(skinAt(n,A.z),vec3(.80,.585,.345),tintAt()*step(.01,A.x)*step(P.y,275.)*.85),g=mix(vec3(.175,.300,.290),vec3(.275,.395,.378),sh);g=mix(g,vec3(.12,.215,.21),rim*.75);g=mix(g,g*.62,clamp(A.z*1.5,0.,1.)*.8);float chin=smoothstep(352.,292.,y+.10*x)*smoothstep(-34.,10.,z)*smoothstep(75.,45.,x);c=mix(c,c*vec3(.90,.80,.76),chin*.5);c=mix(c,g,cloth);c*=1.-fold;
  // only the small painted accents of the drawing (knee, ankle, elbow), as a grey high-pass map: no broad light/dark bands, no seam between views
- if(y>300.&&x<430.){bool f=W.z>0.;vec2 u=vec2(((f?P.x:-P.x)+682.)/1365.,1.-y/2048.),t=texture2D(accent,u).rg;float v=mix(1.,(f?t.r:t.g)*.4+.68,smoothstep(.35,.85,abs(W.z))*smoothstep(430.,400.,x)*smoothstep(305.,365.,y)*(1.-cloth)*(1.-step(P.y,545.)*smoothstep(200.,180.,x)*step(425.,P.y))*.8);c*=mix(vec3(v*.3+.7,v,v*1.05-.05),vec3(1.),step(1.,v));}
+ if(y>300.&&x<430.){bool f=W.z>0.;vec2 u=vec2(((f?P.x:-P.x)+682.)/1365.,1.-y/2048.),t=texture2D(accent,u).rg;float v=mix(1.,(f?t.r:t.g)*.4+.68,smoothstep(.35,.85,abs(W.z))*smoothstep(430.,400.,x)*smoothstep(305.,365.,y)*smoothstep(1850.,1800.,y)*(1.-cloth)*(1.-step(P.y,545.)*smoothstep(200.,180.,x)*step(425.,P.y))*.8);c*=mix(vec3(v*.3+.7,v,v*1.05-.05),vec3(1.),step(1.,v));}
  float seam=max(ln(y-top-26.,1.3)*cs,max(ln(y-hem+20.,1.3)*cs,ln(y-622.,1.3)*ct));seam=max(seam,ln(x,1.)*cs*.5*step(y,930.));c=mix(c,g*.58,clamp(seam,0.,1.)*cloth);c=mix(c,vec3(.13,.17,.16),max(ln(sh1,1.6),ln(tk,1.6))*.75);
  gl_FragColor=vec4(c,1.);}`;
 const fsHair=common+`void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;if(line>0.){gl_FragColor=vec4(.47,.31,.16,1.);return;}
@@ -52,14 +54,13 @@ const fsHair=common+`void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0
  c=mix(c,vec3(.985,.89,.67),exp(-pow((A.y-.60-.05*s)/.13,2.))*.4*sh);c=mix(c,vec3(.60,.40,.20),exp(-pow(A.z/.06,2.))*.22);gl_FragColor=vec4(mix(c,b,pow(1.-clamp(n.z,0.,1.),1.75)*.5),1.);}`;
 const fsFace=common+`uniform sampler2D atlas;
 void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;float k=floor(A.x+.5);vec4 t=texture2D(atlas,U);float l=dot(t.rgb,vec3(.3,.59,.11));
- if(line>0.){if(k>.5||(P.z<20.&&abs(P.x)<78.))discard;gl_FragColor=vec4(.55,.35,.25,1.);return;}
+ if(line>0.){if(k>.5||(P.z<26.&&abs(P.x)<80.&&(P.y<224.||(P.y<247.&&n.z>.1)))||(A.y<.5&&P.z>9.)||(n.z>.12&&abs(P.x)<32.&&P.y>248.&&P.y<264.&&P.z>95.))discard;gl_FragColor=vec4(.55,.35,.25,1.);return;}
  vec3 c;float o=1.;
- if(k<.5){vec3 tone=clamp(t.rgb/vec3(.960,.862,.775),.55,1.06);float keep=smoothstep(92.,70.,abs(P.x))*smoothstep(292.,276.,P.y)*smoothstep(60.,95.,P.z);tone=mix(vec3(1.),tone,keep);
-  if(clay>.5)c=clayAt(n,vec3(.74,.72,.70)*mix(1.,clamp(dot(tone,vec3(.33)),.6,1.),.5),0.);else{c=mix(skinAt(n,0.),vec3(.975,.800,.668),.35*keep)*tone;c=mix(c,vec3(.80,.585,.345),tintAt()*(1.-step(74.,abs(P.x))*step(P.z,26.)*step(165.,P.y))*.85);}}
- else if(k<1.5)c=clay>.5?vec3(.3):t.rgb*.8;
- else if(k<2.5){c=mix(vec3(.80,.74,.72),vec3(.985,.965,.95),smoothstep(177.,189.,P.y));if(clay>.5)c*=.92;}
- else{o=t.a;if(k<3.5)c=t.rgb;else if(k<4.5)c=vec3(1.);else if(k<5.5)c=mix(vec3(.17,.095,.075),vec3(.42,.27,.21),l*.5);else if(k<6.5)c=vec3(.20,.115,.09);else{c=vec3(.60,.405,.235);o=min(1.,o*1.5);}
-  if(clay>.5)c=vec3(dot(c,vec3(.33)));if(o<.02)discard;}
+ if(k<.5){c=mix(skinAt(n,A.z),vec3(.975,.800,.668),.30*smoothstep(95.,70.,abs(P.x))*smoothstep(296.,276.,P.y)*smoothstep(55.,95.,P.z));if(A.y>.5)c=mix(c,t.rgb,t.a);c=mix(c,vec3(.80,.585,.345),tintAt()*max(A.y,smoothstep(8.,13.,P.z))*smoothstep(198.,188.,P.y)*.85);if(clay>.5)c=mix(clayAt(n,vec3(.74,.72,.70),A.z),vec3(dot(t.rgb,vec3(.33))),A.y*t.a*.7);}
+ else if(k<1.5)c=clay>.5?vec3(.3):t.rgb*.45;
+ else if(k<2.5){c=mix(vec3(.72,.67,.67),vec3(.985,.97,.955),smoothstep(181.,191.,P.y));if(clay>.5)c*=.92;}
+ else if(k<3.5){c=t.rgb*mix(.78,1.,smoothstep(182.,189.,P.y));o=t.a;if(clay>.5)c=vec3(dot(c,vec3(.33)));if(o<.02)discard;}
+ else{c=vec3(.20,.125,.10);}
  gl_FragColor=vec4(c,o);}`;
 const CL={value:0},mat=(fs,l,o={})=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,side:l?T.BackSide:T.DoubleSide,uniforms:{accent:{value:accent},atlas:{value:atlas},line:{value:l},clay:CL},...o});
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,20),ren=new T.WebGLRenderer({antialias:true,alpha:true,premultipliedAlpha:true});ren.outputColorSpace=T.LinearSRGBColorSpace;ren.setPixelRatio(Math.min(2,devicePixelRatio));stage.prepend(ren.domElement);
