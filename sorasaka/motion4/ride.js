@@ -137,7 +137,7 @@ function solve(s,b,l,jump,t,trail,load,flight){
  root.position.y=jump;root.rotation.set(.07*l+.12*flight,.14*l+.76*flight,-.145*l+.49*flight);shadow.scale.x=.57+s*.72;shadow.position.y=-.49*s-.04;
 }
 let currentView=0,manual=false;let compare=false;let mode=0,time=0,run=true,angle=.78,zoom=1,last=0;
-const periods=[4,4,5,2.78],smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+const periods=[4,4,5,3,12],smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 function frame(){
  let p=time/periods[mode],s=mode===0?0:1,l=0,b=0,h=0;
  const carve=x=>sin(2*pi*x)*(1-.54*cos(2*pi*x)**2);
