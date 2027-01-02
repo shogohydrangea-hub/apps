@@ -15,7 +15,11 @@ with P() as pw:
  for d in DR:
   ov={'hip':[0,0,0],'pel':[0,0,0],'che':[0,0,0],'hea':[0,0,0],'aL':list(map(float,d)),'aR':[-float(d[0]),float(d[1]),float(d[2])],'bL':[.12,0,0],'bR':[.12,0,0],'tR':[0,0,0,0]}
   Q.append(pg.evaluate("v=>{const G=RIDE.girl;G.over=v;RIDE.set(0,0);return G.names.map((k,i)=>[...G.U.rq.value[i].toArray(),...G.U.dq.value[i].toArray()])}",ov))
-s.kill();Q=np.array(Q)
+ EA=[40,75,110,145];QE=[]
+ for e_ in EA:
+  ov={'hip':[0,0,0],'pel':[0,0,0],'che':[0,0,0],'hea':[0,0,0],'aL':list(map(float,DR[1])),'aR':[-float(DR[1][0]),float(DR[1][1]),0],'bL':[float(np.radians(e_)),0,0],'bR':[float(np.radians(e_)),0,0],'tR':[0,0,0,0],'tL':[0,0,0,0]}
+  QE.append(pg.evaluate("v=>{const G=RIDE.girl;G.over=v;RIDE.set(0,0);return G.names.map((k,i)=>[...G.U.rq.value[i].toArray(),...G.U.dq.value[i].toArray()])}",ov))
+s.kill();Q=np.array(Q);QE=np.array(QE)
 def dqs(q):
  r=q[B][:,:,:4].copy();d=q[B][:,:,4:].copy();sg=np.where((r*r[:,:1]).sum(2)<0,-1,1)[...,None]*W[...,None];r=(r*sg).sum(1);d=(d*sg).sum(1);l=np.linalg.norm(r,axis=1)[:,None];r/=l;d/=l
  v,w=r[:,:3],r[:,3:];dv,dw=d[:,:3],d[:,3:];t=2*(w*dv-dw*v+np.cross(v,dv));return r,t
@@ -45,11 +49,22 @@ for sd,sg in(('_l',1),('_r',-1)):
   # keep the rest relief: aim at the rotated rest laplacian, faded
   ru=np.zeros((N,4));ru[iv]=r;rl=spin(ru,L@u)*(1-.35*k)
   Z=splu(M.tocsc()).solve(diags(w*w)@Yu+900*L.T@rows@rl);Z=Yu+(Z-Yu)*k;P_=Z[iv]
+  # hollow of the armpit, opening as the arm goes up
+  ho=sm((np.degrees(np.arccos(-np.clip(d0[1],-1,1)))-58)/75);P_=P_-nrm(P_)*(.015*ho*free*np.exp(-(((X-np.array([sg*.128,1.262,.004]))/np.array([.034,.040,.021]))**2).sum(1)))[:,None]
   ri=r*[-1,-1,-1,1];dl.append((spin(ri,P_-t)-X)[reg]);nl.append((spin(ri,nrm(P_)))[reg])
  OD.append(np.array(dl));ON.append(np.array(nl))
  print(sd,len(reg),'max delta cm',[round(float(np.linalg.norm(x,axis=1).max()*100),1) for x in dl])
+# elbow: stretch the skin evenly from the triceps over the tip of the ulna to the forearm (back half only; the front keeps its fold)
+for sd,sg in(('_l',1),('_r',-1)):
+ S,E,H=J['upperarm'+sd],J['lowerarm'+sd],J['hand'+sd];fa=(H-E)/np.linalg.norm(H-E);ff=np.array([.12*sg,0,1.]);ff-=ff@fa*fa;ff/=np.linalg.norm(ff);ll=np.cross(fa,ff)*sg;q_=X-E;s_,a_,l_=q_@fa,q_@ff,q_@ll
+ near=np.linalg.norm(q_,axis=1)<.075;free=near*sm((.062-np.abs(s_+.006))/.034)*sm((.020-a_)/.026);fu=np.zeros(N);fu[iv]=free;reg=np.flatnonzero(free>.01);OI.append(reg);dl=[];nl=[]
+ tip=np.exp(-(((s_+.013)/.011)**2+((a_+.026)/.014)**2+((l_-.004)/.010)**2));tu_=np.zeros(N);tu_[iv]=tip
+ for e_,q in zip(EA,QE):
+  r,t=dqs(q);Y=spin(r,X)+t;Yu=np.zeros((N,3));Yu[iv]=Y;w=np.where(fu>.01,.02+1.2*(1-fu)**2+.9*tu_,1e3);rows=diags((fu>.01)*1.);M=diags(w*w)+900*L.T@rows@L;ru=np.zeros((N,4));ru[iv]=r;rl=spin(ru,L@u)*(1-.25*e_/145)
+  Z=splu(M.tocsc()).solve(diags(w*w)@Yu+900*L.T@rows@rl);P_=Z[iv];ri=r*[-1,-1,-1,1];dl.append((spin(ri,P_-t)-X)[reg]);nl.append((spin(ri,nrm(P_)))[reg])
+ OD.append(np.array(dl));ON.append(np.array(nl));print('elbow'+sd,len(reg),[round(float(np.linalg.norm(x,axis=1).max()*100),1) for x in dl])
 # put the shoulder points first, so that only a short run of the buffer is refreshed per frame
-reg_=np.r_[OI[0],OI[1]];rest_=np.setdiff1d(np.arange(len(X)),reg_);perm=np.r_[reg_,rest_];inv=np.empty(len(X),int);inv[perm]=np.arange(len(X));blob=bytearray(blob)
+reg_=np.concatenate(OI);assert len(np.unique(reg_))==len(reg_);rest_=np.setdiff1d(np.arange(len(X)),reg_);perm=np.r_[reg_,rest_];inv=np.empty(len(X),int);inv[perm]=np.arange(len(X));blob=bytearray(blob);np.save('perm_inv.npy',inv)
 for k_,t_,w_ in(('tint','u1',1),('pos','<i2',3),('wa','u1',1),('wh','u1',1),('cav','i1',1),('bone','u1',4),('wt','u1',4)):
  v_=np.frombuffer(bytes(blob),t_,p[k_][1],p[k_][0]).reshape(-1,w_)[perm].tobytes();blob[p[k_][0]:p[k_][0]+len(v_)]=v_
 v_=inv[T].astype('<u2').tobytes();blob[p['idx'][0]:p['idx'][0]+len(v_)]=v_;blob=bytes(blob)
@@ -57,5 +72,5 @@ kap=3.2;PH=np.exp(kap*(DR@DR.T-1));INV=np.linalg.inv(PH+1e-3*np.eye(len(DR)))
 pad=lambda b:b+b'\0'*(-len(b)%4)
 def put(k,a):
  global blob;blob=pad(blob);p[k]=[len(blob),int(a.size)];blob+=pad(a.tobytes())
-for sd,I,D,Nn in zip('lr',OI,OD,ON):p['n_'+sd]=len(I);put('cd_'+sd,np.round(D*16000).astype('<i2'));put('cn_'+sd,np.round(Nn*127).astype('i1'))
-j['corr']={'dir':np.round(DR,4).tolist(),'k':kap,'inv':np.round(INV,5).tolist()};open('site/body.bin','wb').write(blob);json.dump(j,open('site/body.json','w'),separators=(',',':'));print(len(blob))
+for sd,I,D,Nn in zip(('l','r','el','er'),OI,OD,ON):p['n_'+sd]=len(I);put('cd_'+sd,np.round(D*16000).astype('<i2'));put('cn_'+sd,np.round(Nn*127).astype('i1'))
+j['corr']={'ea':[round(float(np.radians(e)),4) for e in EA],'dir':np.round(DR,4).tolist(),'k':kap,'inv':np.round(INV,5).tolist()};open('site/body.bin','wb').write(blob);json.dump(j,open('site/body.json','w'),separators=(',',':'));print(len(blob))

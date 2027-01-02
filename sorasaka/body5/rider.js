@@ -1,6 +1,6 @@
 // 風織りの旅人：からだ・顔・仮の髪。骨で動き、下着の色・柄・高さを変えられる
 import * as T from '../three.min.js';
-const Q='?v=13',base=new URL('.',import.meta.url).href,get=(f,k)=>fetch(base+f+Q).then(r=>r.ok?r[k]():Promise.reject(Error(f)));
+const Q='?v=15',base=new URL('.',import.meta.url).href,get=(f,k)=>fetch(base+f+Q).then(r=>r.ok?r[k]():Promise.reject(Error(f)));
 const canvasWord=()=>{const c=document.createElement('canvas');c.width=1024;c.height=128;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,1024,128);x.fillStyle='#fff';x.textBaseline='middle';x.textAlign='center';x.font='600 74px "Avenir Next","Helvetica Neue",Arial,sans-serif';try{x.letterSpacing='10px'}catch{}x.fillText('KAZE ORI',512,68);const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.colorSpace=T.NoColorSpace;t.anisotropy=4;return t};
 // pat 0 無地 1 横しま 2 水玉 3 チェック／band 帯の幅（20以上で文字入り）／rise 帯を上げる量（1/1165m）
 export const WEAR={
@@ -29,10 +29,17 @@ const vs=`attribute vec3 a;attribute vec4 bi,bw;
 #ifdef SH
 attribute vec3 dp,dn;
 #endif
+#ifdef BODY
+attribute float cov;varying float Cv;
+#endif
 uniform vec4 rq[${names.length}],dq[${names.length}];
 vec3 spin(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 uniform float line;varying vec3 N,P,A,W;varying vec2 U;
-void main(){P=vec3(position.x*1165.,1979.-position.y*1165.,position.z*1165.);A=a;W=normal;
+void main(){
+#ifdef BODY
+Cv=cov;
+#endif
+P=vec3(position.x*1165.,1979.-position.y*1165.,position.z*1165.);A=a;W=normal;
 #ifdef FACE
 U=uv;
 #endif
@@ -54,14 +61,14 @@ vec3 skinAt(vec3 n,float cav){float jy=P.z<68.?233.+max(P.z-32.,-4.)*1.11:273.+(
  vec3 c=mix(vec3(.885,.635,.485),vec3(.968,.775,.635),sh);c=mix(c,vec3(.84,.57,.42),rim*.62);c=mix(c,vec3(.80,.50,.365),clamp(cav*1.5,0.,1.)*smoothstep(0.,.2,facing)*.5);c*=mix(vec3(1.),mix(vec3(.945,.875,.845),vec3(1.),smoothstep(270.,352.,P.y)),nk);return mix(c,vec3(1.,.855,.735),clamp(-cav*1.3,0.,1.)*.3);}
 vec3 clayAt(vec3 n,vec3 b,float cav){float d=max(0.,dot(n,normalize(vec3(-.5,.52,.69)))),f=max(0.,dot(n,normalize(vec3(.9,-.1,.3))));return b*(.40+.74*d+.18*f)*(1.-.35*clamp(cav*1.5,0.,1.));}
 `;
-const fsBody=common+`uniform sampler2D accent,word;uniform vec2 flex;uniform float rise,band,pat,trim,full;uniform vec3 c1,c2,c3;
+const fsBody=common+`uniform float dressed;varying float Cv;uniform sampler2D accent,word;uniform vec2 flex;uniform float rise,band,pat,trim,full;uniform vec3 c1,c2,c3;
 vec3 wear(float y,float b,float e){float u=atan(P.x,P.z-5.)*(y>700.?165.:135.);vec3 g=c1;
  if(pat>.5&&pat<1.5)g=mix(c1,c3,smoothstep(-.12,.12,sin(y*.42)));
  else if(pat<2.5&&pat>1.5){vec2 q=vec2(u/22.,y/22.);q.x+=.5*mod(floor(q.y),2.);q=fract(q)-.5;g=mix(c1,c3,1.-smoothstep(.20,.24,length(q)));}
  else if(pat>2.5){float s=step(.5,fract(u/30.)),t=step(.5,fract(y/30.));g=mix(c1,c3,(s+t)*.5);g=mix(g,c2,max(ln(fract(u/30.)-.25,.03),ln(fract(y/30.)-.25,.03))*.6);}
  if(b<band&&b>0.){g=c2;vec4 t=texture2D(word,vec2(u/(y>700.?207.:212.),(y>700.?1.-b/band:b/band)));g=mix(g,c3,t.r*step(20.,band));}
  else if(e>-6.)g=mix(c1,c2,.999*trim);return g;}
-void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;float x=abs(P.x),y=P.y,z=P.z,fr=smoothstep(-20.,20.,z-30.);
+void main(){if(dressed>.5&&Cv>.5)discard;vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;float x=abs(P.x),y=P.y,z=P.z,fr=smoothstep(-20.,20.,z-30.);
  float bk=1.-smoothstep(-14.,26.,z),sx=clamp((x-7.)/185.,0.,1.);
  // briefs: low waist, high legs, so that hip-slung trousers and hot pants both cover them. rise lifts the waistband into view
  float bt=1.-smoothstep(-80.,75.,z),top=mix(868.,850.,bt)-26.*smoothstep(20.,185.,x)-rise,leg=935.-mix(53.*pow(sx,.72),53.*pow(sx,1.5)-0.,bk);leg=mix(leg,935.+13.*smoothstep(14.,44.,x)-66.*pow(clamp((x-30.)/162.,0.,1.),2.3),bk);float sh1=max(max(top-y,y-leg),x-262.);
@@ -80,6 +87,8 @@ void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;float x=abs(P.
  // only the small painted accents of the drawing (knee, ankle, elbow), as a grey high-pass map: no broad light/dark bands, no seam between views
  if(y>300.&&x<430.){bool f=W.z>0.;vec2 u=vec2(((f?P.x:-P.x)+682.)/1365.,1.-y/2048.),t=texture2D(accent,u).rg;float v=mix(1.,(f?t.r:t.g)*.4+.68,smoothstep(.35,.85,abs(W.z))*smoothstep(430.,400.,x)*smoothstep(305.,365.,y)*smoothstep(1850.,1800.,y)*(1.-cloth)*(1.-step(P.y,545.)*smoothstep(200.,180.,x)*step(425.,P.y))*.8*mix(1.,.3,smoothstep(175.,205.,x)*step(y,1000.))*(W.z<0.?.45:1.));c*=mix(vec3(v*.3+.7,v,v*1.05-.05),vec3(1.),step(1.,v));}
  float eb=min(y-top,min(leg-y,1e3)),et=min(y-tt,tb-y),edge=max(ln(y-top-band,1.)*cs*step(.5,band),ln(tb-y-band,1.)*ct*step(.5,band)*full);c=mix(c,g*.66,edge);c=mix(c,g*.45,max(ln(sh1,1.5),ln(tk,1.5))*.8);
+ // ひじ：先の赤みと、内側の骨の小さなふくらみ
+ {vec3 e=vec3(x,y,z);float tp=exp(-dot((e-vec3(284.,615.,-41.))/vec3(15.,15.,15.),(e-vec3(284.,615.,-41.))/vec3(15.,15.,15.)));vec3 m=(e-vec3(255.,636.,-8.))/vec3(10.,10.,11.),k=(e-vec3(262.,648.,-10.))/vec3(10.,8.,11.);c*=mix(vec3(1.),vec3(1.,.90,.865),tp*.75);c=mix(c,vec3(1.,.87,.76),exp(-dot(m,m))*.35);c*=mix(vec3(1.),vec3(.95,.86,.82),exp(-dot(k,k))*.55);}
  gl_FragColor=vec4(c,1.);}`;
 const fsHair=common+`void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;if(line>0.){gl_FragColor=vec4(.47,.31,.16,1.);return;}
  if(clay>.5){gl_FragColor=vec4(clayAt(n,vec3(.70,.67,.62),0.),1.);return;}
@@ -97,21 +106,25 @@ void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;float k=floor(
  else{c=vec3(.20,.125,.10);c=mix(c,clay>.5?clayAt(n,vec3(.74,.72,.70),0.):skinAt(vec3(n.xy*.5,.85),0.),smoothstep(.80,.95,abs(hv.x))*smoothstep(37.,31.,abs(P.x)));}
  gl_FragColor=vec4(c,o);}`;
 const hex=h=>new T.Vector3((h>>16&255)/255,(h>>8&255)/255,(h&255)/255),nb=names.length,R=names.map(()=>new T.Quaternion()),D=names.map(()=>new T.Vector4(0,0,0,0));
-const U={accent:{value:accent},atlas:{value:atlas},word:{value:canvasWord()},clay:{value:0},hairOn:{value:1},hv:{value:new T.Vector3()},rq:{value:R},dq:{value:D},flex:{value:new T.Vector2(1,1)},full:{value:0},rise:{value:0},band:{value:0},pat:{value:0},trim:{value:0},c1:{value:hex(0)},c2:{value:hex(0)},c3:{value:hex(0)}};
+const U={dressed:{value:0},accent:{value:accent},atlas:{value:atlas},word:{value:canvasWord()},clay:{value:0},hairOn:{value:1},hv:{value:new T.Vector3()},rq:{value:R},dq:{value:D},flex:{value:new T.Vector2(1,1)},full:{value:0},rise:{value:0},band:{value:0},pat:{value:0},trim:{value:0},c1:{value:hex(0)},c2:{value:hex(0)},c3:{value:hex(0)}};
 const mat=(fs,l,o={})=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,side:l?T.BackSide:T.DoubleSide,uniforms:{...U,line:{value:l}},...o});
-const SH={defines:{SH:1}},L=.0013,F={defines:{FACE:1}},group=new T.Group(),hm=[];
+const SH={defines:{SH:1,BODY:1}},L=.0013,F={defines:{FACE:1}},group=new T.Group(),hm=[];
 for(const[g,m]of[[body,mat(fsBody,0,SH)],[body,mat(fsBody,L,SH)],[hair,mat(fsHair,0)],[hair,mat(fsHair,L)],[face,mat(fsFace,0,F)],[face,mat(fsFace,L,F)],[lash,mat(fsFace,0,{...F,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})]]){const o=new T.Mesh(g,m);o.frustumCulled=false;group.add(o);if(g===hair)hm.push(o)}
 // 骨：J 立ち姿の関節、pos/rot いまの関節。bone(名前, 回転, 位置)
 // 肩の形：腕の向きごとに計算しておいた補正を混ぜ、先頭の数千点だけ書きかえる
-const CR=meta.corr||{dir:[],inv:[],k:1},NL=P.n_l||0,NR=P.n_r||0,DP=new T.BufferAttribute(new Float32Array(n*3),3),DN=new T.BufferAttribute(new Float32Array(n*3),3);for(const[k,a]of[['dp',DP],['dn',DN]]){a.setUsage(T.DynamicDrawUsage);body.setAttribute(k,a)}
-const got=NL>0,cd={l:got&&take(Int16Array,'cd_l'),r:got&&take(Int16Array,'cd_r')},cn={l:got&&take(Int8Array,'cn_l'),r:got&&take(Int8Array,'cn_r')},n0=body.attributes.normal.array.slice(0,(NL+NR)*3),was={l:null,r:null},KD=CR.dir.length,wk=new Float32Array(KD);
-const shoulders=()=>{if(!got)return;let ch=false;for(const[s,sg,o,m]of[['l',1,0,NL],['r',-1,NL,NR]]){t.copy(J['lowerarm_'+s]).sub(J['upperarm_'+s]).normalize().applyQuaternion(rot['upperarm_'+s]).applyQuaternion(q.copy(rot.spine_03).invert());t.x*=sg;if(was[s]&&was[s].distanceToSquared(t)<1e-7)continue;was[s]=(was[s]||new T.Vector3()).copy(t);ch=true;
- const f=CR.dir.map(d=>Math.exp(CR.k*(d[0]*t.x+d[1]*t.y+d[2]*t.z-1)));for(let i=0;i<KD;i++){let v=0;for(let k=0;k<KD;k++)v+=CR.inv[i][k]*f[k];wk[i]=v}let sum=0;for(const v of wk)sum+=v;if(sum>.2)for(let i=0;i<KD;i++)wk[i]/=sum;
- const M=m*3,A=DP.array,B=DN.array,O=o*3;A.fill(0,O,O+M);B.fill(0,O,O+M);for(let k=0;k<KD;k++){const w=wk[k];if(Math.abs(w)<.004)continue;const c=cd[s],e=cn[s],h=k*M,a=w/16000,b=w/127;for(let i=0;i<M;i++){A[O+i]+=c[h+i]*a;B[O+i]+=e[h+i]*b}}for(let i=O;i<O+M;i++)B[i]-=n0[i]}
- if(ch)for(const a of[DP,DN]){if(a.addUpdateRange){a.clearUpdateRanges();a.addUpdateRange(0,(NL+NR)*3)}a.needsUpdate=true}};
+const CR=meta.corr||{dir:[],inv:[],k:1,ea:[]},SG=[];let NS=0;for(const[id,sg,kind]of[['l',1,0],['r',-1,0],['el',1,1],['er',-1,1]]){const m=P['n_'+id]||0;if(m)SG.push({sg,kind,o:NS,m,s:id.slice(-1),c:take(Int16Array,'cd_'+id),e:take(Int8Array,'cn_'+id),was:null});NS+=m}
+const DP=new T.BufferAttribute(new Float32Array(n*3),3),DN=new T.BufferAttribute(new Float32Array(n*3),3);for(const[k,a]of[['dp',DP],['dn',DN]]){a.setUsage(T.DynamicDrawUsage);body.setAttribute(k,a)}
+const n0=body.attributes.normal.array.slice(0,NS*3),KD=CR.dir.length,EA=CR.ea||[];
+const fix={n:0};{const a=new T.BufferAttribute(new Float32Array(n),1);body.setAttribute('cov',a)}
+const shoulders=()=>{let ch=false;for(const S of SG){const{s,sg,kind,o,m,c,e}=S,M=m*3,A=DP.array,B=DN.array,O=o*3,wk=[];let keep=0;
+ if(kind){q.copy(rot['upperarm_tw_'+s]).invert().multiply(rot['lowerarm_'+s]);const an=2*Math.acos(Math.min(1,Math.abs(q.w)));if(S.was!==null&&Math.abs(S.was-an)<4e-4)continue;S.was=an;let i=0;while(i<EA.length&&an>EA[i])i++;const a0=i?EA[i-1]:0,f=i<EA.length?(an-a0)/(EA[i]-a0):0;for(let k=0;k<EA.length;k++)wk[k]=0;if(i<EA.length)wk[i]=f;if(i)wk[i-1]=i<EA.length?1-f:1;keep=i?0:1-f}
+ else{t.copy(J['lowerarm_'+s]).sub(J['upperarm_'+s]).normalize().applyQuaternion(rot['upperarm_'+s]).applyQuaternion(q.copy(rot.spine_03).invert());t.x*=sg;if(S.was&&S.was.distanceToSquared(t)<1e-7)continue;S.was=(S.was||new T.Vector3()).copy(t);
+  const f=CR.dir.map(d=>Math.exp(CR.k*(d[0]*t.x+d[1]*t.y+d[2]*t.z-1)));for(let i=0;i<KD;i++){let v=0;for(let k=0;k<KD;k++)v+=CR.inv[i][k]*f[k];wk[i]=v}let sum=0;for(const v of wk)sum+=v;if(sum>.2)for(let i=0;i<KD;i++)wk[i]/=sum}
+ ch=true;A.fill(0,O,O+M);B.fill(0,O,O+M);for(let k=0;k<wk.length;k++){const w=wk[k];if(Math.abs(w)<.004)continue;const h=k*M,a=w/16000,b=w/127;for(let i=0;i<M;i++){A[O+i]+=c[h+i]*a;B[O+i]+=e[h+i]*b}}for(let i=O;i<O+M;i++)B[i]-=n0[i]*(1-keep)}
+ if(ch)fix.n++;if(ch)for(const a of[DP,DN]){if(a.addUpdateRange){a.clearUpdateRanges();a.addUpdateRange(0,NS*3)}a.needsUpdate=true}};
 const J={},pos={},rot={};names.forEach((k,i)=>{J[k]=new T.Vector3(...meta.joints[k]);pos[k]=J[k].clone();rot[k]=R[i]});
 const ix=Object.fromEntries(names.map((k,i)=>[k,i])),t=new T.Vector3(),q=new T.Quaternion(),a=new T.Vector3(),b=new T.Vector3();
-return{group,J,pos,rot,names,U,
+return{group,J,pos,rot,names,U,NS,fix,D,DP,DN,meta,vs,common,base,Q,body,nb,
  bone(k,r,p){const i=ix[k];R[i].copy(r);pos[k].copy(p);t.copy(p).sub(a.copy(J[k]).applyQuaternion(r)).multiplyScalar(.5);q.set(t.x,t.y,t.z,0).multiply(r);D[i].set(q.x,q.y,q.z,q.w)},
  rest(){for(const k of names){this.bone(k,q.identity().clone(),J[k])}},
  wear(w,o={}){const s={...(WEAR[w]||w),...o};for(const k of['rise','band','pat','trim','full'])U[k].value=s[k]||0;for(const k of['c1','c2','c3'])U[k].value.copy(hex(s[k]))},

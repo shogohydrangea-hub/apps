@@ -124,7 +124,7 @@ for sd_,sg_ in(('_l',1),('_r',-1)):
  arm_=['upperarm','lowerarm','hand']+[f+'_0%d'%q for f in('index','middle','ring','pinky','thumb') for q in(1,2,3)];ai=[ix(k) for k in arm_];hi_=ai[2:]
  hw=W0[:,hi_].sum(1);tot=W0.sum(1);oth=[q for q in range(W0.shape[1]) if q not in ai];rest_=W0[:,oth].copy();rs=rest_.sum(1)
  fb=np.zeros(W0.shape[1]);fb[ix('clavicle')]=.5;fb[bn_.index('spine_03')]=.5;f_=ss((.12-rs)/.12)[:,None];rest_=rest_/np.maximum(rs,1e-6)[:,None]*(1-f_)+fb[oth]*f_
- el=ss((s_-(L1_-.030))/.060);tu=ss((s_-.045)/(L1_-.065));tl=ss((s_-L1_-.025)/(L2_-.045));A_=np.zeros_like(W0);hk=np.clip(hw/np.maximum(tot,1e-6),0,1)
+ fa_=(H_-E_)/np.linalg.norm(H_-E_);ff_=np.array([.12*sg_,0,1.]);ff_-=ff_@fa_*fa_;ff_/=np.linalg.norm(ff_);pb_=ss((-((M_-E_)@ff_)-.002)/.020);ww_=.050-.020*pb_;el=ss((s_-(L1_+.001-.021*pb_)+ww_/2)/ww_);tu=ss((s_-.045)/(L1_-.065));tl=ss((s_-L1_-.025)/(L2_-.045));A_=np.zeros_like(W0);hk=np.clip(hw/np.maximum(tot,1e-6),0,1)
  A_[:,ix('upperarm')]=(1-el)*(1-tu);A_[:,ix('upperarm_tw')]=(1-el)*tu;A_[:,ix('lowerarm')]=el*(1-tl);A_[:,ix('lowerarm_tw')]=el*tl;A_*=(1-hk)[:,None];A_[:,hi_]=W0[:,hi_]/np.maximum(hw,1e-6)[:,None]*hk[:,None]
  N_=A_*aw[:,None];N_[:,oth]+=rest_*(1-aw)[:,None];W0=np.where(on[:,None],N_,W0)
 W0/=W0.sum(1)[:,None];JX={'upperarm_tw_l':JR['upperarm_l'],'upperarm_tw_r':JR['upperarm_r'],'lowerarm_tw_l':JR['lowerarm_l'],'lowerarm_tw_r':JR['lowerarm_r']}
@@ -133,8 +133,16 @@ mc=np.clip((R[:,1]-335)/30,0,1)*np.clip((500-R[:,1])/50,0,1)*np.clip((R[:,2]-0)/
 uc,ic=np.unique(np.round(R,2),axis=0,return_inverse=True);ic=ic.ravel();ec=np.unique(np.sort(ic[np.r_[T[:,:2],T[:,1:],T[:,[2,0]]]],1),axis=0);ec=ec[ec[:,0]!=ec[:,1]];MC=CM((np.ones(2*len(ec)),(np.r_[ec[:,0],ec[:,1]],np.r_[ec[:,1],ec[:,0]])),shape=(len(uc),)*2);MC=(DG(1/np.maximum(np.asarray(MC.sum(1)).ravel(),1))@MC).tocsr();mu=np.zeros(len(uc));mu[ic]=mc
 for _ in range(45):uc=uc+(MC@uc-uc)*mu[:,None]*.6;uc=uc-(MC@uc-uc)*mu[:,None]*.52
 R=np.where(mc[:,None]>0,uc[ic],R);C0=C0*(1-.8*mc)
+# elbow relief: tip of the ulna at the back, the small bone on the inner side, a fainter one outside, a shallow dip either side of the tip
+ny=nrm(R,T);M_=conv(R)
+for sd_,sg_ in(('_l',1),('_r',-1)):
+ E_,H_,S_=[np.array(JR[k+sd_]) for k in('lowerarm','hand','upperarm')];fa_=(H_-E_)/np.linalg.norm(H_-E_);ff_=np.array([.12*sg_,0,1.]);ff_-=ff_@fa_*fa_;ff_/=np.linalg.norm(ff_);ll_=np.cross(fa_,ff_)*sg_;q_=M_-E_;u_=np.stack([q_@fa_,q_@ff_,q_@ll_],1)
+ b_=lambda c,r,h:h*np.exp(-(((u_-np.array(c))/np.array(r))**2).sum(1))
+ dz=b_((-.012,-.026,.004),(.013,.016,.0095),.0030)+b_((-.016,-.006,.031),(.012,.012,.012),.0026)+b_((-.010,-.004,-.024),(.012,.012,.012),.0012)-b_((-.010,-.020,.020),(.014,.012,.007),.0016)-b_((-.008,-.022,-.012),(.014,.012,.007),.0014)
+ R=R+np.array([1,-1,1])*0+ny*(dz*1165)[:,None]
+ELB=[np.array(JR['lowerarm'+k]) for k in('_l','_r')]
 # finer, rounded triangles where hems run and joints fold (waist to hip, bust, knees): edges split at the middle, pushed out to the curve
-ny=nrm(R,T);rg=((((R[:,1]>452)&(R[:,1]<622))|((R[:,1]>768)&(R[:,1]<992)))&(hand<.1)&((wa<.25)|(R[:,1]<560))).astype(bool)
+ny=nrm(R,T);rg=((((R[:,1]>452)&(R[:,1]<622))|((R[:,1]>768)&(R[:,1]<992)))&(hand<.1)&((wa<.25)|(R[:,1]<560))).astype(bool)|(np.minimum(*[np.linalg.norm(conv(R)-e_,axis=1) for e_ in ELB])<.060)
 es=np.sort(np.r_[T[:,:2],T[:,1:],T[:,[2,0]]],1);eu,ei=np.unique(es,axis=0,return_inverse=True);ei=ei.ravel().reshape(3,-1).T;sp=rg[eu].all(1);nid=np.full(len(eu),-1);nid[sp]=len(R)+np.arange(sp.sum());e0,e1=eu[sp].T
 mp_=(R[e0]+R[e1])/2;pj=lambda p,a:p-((p-R[a])*ny[a]).sum(1)[:,None]*ny[a];mp_=mp_*.25+(pj(mp_,e0)+pj(mp_,e1))/2*.75
 av=lambda q:np.concatenate([q,(q[e0]+q[e1])/2]);R=np.r_[R,mp_];W0,tint,wa,wh,C0=[av(q) for q in(W0,tint,wa,wh,C0)]

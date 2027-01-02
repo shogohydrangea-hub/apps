@@ -18,8 +18,16 @@
 - `one.py` 顔・耳・首・頭を一枚の皮膚につなぐ。`sil.py` は正面・斜め・横顔の輪郭を目標の線へ寄せる
 - `pack.py` 目の開口、首と体の合わせ、絵の貼り込み（`face.png`）
 - `hair.py` 仮の髪と書き出し（`joints.py` 関節の位置）／`accent.py` 設定画の細かい塗りだけを取り出す
-- 作り直し：作業フォルダに HairSample_Female.vrm を置き、`MPFB=<mpfb2の場所>` を付けて fit2 → sculpt → face → one → pack → hair の順。続けて、書き出した body.bin/json を base.bin/json に写し、`corr.py`（腕を上げた時などの肩・脇の正しい形を15方向ぶん作って足す。描画時に `rider.js` が腕の向きで混ぜる）。最後に `python3 accent.py accent.png`（numpy scipy pillow scikit-image matplotlib pymeshlab fast-simplification）
+- 作り直し：作業フォルダに HairSample_Female.vrm を置き、`MPFB=<mpfb2の場所>` を付けて fit2 → sculpt → face → one → pack → hair の順。続けて、書き出した body.bin/json を base.bin/json に写し、`corr.py`（腕を上げた時などの肩・脇の形を15方向ぶん、ひじを曲げた形を4段階ぶん作って足す。描画時に `rider.js` が腕の向きで混ぜる）。最後に `python3 accent.py accent.png`（numpy scipy pillow scikit-image matplotlib pymeshlab fast-simplification）
 - `body.bin` の中身の位置は `body.json` の `parts`。`joints` は関節の位置（m、足裏 y=0、前 +Z）
+
+## 髪と服（`wear.js`、作り方は `build/wear/`）
+
+- 「風織りの旅人」の三つ編みと服。`art/lineup-01.png` の右端の絵を立体にしたもの。外の素材は使わず、すべて計算で作っている
+- `hair.py` 髪の束・前髪・三つ編み・リボン／`clothes.py` ブラウス・胴衣・ふくらみ袖・ショートパンツ・ベルト・ポーチ・籠手・ブーツ・マントの襟／`pack.py` 書き出し（`travel.bin/json`。`corr.py` の後に実行）
+- 胴衣やショートパンツは体の面を写して浮かせているので、体と同じ骨と、肩・ひじの補正でそのまま動く。服の下の肌は描かない（`cov`）
+- 三つ編み・リボン・マントはその場で揺れを計算する。`createOutfit(rider)` が返す `update(秒)` を `look` の後に毎回呼ぶ。`wind` が風、`wear(true/false)` が服、`hair(true/false)` が三つ編み
+- 印・編み上げ・刺繍の絵は `wear.js` の `art` で描いている
 
 ## 使い方（`rider.js`）
 
@@ -29,5 +37,4 @@
 
 ## 今の扱い
 
-- 髪は頭の形と生え際の目安だけ。髪型は後で別に作る
-- 輪郭を見るために細かくしてある（体 約8.4万、顔 約6.4万、髪 約2.7万三角形）。本編に入れる時は減らす
+- 輪郭を見るために細かくしてある（体 約8.4万、顔 約6.4万、髪 約2.7万三角形）。服は約14万。本編に入れる時は減らす
