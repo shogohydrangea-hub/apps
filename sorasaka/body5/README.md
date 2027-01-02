@@ -11,7 +11,7 @@
 
 ## 作り方（`build/`）
 
-- `fit2.py` 体を設定画の輪郭へ寄せる／`sculpt.py` 肩（`shoulder`）とお尻（`seat`）を丸い面から作り直し、胸の布、付け根、膝、足首、土踏まずなど／`face.py` 顔を設定画の横顔・目・耳・顎の位置へ変形し `face.png` を作る／`accent.py` 設定画の細かい塗りだけを取り出す／`hair2.py` 仮の髪と書き出し
+- `fit2.py` 体を設定画の輪郭へ寄せる／`sculpt.py` 肩（`shoulder`）とお尻・太もも上部（`seat`）、胸の布（`bust`）を丸い面から作り直し、付け根、膝、足首、土踏まずなど／`face.py` 顔を設定画の横顔・目・耳・顎の位置へ変形し `face.png` を作る／`accent.py` 設定画の細かい塗りだけを取り出す／`hair2.py` 仮の髪と書き出し
 - 作り直し：作業フォルダに HairSample_Female.vrm を置き、`MPFB=<mpfb2の場所>` を付けて fit2 → sculpt → face → hair2 の順。最後に `python3 accent.py accent.png`（numpy scipy pillow scikit-image）
 - `body.bin` の中身の位置は `body.json` の `parts`。`joints` は関節の位置（m、足裏 y=0、前 +Z）
 

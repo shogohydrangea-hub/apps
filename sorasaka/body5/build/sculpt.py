@@ -33,6 +33,29 @@ def shoulder(X,T,A,wa,wh):
   a=np.abs(X[:,0]);y=1979-X[:,1];f=(wh<.3)&(a<310);mt=np.array([y[f&(np.abs(a-x)<5)].min() for x in xs]);mt=np.convolve(np.pad(mt,2,mode='edge'),np.ones(5)/5,'valid')
   dy=np.interp(a,xs,mt-top);n=normals(X,T);W=sm((n[:,1]+.1)/.9)*sm((a-80)/25)*sm((285-a)/50)*sm((560-y)/60)*(wh<.3);X[:,1]+=dy*W*.8;X=X+(A@X-X)*(W*.5)[:,None]
  print('shoulder outline err',np.round((mt-top)[5:-8:6],1));return X
+def untangle(X,A,on):
+ # even, fold-free net seen from front/back: harmonic x,y inside the patch, border kept (centre column stays on x=0)
+ from scipy.sparse.linalg import splu
+ from scipy.sparse import identity
+ N=len(X);L=(identity(N)-A).tocsr();I=np.flatnonzero(on);O=np.flatnonzero(~on);M=splu(L[I][:,I].tocsc());X=X.copy();X[I,:2]=M.solve(-(L[I][:,O]@X[O,:2]));return X
+def bust(X,T,A,wa):
+ # side profile of the drawing x rounded cross-section reaching the side of the ribs; no separate nipple/apex detail
+ from scipy.interpolate import PchipInterpolator as PC
+ X=X.copy();Y=[420,435,450,465,480,495,510,525,540,555,570,585,600,615,640]
+ z1=PC(Y,[97,112,128,142,153,160,163,162,157.5,150,143,140,139,136.5,131]);dz=PC(Y,[0,0,1,3,5.5,7.5,9,9,7,4,1,0,0,0,0])
+ hw=PC(Y,[113,115.5,118.5,122.5,126.5,130,131.5,129.5,125,119.5,114.5,110,106,102,98]);zs=PC(Y,[80,77,71,58,40,24,15,14,16,20,24,28,31,34,38])
+ def form(X):
+  a=np.abs(X[:,0]);y=1979-X[:,1];q=np.clip(y,420,640);H=hw(q);S=zs(q);c=np.interp(q,[430,510,580,640],[48,58,50,36]);t=np.clip((a-c)/(H-c),0,1);p=np.interp(q,[430,510,560,620],[2.3,2.25,2.2,2.1])
+  Z=np.where(a>c,S+(z1(q)-S)*np.clip(1-t**p,0,1)**(1/p),z1(q)-dz(q)*(1-sm(a/c)))
+  return Z,sm((.62-wa)/.3)*(X[:,2]>S+3)*sm((y-424)/28)*sm((636-y)/30)*sm((1.0-t)/.2)*(a<140)
+ x0=X[:,0].copy();X=untangle(X,A,form(X)[1]>.25);Z,m=form(X);X[:,2]+=m*(Z-X[:,2])
+ for _ in range(80):
+  m=form(X)[1];d=A@X-X;k=np.clip(m*1.5,0,1)*.5;X[:,0]+=d[:,0]*k*(np.abs(x0)>1);X[:,1]+=d[:,1]*k
+  if _%8==7:Z,m=form(X);X[:,2]+=m*(Z-X[:,2])
+ Z,m=form(X);X[:,2]+=m*(Z-X[:,2])
+ a=np.abs(X[:,0]);y=1979-X[:,1];edge=(wa<.6)*(X[:,2]>0)*sm((y-430)/25)*sm((640-y)/25)*sm((a-85)/20)*(a<140)
+ for _ in range(14):X=X+(A@X-X)*(np.clip(np.maximum(m*.5,edge),0,1)*.45)[:,None]
+ return X
 def seat(X,T,A,wa,wl):
  # each cheek is one round form: side profile x rounded cross-section, tucking under into the thigh
  from scipy.interpolate import PchipInterpolator as PC
@@ -41,21 +64,32 @@ def seat(X,T,A,wa,wl):
  def form(X):
   a=np.abs(X[:,0]);y=1979-X[:,1];HW=np.interp(y,ys,hw);ZS=np.interp(y,ys,zs)
   yc=np.clip(y,725,1030)
-  P=PC([725,740,760,780,800,820,840,860,880,900,918,929,937,944,951,975,1030],[-30,-40,-55,-70,-84,-96,-104,-108.5,-109.5,-108.5,-105,-99,-91,-80,-71,-70,-70])(yc)
+  P=PC([725,740,760,780,800,820,840,860,880,900,918,929,937,943,949,958,985,1030],[-30,-40,-55,-70,-84,-96,-104,-108.5,-110,-109.5,-107,-101,-92,-78,-67,-62.5,-67,-70])(yc)
   Q=PC([725,740,760,780,800,820,840,860,880,900,920,940,960,980,1000,1030],[-30,-40,-55,-70,-84,-95,-102,-105,-105,-102,-96,-88,-80,-74,-71,-70])(yc)
-  c=np.interp(y,[740,800,900,960,1000],[62,78,86,94,100]);k=sm((a-c)/62);prof=P*(1-k)+Q*k
+  c=np.interp(y,[740,800,900,960,1000],[62,78,86,94,100]);k=sm((a-c-12)/66);prof=P*(1-k)+Q*k
   t=np.clip((a-c)/(HW-c),0,1);zo=ZS+(prof-ZS)*np.clip(1-t**2.15,0,1)**(1/2.15)
   dep=PC([725,760,800,840,880,905,922,932,942,953,975,1030],[1,5,15,28,42,56,68,78,98,112,118,118])(yc);s=np.clip((c-a)/c,0,1);zi=prof+dep*(1-np.sqrt(np.clip(1-s**2.5*.97,0,1)))/(1-np.sqrt(.03))
   Z=np.where(a>c,zo,zi);n=normals(X,T)
   m=b*(X[:,2]<ZS-4)*sm((y-728)/35)*sm((1035-y)/60)*sm((.99-t)/.22)*np.where(y>918,sm((a-4-np.clip(y-922,0,60)*.35)/10),1)*np.where(a<c,1-sm((y-950)/26)*sm((c-a)/30),1)
   return Z,m
- x0=X[:,0].copy()
+ x0=X[:,0].copy();X=untangle(X,A,form(X)[1]>.35)
  for _ in range(60):
   m=form(X)[1];d=A@X-X;k=np.clip(m*1.5,0,1)*.5;X[:,0]+=d[:,0]*k*(np.abs(x0)>1);X[:,1]+=d[:,1]*k
  Z,m=form(X);X[:,2]+=m*(Z-X[:,2])
  for _ in range(3):X=X+(A@X-X)*(np.clip(m*1.3,0,1)*.4)[:,None]
- a=np.abs(X[:,0]);y=1979-X[:,1];th=np.clip(b*sm((y-962)/18)*sm((1075-y)/40)+b*(X[:,2]<20)*sm((70-a)/25)*sm((y-900)/15)*sm((1010-y)/20),0,1)[:,None]
+ a=np.abs(X[:,0]);y=1979-X[:,1];th=np.clip(b*sm((y-962)/18)*sm((1075-y)/40)*sm((5-X[:,2])/35)*sm((165-a)/40)+b*(X[:,2]<20)*sm((70-a)/25)*sm((y-900)/15)*sm((1010-y)/20),0,1)[:,None]
  for _ in range(60):X=X+(A@X-X)*(th*.6);X=X-(A@X-X)*(th*.58)
+ # upper thigh: one smooth tube from the fold down (removes dents left at the seam of the two parts)
+ from scipy.sparse.linalg import splu
+ from scipy.sparse import identity,diags as dg
+ a=np.abs(X[:,0]);y=1979-X[:,1];m=b*sm((y-968)/22)*sm((1165-y)/40)*sm((75-X[:,2])/60);I=np.flatnonzero(m>0);O=np.flatnonzero(m<=0);N=len(X);L=(identity(N)-A).tocsr();L2=(L.T@L).tocsr();w=6e-4+.03*(1-m[I])**2
+ X[I]=splu((L2[I][:,I]+dg(w)).tocsc()).solve(w[:,None]*X[I]-L2[I][:,O]@X[O])
+ # outer hip/thigh line: one smooth curve through the hem (drawing, a touch slimmer)
+ yt=[800,840,870,900,920,940,960,980,1000,1020,1040,1060,1080,1110,1140];tg=PC(yt,[160,175,185,191.5,193.8,195,195.3,195,194,192.5,190.5,188,185,180.5,175.5]);yb=np.arange(800,1141,6)
+ for _ in range(3):
+  a=np.abs(X[:,0]);y=1979-X[:,1];cur=np.array([a[b&(np.abs(y-q)<11)].max() for q in yb]);dx=(tg(yb)-cur);dx=np.convolve(np.pad(dx,5,mode='edge'),np.hanning(13)[1:-1]/np.hanning(13).sum(),'valid')*sm((yb-850)/70)*sm((1136-yb)/60)
+  X[:,0]+=np.sign(X[:,0])*b*np.interp(y,yb,dx,left=0,right=0)*sm((a-90)/95)
+ a=np.abs(X[:,0]);y=1979-X[:,1];cur=np.array([a[b&(np.abs(y-q)<5)].max() for q in yb]);print('hip line err',np.round((cur-tg(yb))[::6],1))
  return X
 def run(src='fit2.npz'):
  d=np.load(src);R=d['X'];T=d['T'];W=d['W'];wa,wh,hand=d['wa'],d['wh'],d['whand']
@@ -155,13 +189,8 @@ def run(src='fit2.npz'):
  rim=(X[:,1]<16)*(wl>.5)*(X[:,2]<95);X=relax(X,rim*.6,4,.5);X[:,1]-=X[:,1].min()
  cr=np.exp(-(np.abs(X[:,0])/30)**2-((1979-X[:,1]-912)/34)**2)*(X[:,2]>20);X=relax(X,cr,40,.5)
  y_=1979-X[:,1];a_=np.abs(X[:,0]);X=relax(X,np.exp(-(a_/24)**2)*sm((y_-325)/14)*sm((402-y_)/16)*(X[:,2]>20),45,.5);X=relax(X,sm((y_-1690)/40)*sm((1915-y_)/20)*(wl>.5)*(X[:,2]<20)*.8,7,.5)
- # cloth over the bust: one taut sheet built directly from two profiles (peak line / centre line), two soft peaks joined by the fabric
- from scipy.interpolate import PchipInterpolator as PC
- a_=np.abs(X[:,0]);y_=1979-X[:,1];f_=(wa<.5)&(X[:,2]>25)&(y_>425)&(y_<625)&(a_<140)
- PX=67.;Yk=[420,440,460,480,500,523,545,560,580,600,625];Z1=PC(Yk,[103,122,139,151.5,160,163.8,161,154.5,144,138.5,136.5]);Z0=PC(Yk,[100,115,130,141.5,150,154,153,150,143,138,136])
- AS=lambda q:np.interp(q,[425,520,560,600,625],[121,121,111,97,93]);ys=np.arange(425,626,8);zs=np.array([np.median(X[f_&(np.abs(a_-AS(q))<8)&(np.abs(y_-q)<12),2]) for q in ys]);zs=np.interp(ys,ys[~np.isnan(zs)],zs[~np.isnan(zs)]);zs=np.convolve(np.pad(zs,2,mode='edge'),np.ones(5)/5,'valid');ZS=np.interp(y_,ys,zs)
- yc=np.clip(y_,425,622);t=np.clip((a_-PX)/np.maximum(AS(y_)-PX,10),0,1);tin=np.clip(a_/PX,0,1);Zt=np.where(a_<PX,Z0(yc)+(Z1(yc)-Z0(yc))*sm(tin),Z1(yc)-(Z1(yc)-ZS)*(1-np.sqrt(np.clip(1-t**2*.93,0,1)))/(1-np.sqrt(.07)))
- mk=f_*sm((AS(y_)+5-a_)/14)*sm((y_-428)/26)*sm((622-y_)/24);X[:,2]+=mk*(Zt-X[:,2]);X=relax(X,mk*.9,8,.5)
+ # cloth over the bust: one taut rounded sheet on an evened net
+ X=bust(X,T,A,wa)
  # shoulder: one smooth cap (thin-plate surface, old bumps only weakly followed), then the drawn outline
  X=shoulder(X,T,A,wa,wh)
  X=seat(X,T,A,wa,wl)
@@ -170,7 +199,9 @@ def run(src='fit2.npz'):
  C=((A@X-X)*n).sum(1)/np.maximum(el,1)**2*60
  for _ in range(6):C=.5*C+.5*(A@C)
  C=C*(1-.8*np.exp(-(np.abs(X[:,0])/26)**2-((1979-X[:,1]-545)/45)**2)*(X[:,2]>60))
- a_=np.abs(X[:,0]);y_=1979-X[:,1];C=C+1.0*np.exp(-((y_-942-5*np.sin(a_/45))/6)**2)*sm((a_-8)/14)*sm((150-a_)/70)*(X[:,2]<-20)*(wa<.3)
+ a_=np.abs(X[:,0]);y_=1979-X[:,1];sb=sm((y_-890)/20)*sm((1020-y_)/20)*(X[:,2]<0)*(wa<.3)
+ for _ in range(30):C=C+(A@C-C)*sb*.6
+ C=C*(1-.6*sb);C=C+1.15*np.exp(-((y_-944-4*np.sin(a_/45))/7)**2)*sm((a_-8)/14)*sm((150-a_)/70)*(X[:,2]<-20)*(wa<.3)
  return X,T,W,np.clip(C,-1,1),dict(wa=wa,wh=wh,hand=hand)
 if __name__=='__main__':
  X,T,W,C,_=run();np.savez('sculpt.npz',X=X,T=T,W=W,C=C,**_);print(len(X),len(T))
