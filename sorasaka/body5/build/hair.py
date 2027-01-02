@@ -5,15 +5,15 @@ def nrm(P,T):
  f=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);n=np.zeros_like(P)
  for k in range(3):np.add.at(n,T[:,k],f)
  return n/np.maximum(np.linalg.norm(n,axis=1),1e-9)[:,None]
-FC=np.load('face.npz');Fp=FC['P'].copy();Fp[:,1]=1979-Fp[:,1];Ft=FC['T'];Fk=FC['K']
-skin=(Fk[Ft[:,0]]==0);R0=np.r_[R,Fp];noear=FC['E'][Ft[:,0]]==0;HT=np.r_[T[(wh[T]>.4).all(1)],Ft[skin&noear]+len(R)];R_=R;R=R0;hc=np.array([0,158,2.])
+BY=np.load('one.npz');R=BY['BX'].copy();T=T[~((R[T][:,:,1]<321).all(1)&(wa[T]<.1).all(1)&(np.abs(R[T][:,:,0])<116).all(1))];FC=np.load('face.npz');Fp=FC['P'].copy();Fp[:,1]=1979-Fp[:,1];Ft=FC['T'];Fk=FC['K']
+skin=(Fk[Ft[:,0]]==0);R0=np.r_[R,Fp];noear=FC['E'][Ft[:,0]]==0;HT=Ft[skin]+len(R);HT=HT[(R0[HT][:,:,1]<300).all(1)];R_=R;R=R0;hc=np.array([0,158,2.])
 a=R[HT[:,0]]-hc;e1=R[HT[:,1]]-R[HT[:,0]];e2=R[HT[:,2]]-R[HT[:,0]]
-ear=(np.abs(R[HT].mean(1)[:,0])>86)&(R[HT].mean(1)[:,1]>150);a,e1,e2=a[~ear],e1[~ear],e2[~ear]
+ear=(np.abs(R[HT].mean(1)[:,0])>77.5)&(R[HT].mean(1)[:,1]>160);a,e1,e2=a[~ear],e1[~ear],e2[~ear]
 def skull(D):
  p=np.cross(D,e2);det=(e1*p).sum(1);inv=1/np.where(np.abs(det)<1e-9,1e-9,det);tv=-a;u=(tv*p).sum(1)*inv;q=np.cross(tv,e1);w=(q@D)*inv;t=(e2*q).sum(1)*inv
  ok=(u>=-1e-3)&(w>=-1e-3)&(u+w<=1+1e-3)&(t>0);return t[ok].max() if ok.any() else np.nan
 ax=np.array([0,42,-108.]);ax/=np.linalg.norm(ax);ux=np.array([1.,0,0]);uy=np.cross(ax,ux);uy*=-np.sign(uy[1])
-HA,HY=[0,10,22,34,46,57,66,74,80,87,99,107,118,135,160,180],[113, 111, 122, 143, 160, 172, 180, 186, 186, 180, 181, 206, 232, 252, 264, 268]
+HA,HY=[0,10,22,34,46,57,66,74,80,87,99,107,118,135,160,180],[113, 111, 122, 143, 156, 165, 168, 167, 166, 168, 177, 205, 232, 252, 264, 268]
 hl=lambda az:np.interp(az,HA,HY)
 NP,NT=240,44;rows=[]
 for i in range(NP):
@@ -21,7 +21,7 @@ for i in range(NP):
  pts=[];hit=None
  for th in np.linspace(.0,3.13,140):
   D=np.cos(th)*ax+np.sin(th)*side;t=skull(D)
-  if np.isnan(t):break
+  if np.isnan(t):continue
   p=hc+D*t;az=np.degrees(np.arctan2(abs(p[0]),p[2]-hc[2]+1e-6))
   if p[1]>hl(az) and th>.25:break
   pts.append((th,t))
@@ -76,9 +76,10 @@ n=nrm(VV,t)
 # weld normals at bun seam
 sd=n[n0:WN].reshape(bu+1,bw+1,3);sd[0]=sd[-1]=(sd[0]+sd[-1])/2;n[n0:WN]=sd.reshape(-1,3)
 R=R_.copy()
+_t=np.clip((R[:,1]-328)/50,0,1);C0=C0*np.where((wa<.1)&(np.abs(R[:,0])<115),_t*_t*(3-2*_t),1)
 tri=T;wm=np.clip((wh-.25)/.6,0,1);wm=wm*wm*(3-2*wm);ab=np.abs(R[:,0]);z=R[:,2]
-earm=(ab>70)&(R[:,1]>125)&(R[:,1]<222)&(z>-30)&(z<45);R[earm,0]=np.sign(R[earm,0])*(60+(ab[earm]-70)*.03)
-fr_=np.clip((z+38)/50,0,1);k=1-wm*(.05+.17*fr_*fr_*(3-2*fr_));C_0=np.array([0,178.,2.]);R=C_0+(R-C_0)*k[:,None]
+earm=(ab>70)&(R[:,1]>125)&(R[:,1]<222)&(z>-30)&(z<45);pass
+fr_=np.clip((z+38)/50,0,1);k=1-wm*0;C_0=np.array([0,178.,2.]);R=C_0+(R-C_0)*k[:,None]
 def hp(P):
  az=np.degrees(np.arctan2(np.abs(P[:,0]),P[:,2]-hc[2]));return np.clip((hl(az)+9-P[:,1])/14,0,1)*(P[:,1]<275)
 tint=hp(R)*(wh>.15);ftint=(Fk==0)*(1.-FC['E'])

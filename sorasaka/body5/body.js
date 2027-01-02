@@ -1,5 +1,5 @@
 import * as T from '../three.min.js';
-const $=i=>document.getElementById(i),stage=$('stage'),R='../art/body-ref/',Q='?v=7';
+const $=i=>document.getElementById(i),stage=$('stage'),R='../art/body-ref/',Q='?v=8';
 const views=[['back',Math.PI],['back45',Math.PI-.785],['side',Math.PI/2],['front',0]];
 let meta,buf;
 try{[meta,buf]=await Promise.all([fetch('body.json'+Q).then(r=>r.ok?r.json():Promise.reject()),fetch('body.bin'+Q).then(r=>r.ok?r.arrayBuffer():Promise.reject())])}catch{$('msg').textContent='読み込めませんでした。再読み込みしてください';throw Error('load')}
@@ -27,7 +27,7 @@ float aa(float d){return clamp(.5-d/max(fwidth(d),.0001),0.,1.);}
 float ln(float d,float w){return 1.-smoothstep(w*.4,w*1.1+fwidth(d),abs(d));}
 float tintAt(){float az=degrees(atan(abs(P.x),P.z-2.)),a[16],h[16];
 a[0]=0.;a[1]=10.;a[2]=22.;a[3]=34.;a[4]=46.;a[5]=57.;a[6]=66.;a[7]=74.;a[8]=80.;a[9]=87.;a[10]=99.;a[11]=107.;a[12]=118.;a[13]=135.;a[14]=160.;a[15]=180.;
-h[0]=113.;h[1]=111.;h[2]=122.;h[3]=143.;h[4]=160.;h[5]=172.;h[6]=180.;h[7]=186.;h[8]=186.;h[9]=180.;h[10]=181.;h[11]=206.;h[12]=232.;h[13]=252.;h[14]=264.;h[15]=268.;
+h[0]=113.;h[1]=111.;h[2]=122.;h[3]=143.;h[4]=156.;h[5]=165.;h[6]=168.;h[7]=167.;h[8]=166.;h[9]=168.;h[10]=177.;h[11]=205.;h[12]=232.;h[13]=252.;h[14]=264.;h[15]=268.;
 float v=268.;for(int i=0;i<15;i++)if(az>=a[i]&&az<=a[i+1])v=mix(h[i],h[i+1],(az-a[i])/(a[i+1]-a[i]));float nape=smoothstep(112.,130.,az);v+=nape*(4.*sin(az*1.9+1.)+2.5*sin(az*4.7)-5.);return smoothstep(mix(7.,9.,nape),mix(-5.,-15.,nape),P.y-v);}
 vec3 skinAt(vec3 n,float cav){float facing=clamp(n.z,0.,1.),lit=dot(n,normalize(vec3(-.14,.42,.90)))*.5+.5,sh=smoothstep(.48,.93,lit),rim=pow(1.-facing,1.75);
  vec3 c=mix(vec3(.885,.635,.485),vec3(.968,.775,.635),sh);c=mix(c,vec3(.84,.57,.42),rim*.62);c=mix(c,vec3(.80,.50,.365),clamp(cav*1.5,0.,1.)*smoothstep(0.,.2,facing)*.5);return mix(c,vec3(1.,.855,.735),clamp(-cav*1.3,0.,1.)*.3);}
@@ -43,7 +43,7 @@ void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;float x=abs(P.
  if(line>0.){gl_FragColor=vec4(mix(vec3(.55,.35,.25),vec3(.11,.16,.155),step(.5,cloth)),1.);return;}
  if(clay>.5){gl_FragColor=vec4(clayAt(n,mix(vec3(.74,.72,.70),vec3(.52,.56,.56),cloth),A.z)*(1.-fold*.55),1.);return;}
  float facing=clamp(n.z,0.,1.),lit=dot(n,normalize(vec3(-.14,.42,.90)))*.5+.5,sh=smoothstep(.48,.93,lit),rim=pow(1.-facing,1.75);
- vec3 c=mix(skinAt(n,A.z),vec3(.80,.585,.345),tintAt()*step(.01,A.x)*step(P.y,275.)*.85),g=mix(vec3(.175,.300,.290),vec3(.275,.395,.378),sh);g=mix(g,vec3(.12,.215,.21),rim*.75);g=mix(g,g*.62,clamp(A.z*1.5,0.,1.)*.8);float chin=smoothstep(352.,292.,y+.10*x)*smoothstep(-34.,10.,z)*smoothstep(75.,45.,x);c=mix(c,c*vec3(.90,.80,.76),chin*.5);c=mix(c,g,cloth);c*=1.-fold;
+ vec3 c=mix(skinAt(n,A.z),vec3(.80,.585,.345),tintAt()*step(.01,A.x)*step(P.y,275.)*.85),g=mix(vec3(.175,.300,.290),vec3(.275,.395,.378),sh);g=mix(g,vec3(.12,.215,.21),rim*.75);g=mix(g,g*.62,clamp(A.z*1.5,0.,1.)*.8);float chin=smoothstep(352.,292.,y+.10*x)*smoothstep(-34.,10.,z)*smoothstep(75.,45.,x);c=mix(c,g,cloth);c*=1.-fold;
  // only the small painted accents of the drawing (knee, ankle, elbow), as a grey high-pass map: no broad light/dark bands, no seam between views
  if(y>300.&&x<430.){bool f=W.z>0.;vec2 u=vec2(((f?P.x:-P.x)+682.)/1365.,1.-y/2048.),t=texture2D(accent,u).rg;float v=mix(1.,(f?t.r:t.g)*.4+.68,smoothstep(.35,.85,abs(W.z))*smoothstep(430.,400.,x)*smoothstep(305.,365.,y)*smoothstep(1850.,1800.,y)*(1.-cloth)*(1.-step(P.y,545.)*smoothstep(200.,180.,x)*step(425.,P.y))*.8);c*=mix(vec3(v*.3+.7,v,v*1.05-.05),vec3(1.),step(1.,v));}
  float seam=max(ln(y-top-26.,1.3)*cs,max(ln(y-hem+20.,1.3)*cs,ln(y-622.,1.3)*ct));seam=max(seam,ln(x,1.)*cs*.5*step(y,930.));c=mix(c,g*.58,clamp(seam,0.,1.)*cloth);c=mix(c,vec3(.13,.17,.16),max(ln(sh1,1.6),ln(tk,1.6))*.75);
@@ -54,13 +54,14 @@ const fsHair=common+`void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0
  c=mix(c,vec3(.985,.89,.67),exp(-pow((A.y-.60-.05*s)/.13,2.))*.4*sh);c=mix(c,vec3(.60,.40,.20),exp(-pow(A.z/.06,2.))*.22);gl_FragColor=vec4(mix(c,b,pow(1.-clamp(n.z,0.,1.),1.75)*.5),1.);}`;
 const fsFace=common+`uniform sampler2D atlas;
 void main(){vec3 n=normalize(N);if(!gl_FrontFacing&&line==0.)n=-n;float k=floor(A.x+.5);vec4 t=texture2D(atlas,U);float l=dot(t.rgb,vec3(.3,.59,.11));
- if(line>0.){if(k>.5||(P.z<26.&&abs(P.x)<80.&&(P.y<224.||(P.y<247.&&n.z>.1)))||(A.y<.5&&P.z>9.)||(n.z>.12&&abs(P.x)<32.&&P.y>248.&&P.y<264.&&P.z>95.))discard;gl_FragColor=vec4(.55,.35,.25,1.);return;}
+ if(line>0.){if(k>.5||P.y>325.||n.z>.3||(viewMatrix[2][2]<-.3&&abs(viewMatrix[0][2])>.28&&P.y>238.&&P.y<287.&&P.z>12.&&P.z<70.&&abs(P.x)<58.)||(viewMatrix[2][2]>-.05&&P.z>75.&&length(vec2((abs(P.x)-39.)/27.,(P.y-193.)/15.))<1.)||(n.z>.12&&abs(P.x)<32.&&P.y>248.&&P.y<264.&&P.z>95.))discard;gl_FragColor=vec4(.55,.35,.25,1.);return;}
  vec3 c;float o=1.;
  if(k<.5){c=mix(skinAt(n,A.z),vec3(.975,.800,.668),.30*smoothstep(95.,70.,abs(P.x))*smoothstep(296.,276.,P.y)*smoothstep(55.,95.,P.z));if(A.y>.5)c=mix(c,t.rgb,t.a);c=mix(c,vec3(.80,.585,.345),tintAt()*max(A.y,smoothstep(8.,13.,P.z))*smoothstep(198.,188.,P.y)*.85);if(clay>.5)c=mix(clayAt(n,vec3(.74,.72,.70),A.z),vec3(dot(t.rgb,vec3(.33))),A.y*t.a*.7);}
  else if(k<1.5)c=clay>.5?vec3(.3):t.rgb*.45;
- else if(k<2.5){c=mix(vec3(.72,.67,.67),vec3(.985,.97,.955),smoothstep(181.,191.,P.y));if(clay>.5)c*=.92;}
+ else if(k<3.5&&viewMatrix[2][2]<-.05)c=skinAt(n,0.);
+ else if(k<2.5){c=mix(vec3(.72,.67,.67),vec3(.985,.97,.955),smoothstep(181.,191.,P.y));if(clay>.5)c*=.92;c=mix(c,clay>.5?clayAt(n,vec3(.74,.72,.70),0.):skinAt(n,0.),smoothstep(.80,.95,abs(viewMatrix[0][2]))*smoothstep(36.,30.,abs(P.x)));}
  else if(k<3.5){c=t.rgb*mix(.78,1.,smoothstep(182.,189.,P.y));o=t.a;if(clay>.5)c=vec3(dot(c,vec3(.33)));if(o<.02)discard;}
- else{c=vec3(.20,.125,.10);}
+ else{c=vec3(.20,.125,.10);c=mix(c,clay>.5?clayAt(n,vec3(.74,.72,.70),0.):skinAt(vec3(n.xy*.5,.85),0.),smoothstep(.80,.95,abs(viewMatrix[0][2]))*smoothstep(37.,31.,abs(P.x)));}
  gl_FragColor=vec4(c,o);}`;
 const CL={value:0},mat=(fs,l,o={})=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,side:l?T.BackSide:T.DoubleSide,uniforms:{accent:{value:accent},atlas:{value:atlas},line:{value:l},clay:CL},...o});
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,20),ren=new T.WebGLRenderer({antialias:true,alpha:true,premultipliedAlpha:true});ren.outputColorSpace=T.LinearSRGBColorSpace;ren.setPixelRatio(Math.min(2,devicePixelRatio));stage.prepend(ren.domElement);

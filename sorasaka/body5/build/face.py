@@ -45,7 +45,7 @@ for i_ in mo:
  a=abs(sx[i_,0]);sx[i_,1]=1979-float(my(a));sx[i_,2]=123.2-15.5*(a/23.7)**2
 # a skirt turns the open rim of the face inwards, so the outline closes along jaw and ear
 E1=np.r_[t[:,:2],t[:,1:],t[:,[2,0]]];st=set(map(tuple,E1));rim=[(a,b) for a,b in st if (b,a) not in st];rim=[(a,b) for a,b in rim if sx[a,2]<62 and sx[b,2]<62];rv=sorted({a for q in rim for a in q});nw={a:len(sx)+i for i,a in enumerate(rv)}
-sk=sx[rv]*[.84,1,1]+[0,0,-13.];sk[:,1]+=np.where(sx[rv,1]<1979-240,5,0);sx=np.r_[sx,sk];su=np.r_[su,su[rv]];t=np.r_[t,[(b,a,nw[a]) for a,b in rim],[(b,nw[a],nw[b]) for a,b in rim]]
+pass
 for _ in range(2):
  t0=t;sx,t=loop(sx,t0);su,_t=loop(np.c_[su,np.zeros(len(su))],t0);su=su[:,:2]
 nr=np.cross(sx[t[:,1]]-sx[t[:,0]],sx[t[:,2]]-sx[t[:,0]])
@@ -117,14 +117,14 @@ for g in(1,-1):
  cx,cy,rx,ry=IRIS;p_,u_,t_=ring(cx,cy,lambda b:np.array([rx*np.cos(b),ry*np.sin(b)])*1.0,5,40);z=ZL(np.abs(p_[:,0]))-1.5;q=np.c_[g*p_[:,0],1979-p_[:,1],z]
  uu=u_.copy();uu[:,0]=uu[:,0] if g>0 else 1-uu[:,0];add(q,(uu*510+[301,1421])/AT,3,t_ if g<0 else t_[:,::-1])
 # --- lash line: crisp ribbons lying on the lid
-LT=fx([(757,466),(778,426),(808,386),(850,354),(900,339),(950,344),(995,362),(1032,383),(1073,398)]);LB=np.r_[EYE_UP[1:]*1.,fx([(1040,414),(1073,399)])];LB=np.r_[fx([(758,468)]),LB]
+LT=fx([(755,464),(776,425),(806,383),(849,349),(900,339),(950,344),(995,362),(1032,383),(1073,398)]);LB=np.r_[EYE_UP[1:]*1.,fx([(1040,414),(1073,399)])];LB=np.r_[fx([(758,468)]),LB]
 def ribbon(a,b,za,zb,m=48):
  a=arc(a,np.linspace(0,1,m));b=arc(b,np.linspace(0,1,m))
  for g in(1,-1):
   q=np.r_[np.c_[g*a[:,0],1979-a[:,1],zs(a[:,0],a[:,1])+za],np.c_[g*b[:,0],1979-b[:,1],zs(b[:,0],b[:,1])+zb]];tr=[]
   for j in range(m-1):tr+=[(j,j+m,j+1),(j+1,j+m,j+1+m)]
   add(q,np.full((len(q),2),.999),5,np.array(tr))
-s=np.linspace(0,1,48);ribbon(LT,LB,.9+2.6*np.sin(np.pi*np.clip(s*1.05,0,1))**.6,.35+.3*s)
+s=np.linspace(0,1,48);ribbon(LT,LB,1.1+(.2+2.4*np.sin(np.pi*np.clip(s*1.05,0,1))**.6)*np.clip((s-.2)/.35,0,1)**1.5,.8+.1*s)
 def tri(*c,z=1.2):
  c=fx(c)
  for g in(1,-1):add(np.c_[g*c[:,0],1979-c[:,1],zs(c[:,0],c[:,1])+np.array([1.,1.,z])],np.full((3,2),.999),5,[(0,1,2)])
@@ -145,11 +145,11 @@ TX=PC([176,180,187,194,203,212,222,231,240],[89,93.5,96.2,96.4,94.5,91,84.5,77.5
 ox=np.array([p[np.abs(yt-a)<3.2,0].max() if (np.abs(yt-a)<3.2).any() else np.nan for a in ym]);oz=np.array([p[(np.abs(yt-a)<3.2)&(p[:,0]>B_(a)+3),2].min() if ((np.abs(yt-a)<3.2)&(p[:,0]>B_(a)+3)).any() else np.nan for a in ym])
 f5=lambda a:np.convolve(np.pad(np.interp(ym,ym[~np.isnan(a)],a[~np.isnan(a)]),2,mode='edge'),np.ones(5)/5,'valid');ox,oz=f5(ox),f5(oz)
 b_=B_(yt);o_=np.maximum(p[:,0]-b_,0);p[:,0]=np.where(p[:,0]>b_,b_+o_*(TX(np.clip(yt,176,240))-b_)/np.maximum(np.interp(yt,ym,ox)-b_,2),p[:,0]);ZF=13.;k_=(TB(np.clip(yt,176,240))-ZF)/np.minimum(np.interp(yt,ym,oz)-ZF,-4);p[:,2]=np.where(p[:,2]<ZF,ZF+(p[:,2]-ZF)*k_,p[:,2])
-p[:,0]-=1.1*np.maximum(3-p[:,2],0)*np.clip((8-o_)/8,0,1);p[:,0]-=.5*np.maximum(p[:,2]-12,0)**2*.3 # cheek side of the patch dives under the face
+p[:,0]-=0*np.maximum(3-p[:,2],0)*np.clip((8-o_)/8,0,1);pass # cheek side of the patch dives under the face
 nb=np.zeros(len(p));nb[bd]=1;e2_=np.r_[e_,e_[:,::-1]]
 for w_ in(.5,.18):
  z_=nb.copy();np.maximum.at(z_,e2_[:,0],np.where(nb[e2_[:,1]]>w_*1.01,w_,0));nb=z_
-p[:,0]-=16*nb*np.clip((14-o_)/12,0,1) # rim of the patch dives inside the head
+pass # rim of the patch dives inside the head
 t=t[kp[t[:,0]]];us=np.unique(t);rm=np.zeros(len(p),int);rm[us]=np.arange(len(us));p,t=loop(p[us],rm[t]);p,t=loop(p,t)
 for g in(1,-1):add(p*[g,1,1],np.full((len(p),2),.999),0,t if g>0 else t[:,::-1],1)
 at[2000:,2000:]=(*skinc,0)
@@ -160,4 +160,4 @@ for k in range(3):np.add.at(nn,T[:,k],f)
 nn/=np.maximum(np.linalg.norm(nn,axis=1),1e-9)[:,None];L=(A@P)/dg[:,None]
 for _ in range(5):L=(A@L)/dg[:,None]
 C=((L-P)*nn).sum(1);C=np.where(EA>0,np.clip(C/1.6,-1,1),0)
-np.savez('face.npz',P=P,U=U,K=K,T=T,E=EA,C=C);Image.fromarray(at).save('face.png');print('face',len(P),len(T))
+np.savez('face_open.npz',P=P,U=U,K=K,T=T,E=EA,C=C);Image.fromarray(at).save('face_old.png');print('face',len(P),len(T))
